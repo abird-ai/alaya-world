@@ -1,0 +1,44 @@
+# Contributing
+
+Start with the [roadmap](ROADMAP.md) and [architecture](docs/ARCHITECTURE.md).
+This seed accepts design and source-metadata improvements; it does not yet
+offer a functioning city compiler or game preview.
+
+## Where to contribute
+
+Use this repository for shared contracts, tooling, reusable primitives and
+new regional registrations. Use the regional repository for local geography,
+district layouts, landmark models and source research. A district is normally
+a directory, not another repository.
+
+Before changing a model, coordinate with any open proposal touching the same
+binary file. Prefer small independent assets and text scene composition.
+
+## An authoring contribution
+
+1. Describe the location and intended change, with a stable place identity.
+2. Distinguish measured or observed geography from artistic reconstruction.
+3. Record original inputs, authorship, license and permission to redistribute.
+4. Keep model sources and relative texture dependencies editable.
+5. Run available metadata validation; state what remains unverified.
+6. Submit source and a concise explanation. Add before/after views when art
+   tooling exists. Never include credentials, local absolute paths, resident
+   information, private interiors or unlicensed reference material.
+
+Use your own AI agent, local model or modeling tools. API keys and subscription
+credentials stay with you. Public references are evidence, not automatic
+permission to copy photographs, scans or models.
+
+## Review and publication
+
+Source review, visual/physical qualification and live release are distinct.
+A future automated publisher will observe eligible approved merges and build
+their exact final revisions. Editing a source registry or an arrival field
+cannot grant production access. Shared SDK/compiler changes receive their own
+trusted tooling release before they are used for privileged publication.
+
+The source review policy is documented here; remote branch protection and
+required checks must be configured and verified before public contribution
+automation is enabled.
+
+See [assets](docs/ASSETS.md) and [licensing](docs/LICENSING.md).

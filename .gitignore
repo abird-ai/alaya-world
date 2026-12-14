@@ -1,0 +1,14 @@
+.cache/
+node_modules/
+dist/
+exports/
+renders/
+__pycache__/
+*.pyc
+*.blend1
+*.blend2
+*.blend@
+.env
+.env.*
+!.env.example
+.DS_Store

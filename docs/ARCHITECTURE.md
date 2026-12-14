@@ -1,0 +1,240 @@
+# Ālaya World architecture
+
+Status: design and repository seed. These documents define the intended boundary;
+they do not claim a running compiler, city preview, publication service or Earth
+destination. The first implementation target is Singapore, followed by India. United Kingdom and United States repositories are seeded for later development.
+
+## 1. One application, independently authored places
+
+The private `alaya` application includes its fictional sanctuary, characters,
+interaction systems and production runtime. A developer can build and visit that
+sanctuary using one repository. No regional checkout, Blender installation or
+remote Earth catalog is required for ordinary sanctuary development.
+
+Public world repositories describe real places and the tools used to author them.
+The application consumes compiled, published content through a versioned contract.
+It does not clone GitHub repositories or run contributor source code.
+
+The fictional sanctuary retains its own coordinate space and existing identity.
+It appears beside Earth destinations in the atlas without claiming a location on
+Earth. Its assets are not made public by creating these repositories.
+
+## 2. Repository responsibilities
+
+| Repository | Responsibility |
+| --- | --- |
+| `alaya-world` | Source registry, contracts, authoring tools, common assets and contribution guidance |
+| `alaya-world-sg` | Singapore source, regional architecture and local corrections |
+| `alaya-world-in` | Indian places, starting with selected Tamil Nadu temple sites |
+| `alaya-world-uk` | United Kingdom authoring seed; first pilot remains to be selected |
+| `alaya-world-us` | United States authoring seed; first pilot remains to be selected |
+
+Repository boundaries follow practical ownership and source size. They need not
+match countries, cities, districts or runtime streaming cells. A large region can
+later split its source without changing the identities of its places.
+
+Use standard country metadata separately from repository names: the United
+Kingdom country code is `GB`, even though its repository suffix is `uk`.
+
+Regional repositories use explicitly selected tool versions. They must not
+silently fetch the latest central branch during builds. No SDK package release is
+implied by this seed; establish a real release before adding a dependency on it.
+
+## 3. Source registry and published atlas
+
+The source registry answers who authors a region and where that source lives.
+Registration does not assert that a region is built, reviewed or playable.
+
+The published atlas answers which destinations visitors can currently discover.
+It references qualified region catalogs and public arrival points. Runtime
+publication state belongs to the publisher, not to the authoring registry.
+
+A regional source change does not require a matching central PR for each release.
+Changes to registration, shared contracts and common tools follow their own review
+process. The publisher resolves the accepted regional source independently.
+
+All seeded Earth regions begin as planned. They have no published world root and
+no enabled automatic arrival. Country-wide authoring scope is not playable
+coverage. Availability must eventually describe the actual qualified area.
+
+## 4. Identities and compatibility
+
+Keep these identities distinct:
+
+- Stable space/place ID: the continuing identity of a destination or site.
+- Source revision: the exact accepted Git commit used as an input.
+- Toolchain identity: compiler, exporter, dependencies and generation settings.
+- Content digest: the identity of immutable published bytes.
+- Physical root: the coherent terrain, support, collision and navigation facts.
+- Publication sequence: monotonic selection history for a particular channel.
+
+Moving a repository must preserve place IDs, bookmarks and visit meaning. A Git
+commit hash is useful provenance but is not the identity of a runtime world.
+
+Readers negotiate supported contracts and capabilities at their owning boundary.
+Unsupported content remains unavailable or retains an earlier compatible version.
+New executable behavior requires a supported runtime capability; a content pack
+cannot introduce arbitrary JavaScript, Python or other executable plugins.
+
+Keep compatibility changes local to their owners. A new temple texture should
+not change physical authority or invalidate every other region.
+
+## 5. Geographic model and source layers
+
+Normalize source geography before constructing geometry. Preserve source feature
+IDs, acquisition revision, license, attribution and the confidence of observations.
+
+Separate imported facts, community corrections, architectural interpretation and
+experience additions. An upstream data refresh must not erase an authored temple
+or mistake an imagined garden for a verified geographic feature.
+
+Use a global geographic reference for atlas placement, regional metric frames for
+compilation, and nearby local coordinates for rendering. Contracts must state
+axis order, units, horizontal reference and vertical datum. Terrain elevations
+from incompatible references cannot be joined without a defined conversion.
+
+A country may need several metric frames. Do not use one country bounding box as
+a streaming unit or assume that all country geometry fits a single projection.
+Islands, territories and antimeridian crossings require explicit geometry.
+
+Precincts and buildings can cross streaming-cell boundaries. Their semantic
+identity remains independent of the grid used to distribute their assets.
+
+## 6. Compiler and public preview
+
+The intended compiler combines imported geography, deterministic generators and
+authored assets into bounded render, physical and semantic content.
+
+Pin input revisions, random seeds and tool versions. Distinguish reproducible
+geometry from byte-for-byte reproducibility; qualify both where required rather
+than assuming every Blender export will emit identical bytes.
+
+Derive compact support, collision, navigation and visual association from one
+consistent authored description. Render detail must not decide whether a wall,
+stair or interaction exists.
+
+The public preview consumes the same compiled physical facts and exposes useful
+inspection and comparison tools. It need not contain the private production
+engine. Passing a preview is not proof of production performance or admission.
+
+Begin with the physical capabilities actually implemented and qualified. Full
+urban multilevel navigation, bridges, overpasses, lifts and interiors are later
+capabilities; an imported building footprint does not provide them automatically.
+
+## 7. Trusted builds and publication
+
+Public PR content is untrusted input, including Blender files, textures and scripts.
+Build it in an isolated worker with bounded CPU, memory, time and disk, without
+production secrets, private source access or unrestricted host access.
+
+Use an independently selected compiler and exporter. Disable Blender automatic
+script execution and run only the intended exporter. This flag supplements
+isolation; it is not a security sandbox.
+
+Publication credentials belong to a separate trusted operation. Never run a
+contributor-modified workflow or script with those credentials. Validate the exact
+accepted source revision and resulting artifact set before selecting a release.
+
+The intended publication transaction is:
+
+1. Resolve the accepted source and pinned dependency/toolchain closure.
+2. Compile and validate the affected cells and shared dependencies.
+3. Upload immutable objects and verify the complete closure is available.
+4. Publish an immutable region catalog referencing that closure.
+5. Advance the relevant mutable head with a monotonic sequence and compare-and-set.
+6. Compose atlas changes without losing concurrent releases from other regions.
+
+A failed build leaves existing selection unchanged. Duplicate or out-of-order
+jobs cannot replace a newer head accidentally. Neighboring changes that depend
+on one another publish as one compatible group.
+
+Rollback advances the sequence while selecting a retained older catalog; it does
+not rewrite immutable content or lower the sequence. Retain objects required by
+current releases, rollback windows, active visits and recoverable saved locations.
+Retirement is separate from selecting a new release.
+
+## 8. Delivery and streaming
+
+GitHub stores authorship and source history. Published content is delivered by a
+static origin or object store/CDN, with immutable addresses derived from digests.
+
+Use small hierarchical manifests: atlas, region, sector and relevant cell/object
+references. Do not download a planet-sized manifest or every building in a city
+when opening the application.
+
+Stage compact playable content first and detail within explicit resource budgets.
+Measure encoded size, decoded memory, GPU residency and temporary overlap during
+replacement. Distance detail changes do not alter physical facts.
+
+Start with app-controlled same-origin content paths so storage, worker routing and
+trust remain straightforward. A later cross-origin delivery adapter needs explicit
+URL admission, CORS/CSP, credential, caching and offline qualification.
+
+Digests establish byte integrity, not publisher authenticity. Accept mutable heads
+only through the configured trusted publication channel. Runtime manifests must
+not grant permission to fetch arbitrary URLs or execute embedded content.
+
+Built-in, local draft and published content should meet one consumer contract.
+Local draft endpoints are explicit development inputs; they do not become public
+release authority or gain access to production multiplayer state.
+
+## 9. Live physical changes and multiplayer
+
+Publication and activation are different events. Each visitor acquires a complete
+compatible closure before selecting it. A cosmetic swap can use a frame boundary;
+a physical change also requires coherent terrain, collision, route, interaction
+and worker state.
+
+Keep the previous world when staging fails or safe activation is unavailable.
+Do not replace occupied support, interrupt practice or reinterpret a saved
+position. Stale asynchronous replies must not attach to a newer selection.
+
+Begin with independent destinations and qualified entry points. Continuous travel
+between adjacent regions requires matching boundary elevations, paths, portals
+and coordinate transforms. Wait at a safe boundary until required content is ready.
+
+Nearby multiplayer participants must agree on compatible physical authority.
+Scope presence to local spaces; an unrelated region release must not disrupt
+every visitor. Shared physical migration needs its own qualification.
+
+## 10. Atlas, arrivals and visitor choice
+
+The atlas can show all Earth while only a few destinations are enterable. Distinguish
+mapped, generated, walkable, published and automatic-arrival eligibility.
+
+Resume an existing visit first, then respect explicit destination preferences.
+Use location-based arrival only for qualified catchments and public safe anchors;
+fall back to the sanctuary when location or compatible content is unavailable.
+
+Offer an opt-out. Prefer coarse location when adequate, request precise location
+only for a justified optional feature, and do not broadcast physical location to
+other visitors or use a home address as an automatic spawn point.
+
+An arrival rollout changes future eligible visits. It never moves an active
+visitor. Browsing a country on the atlas is not permission to use device location.
+
+Offline play requires a retained complete playable closure. Bundled sanctuary
+content supports independent operation; it does not imply a browser that has
+never downloaded the application can visit it without a network.
+
+## 11. Assets, rights and implementation order
+
+See [asset authoring](ASSETS.md). New scaffold code and documentation use the
+repository license. Imported geography, photographs and artwork retain explicit
+source-specific terms; no blanket license grants rights to unreviewed material.
+
+Implement in this order: preserve standalone sanctuary boundaries; introduce
+optional destination/contract seams; qualify one Singapore slice; establish a
+real authoring/export/preview pipeline; add controlled publication and arrival;
+then expand Singapore and begin Indian temple sites. UK and US remain planned
+until a pilot is selected.
+
+Automatic publication, public physical updates and location-based arrival are
+future implementation milestones. Repository creation enables collaboration;
+it does not activate those capabilities.
+
+## References
+- [GitHub Actions security](https://docs.github.com/en/actions/reference/security/secure-use)
+- [Blender scripting security](https://docs.blender.org/manual/en/3.0/advanced/scripting/security.html)
+- [OpenStreetMap copyright and licensing](https://www.openstreetmap.org/copyright)
+- [Reference project: an AI-authored hometown](https://quesma.com/blog/i-talked-my-hometown-into-a-3d-game-with-an-old-echo-dot/)

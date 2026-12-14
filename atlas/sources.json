@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "kind": "source-registry",
+  "regions": [
+    {
+      "id": "earth/sg",
+      "name": "Singapore",
+      "countryCode": "SG",
+      "repository": "https://github.com/abird-ai/alaya-world-sg",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/in",
+      "name": "India",
+      "countryCode": "IN",
+      "repository": "https://github.com/abird-ai/alaya-world-in",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/gb",
+      "name": "United Kingdom",
+      "countryCode": "GB",
+      "repository": "https://github.com/abird-ai/alaya-world-uk",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/us",
+      "name": "United States",
+      "countryCode": "US",
+      "repository": "https://github.com/abird-ai/alaya-world-us",
+      "path": ".",
+      "branch": "main"
+    }
+  ]
+}
