@@ -5,8 +5,10 @@ Start with Singapore, then Indian temple sites and towns; United Kingdom and
 United States repositories are seeded for later community development.
 
 **Status: local court authoring.** The [SDK, CLI and MCP tools](docs/COURTS.md)
-compile original fictional layouts to reader-1 previews. No SDK publication,
-hosted preview, geographic import or automatic arrival is enabled.
+compile original fictional layouts to reader-1 previews. A matching local
+Solo app supports [opt-in browser control](docs/COURTS.md#connect-your-own-browser).
+The Singapore source studies are separate from court compilation. No SDK
+publication, hosted preview, geographic activation or automatic arrival.
 
 ## What belongs here
 

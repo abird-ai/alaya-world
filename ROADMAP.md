@@ -18,6 +18,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Singapore workspace example, including an edit and replacement.
 - [ ] Release a pinned public tool and open the official hosted application's
   preview from one regional checkout. No release or hosted preview yet.
+- [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):
+  approval, uncommitted edits, walking, capture, cancellation and takeover.
+  Nine SDK tests; two MCP protocol versions and aw text/handle execution
+  with a local fixture. No release, hosted or model-vision claim.
+- [ ] Qualify hosted-app access and authorized model-visible captures.
 - [ ] Import reviewed Singapore inputs and qualify one outdoor pedestrian pilot.
 - [ ] Add isolated playable PR previews and trusted incremental publication.
 - [ ] Qualify regional multiplayer and independently authorize public rollout.

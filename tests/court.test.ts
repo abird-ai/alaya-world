@@ -4,7 +4,7 @@ import {join, resolve} from 'node:path';
 import {Client} from '@modelcontextprotocol/client';
 import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import registry from '../atlas/sources.json';
-import {compileCourt, compilerVersion, workspace} from '../src/index.ts';
+import {compileCourt, compilerVersion, createPreview, workspace} from '../src/index.ts';
 
 const region = {...registry.regions.find(r => r.id === 'earth/sg'), schema: 1,
   kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
@@ -39,6 +39,33 @@ test('refuse incompatible claims, unsafe geometry and expanded tile overflow', (
     {screens: [{...screen, repeat: {count: 3, step: {x: 0, z: 1}}}]},
     {screens: Array.from({length: 25}, (_, i) => ({...screen, id: 'rail-' + i}))},
   ]) expect(() => compileCourt(region, {...court, ...change})).toThrow();
+});
+
+test('preview needs an explicit loopback origin, a private code and a live tab', async () => {
+  const run = workspace('.'), app = 'http://127.0.0.1:5173';
+  const code = crypto.randomUUID().replaceAll('-', '');
+  for (const origin of ['https://example.org', app + '/path', app + '@example.org', 'http://0.0.0.0:5173'])
+    expect(() => createPreview(run, origin, code)).toThrow();
+  expect(() => createPreview(run, app, '')).toThrow();
+  const preview = createPreview(run, app, code);
+  try {
+    const status = await preview.call('status', {});
+    if (!('connector' in status)) throw Error('Expected unpaired connector');
+    const {connector} = status;
+    expect(JSON.stringify(status)).not.toContain(code);
+    expect(await (await fetch(connector)).text()).not.toContain(code);
+    expect((await fetch(connector + '/exports/draft.court')).status).toBe(404);
+    const session = crypto.randomUUID();
+    const ws = new WebSocket(connector.replace('http:', 'ws:') + '/preview', {headers:{Origin:connector}});
+    await new Promise<void>((resolve, reject) => {
+      ws.onopen = () => ws.send(JSON.stringify({session, code:'0'.repeat(32)}));
+      ws.onmessage = () => reject(Error('Wrong code admitted'));
+      ws.onerror = () => reject(Error('WebSocket unavailable'));
+      ws.onclose = () => resolve();
+    });
+    await expect(preview.call('observe', {session})).rejects.toThrow(/approved/);
+  } finally { preview.close(); }
+  expect(await preview.call('status', {})).toEqual({connected:false, closed:true});
 });
 
 test('bounded workspace, CLI and both stdio eras build the same immutable draft', async () => {

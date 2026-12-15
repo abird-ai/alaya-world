@@ -30,7 +30,8 @@ credentials stay with you. Public references are evidence, not automatic
 permission to copy photographs, scans or models.
 
 The [local court tools](docs/COURTS.md) compile and inspect original layouts.
-They do not control a browser or upload anything.
+[Browser control](docs/COURTS.md#connect-your-own-browser) requires a separate
+local pairing and explicit approval in the preview tab. No automatic upload.
 
 ## Review and publication
 

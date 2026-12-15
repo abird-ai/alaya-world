@@ -67,11 +67,19 @@ function save(root: string, name: string, bundle: Buffer) {
 
 export function workspace(path: string) {
   const root = realpathSync(path);
-  return function run(operation: Operation, district: string) {
+  function compile(district: string) {
     if (!slug.safeParse(district).success) throw new CourtError('Expected a district slug');
     try {
       const dir = directory(directory(root, 'districts'), district);
-      const court = compileCourt(json(root, 'region.json'), json(dir, 'court.json'));
+      return compileCourt(json(root, 'region.json'), json(dir, 'court.json'));
+    } catch (error) {
+      if (error instanceof CourtError) throw error;
+      throw new CourtError('Check the local district and file permissions');
+    }
+  }
+  function run(operation: Operation, district: string) {
+    const court = compile(district);
+    try {
       switch (operation) {
         case 'inspect': return court.inspection;
         case 'validate': return court.summary;
@@ -80,7 +88,10 @@ export function workspace(path: string) {
       }
     } catch (error) {
       if (error instanceof CourtError) throw error;
-      throw new CourtError('Check the local district and file permissions');
+      throw new CourtError('Check the local artifact and file permissions');
     }
-  };
+  }
+  return Object.assign(run, {compile});
 }
+
+export {createPreview, previewTools, type PreviewArgs, type PreviewState, type PreviewTool} from './preview.ts';

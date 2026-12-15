@@ -1,6 +1,6 @@
 # Local outdoor courts
 
-Development SDK `@alaya/world` 0.1.0-dev.1 · Bun 1.4.5 · reader 1. Not a
+Development SDK `@alaya/world` 0.1.0-dev.2 · Bun 1.4.5 · reader 1. Not a
 registry release. No hosted service, sign-in, upload or geographic authority.
 
 ## Use one regional workspace
@@ -81,5 +81,80 @@ aw mcp --mcp-stdio "world=$(command -v bun)" \
   --mcp-arg "world=$region" --mcp-arg world=mcp --output-json
 ```
 
-The host owns execution grants. A client listing the tools is not proof
-of an agent-driven preview or a screenshot reaching a model.
+The host owns execution grants. Discovery alone does not run tools.
+
+## Connect your own browser
+
+Optional development feature. Requires a matching Solo application on
+loopback, not the public website. Keep the browser, tool and workspace
+on the same machine. No browser debugging, hosted account or paid session.
+
+1. Select the **trusted application origin** (HTTP on `127.0.0.1`,
+   `localhost` or `[::1]` with an explicit port; no paths). Use a fresh
+   random 24–64 digit lower-case hex pairing code from a password manager.
+   Supply it privately to the process, not in a tool argument, prompt,
+   URL, repository or transcript. Example for a local Bash session:
+
+   ```sh
+   read -rs -p 'Pairing code: ' ALAYA_WORLD_PAIR
+   ALAYA_WORLD_PAIR="$ALAYA_WORLD_PAIR" bun --no-env-file --no-install \
+     "$tool" --workspace "$region" preview "$app"
+   unset ALAYA_WORLD_PAIR
+   ```
+
+2. For an MCP client use `mcp --preview "$app"` instead of `preview "$app"`.
+   The CLI prints the initial status; MCP uses `preview_status` with `{}`.
+   Within three minutes open the returned connector on 127.0.0.1, check
+   the application origin, enter your code and select **Open preview**.
+   Confirm the connector port in the new tab before **Allow for this tab**.
+   Leave the connector open and the Solo preview visible.
+3. Call status again for the active `session`. A session ID selects an
+   existing grant, not permission to acquire one. Use `world_build` to
+   confirm the root. Preview recompiles the district in memory and refuses
+   changed bytes. It never sends source or arbitrary files to the browser.
+
+The CLI accepts one line per operation: omit the `preview_` prefix and
+append a space and the JSON arguments. SDK: `createPreview(workspace(region),
+app, code)`, then `await preview.call('status', {})`. Close in `finally`.
+
+| MCP operation | Arguments |
+| --- | --- |
+| `preview_status` | `{}` |
+| `preview_open` | `session`, `district`, `nextRoot` from a build |
+| `preview_observe` | `session` |
+| `preview_act` | Selection + `action`: `{"kind":"walk","x":1,"z":0}`, `{"kind":"focus","site":"alcove"}`, `{"kind":"meditate","site":"alcove"}` or `{"kind":"center"}` |
+| `preview_capture` | Selection |
+| `preview_update` | Selection + `district`, `nextRoot` |
+| `preview_stop` | Selection; before initial entry use `root:null`, `generation:0` |
+| `preview_close` | `session` |
+
+Selection = `session` plus the observed **active** `root` and `generation`.
+Use `active.site.id` for site actions. Poll observation for completion;
+`pending` is not active. Stop cancels preparation or walking, or ends
+meditation. Wait until standing still to update. A refused position, floor
+height, frame or destination change leaves the old revision active. Stop and
+observe after uncertainty rather than replaying a command.
+
+Capture returns the actual visit, camera and a URI for **one** in-memory
+scene JPEG (≤960 × 640), not a desktop screenshot. Read it with MCP
+`resources/read`, CLI `read <uri>` or SDK `preview.read(uri)`. It expires
+on replacement by another capture or disconnect. Share images with an AI
+provider only through an approved media path. Text handles are not images.
+
+**Take over & disconnect**, manual input, hiding or leaving the preview,
+closing the connector, or losing its heartbeat revokes control. A fresh
+session needs a new code and approval. Drafts opened this way are temporary;
+manual file selection still works without any connector.
+
+### aw
+
+Use the stdio arguments above, append `--mcp-arg world=--preview`,
+`--mcp-arg "world=$app"`, and forward only the pairing variable with
+`--mcp-pass-env world=ALAYA_WORLD_PAIR`. Grant individual operations with
+`--mcp-allow world:preview_status` etc. on the chosen harness. Do not
+grant shell or filesystem access just to drive the preview.
+
+Local qualification used aw 0.15.0 with a scripted loopback provider,
+two turns and explicit grants for `world_build` and the eight preview
+tools. A test edit between builds changed the active court. The harness
+received the capture URI; image delivery to a model is not qualified.
