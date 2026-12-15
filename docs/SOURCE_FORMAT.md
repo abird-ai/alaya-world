@@ -43,13 +43,13 @@ identity, not GPU or collision coordinates.
 A candidate has `id`, `name`, `url`, `notes`,
 `status:"candidate"`, `imported:false`, `licenseReview:"pending"`.
 
-No source bytes or claims of approval are implied. Acquired data needs a
-later provenance record with exact identity, version/date, rights and
-attribution. Candidate records cannot substitute for those receipts.
+This list covers candidates only. Move an acquired source out of the list
+and document the exact input, version/date, rights and attribution with
+the regional data. The list makes no claims about other files.
 
 ## Scope of check
 
 Validate exact record fields, safe IDs/paths and HTTPS URLs, uniqueness,
-regional/central identity consistency and the seed's unimported state.
+regional/central identity consistency and the candidate-only declarations.
 The checker reads JSON only; it does not run Blender or contributor code,
 fetch URLs, infer geographical coverage or validate meshes.

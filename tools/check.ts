@@ -16,7 +16,7 @@ try {
     const region = parseRegion(await json(resolve(root, 'region.json')));
     matchRegion(registry, region);
     const sources = parseSources(await json(resolve(root, 'sources.json')));
-    console.log(region.id + ': planned, ' + sources.length + ' candidate references, no imports');
+    console.log(region.id + ': planned, ' + sources.length + ' candidate references (metadata only)');
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

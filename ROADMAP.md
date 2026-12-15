@@ -23,7 +23,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Nine SDK tests; two MCP protocol versions and aw text/handle execution
   with a local fixture. No release, hosted or model-vision claim.
 - [ ] Qualify hosted-app access and authorized model-visible captures.
-- [ ] Import reviewed Singapore inputs and qualify one outdoor pedestrian pilot.
+- [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.
+- [ ] Compile and qualify one outdoor pedestrian pilot.
 - [ ] Add isolated playable PR previews and trusted incremental publication.
 - [ ] Qualify regional multiplayer and independently authorize public rollout.
 - [ ] Enable Singapore automatic arrivals after its public entry gate passes.
@@ -51,6 +52,6 @@ cross-region seams are later explicit capabilities.
 
 ## What a seed does not prove
 
-No geographic source has yet been imported; no production endpoint, region
-root, map UI, SDK release, preview service, CI protection or arrival switch is
-implemented by these documents. Source commits are not live world releases.
+Geographic inputs do not establish playable coverage, a production endpoint,
+region root, SDK release, hosted service or automatic arrival. Source commits
+are not live world releases.
