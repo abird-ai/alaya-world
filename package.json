@@ -1,14 +1,24 @@
 {
   "name": "@alaya/world",
-  "version": "0.0.0",
+  "version": "0.1.0-dev.1",
   "private": true,
   "type": "module",
-  "description": "Source metadata and planning seed for Ālaya's open world",
+  "description": "Local authoring tools for Ālaya World outdoor court previews",
   "scripts": {
-    "check": "bun tools/check.ts",
+    "check": "bun check --no-script && bun tools/check.ts",
     "test": "bun test"
   },
   "engines": {
     "bun": ">=1.4.5"
+  },
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/bun": "1.4.5"
   }
 }
