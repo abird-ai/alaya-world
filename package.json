@@ -6,13 +6,22 @@
   "description": "Local authoring tools for Ālaya World outdoor court previews",
   "scripts": {
     "check": "bun check --no-script && bun tools/check.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "build": "bun build ./src/cli.ts --outfile dist/alaya-world.js --target=bun --minify"
   },
   "engines": {
     "bun": ">=1.4.5"
   },
   "license": "MIT",
   "exports": "./src/index.ts",
+  "bin": {
+    "alaya-world": "./src/cli.ts"
+  },
+  "files": [
+    "src",
+    "atlas/sources.json",
+    "docs/COURTS.md"
+  ],
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
     "zod": "4.6.7"

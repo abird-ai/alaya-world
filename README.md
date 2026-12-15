@@ -4,9 +4,9 @@ The public authoring home for a collaboratively built world of real places.
 Start with Singapore, then Indian temple sites and towns; United Kingdom and
 United States repositories are seeded for later community development.
 
-**Status: planning and source-metadata scaffold.** There is no published SDK,
-world compiler, playable preview, geographic import, live catalog or automatic
-publication service yet.
+**Status: local court authoring.** The [SDK, CLI and MCP tools](docs/COURTS.md)
+compile original fictional layouts to reader-1 previews. No SDK publication,
+hosted preview, geographic import or automatic arrival is enabled.
 
 ## What belongs here
 
@@ -42,20 +42,20 @@ remotes; check the repository service for their actual provisioning state.
 
 ## Available validation
 
-With Bun 1.4.5 or later:
+With Bun 1.4.5:
 
 ```sh
+bun install --frozen-lockfile --ignore-scripts
 bun run check
 bun test
+bun run build
 # Optional: check one or more local regional source directories.
 bun tools/check.ts ../alaya-world-sg ../alaya-world-in ../alaya-world-uk ../alaya-world-us
 ```
 
-These commands validate the seed registry, regional metadata and candidate
-source records. They do not compile models, download datasets or activate
-worlds. The central checkout works without any regional checkout. Regional
-authors can edit source metadata independently; the distributed SDK and
-single-region compiler/preview workflow are subsequent milestones.
+The central checkout works without a regional checkout. Build produces
+`dist/alaya-world.js`, a self-contained Bun command for one regional
+workspace. Metadata checks do not import datasets or activate worlds.
 
 ## Design direction
 

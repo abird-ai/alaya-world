@@ -1,8 +1,8 @@
 # Ālaya World architecture
 
-Status: design and repository seed. These documents define the intended boundary;
-they do not claim a running compiler, city preview, publication service or Earth
-destination. The first implementation target is Singapore, followed by India. United Kingdom and United States repositories are seeded for later development.
+Status: [local reader-1 tooling](COURTS.md) works for original fictional
+courts. City compilation, hosted preview, publication and Earth entry remain
+design. The first implementation target is Singapore, followed by India. United Kingdom and United States repositories are seeded for later development.
 
 ## 1. One application, independently authored places
 

@@ -1,6 +1,10 @@
 import {expect, test} from 'bun:test';
+import {mkdirSync, mkdtempSync, readFileSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {Client} from '@modelcontextprotocol/client';
+import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import registry from '../atlas/sources.json';
-import {compileCourt} from '../src/index.ts';
+import {compileCourt, compilerVersion, workspace} from '../src/index.ts';
 
 const region = {...registry.regions.find(r => r.id === 'earth/sg'), schema: 1,
   kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
@@ -36,3 +40,58 @@ test('refuse incompatible claims, unsafe geometry and expanded tile overflow', (
     {screens: Array.from({length: 25}, (_, i) => ({...screen, id: 'rail-' + i}))},
   ]) expect(() => compileCourt(region, {...court, ...change})).toThrow();
 });
+
+test('bounded workspace, CLI and both stdio eras build the same immutable draft', async () => {
+  mkdirSync('.cache', {recursive: true});
+  const root = mkdtempSync(resolve('.cache/court-')), dir = join(root, 'districts/sample');
+  const entry = resolve('src/cli.ts');
+  const args = ['--no-env-file', '--no-install', entry];
+  const {summary, bundle} = compileCourt(region, court);
+  const name = 'exports/' + summary.root + '.court', file = join(root, name);
+  const write = (value: unknown) => writeFileSync(join(dir, 'court.json'), JSON.stringify(value));
+  mkdirSync(dir, {recursive: true});
+  writeFileSync(join(root, 'region.json'), JSON.stringify(region));
+  write(court);
+  const run = workspace(root);
+  try {
+    expect(() => run('inspect', '../other')).toThrow();
+    const cli = Bun.spawnSync([process.execPath, ...args, 'validate', 'sample'], {cwd: root});
+    expect(cli.exitCode).toBe(0);
+    expect(JSON.parse(cli.stdout.toString())).toEqual(summary);
+    expect(await Bun.file(file).exists()).toBe(false);
+    for (const version of ['2025-11-25', '2026-07-28']) {
+      const client = new Client({name: 'court-test', version: '1.0.0'},
+        {versionNegotiation: {mode: version === '2025-11-25' ? 'legacy' : {pin: version}}});
+      try {
+        await client.connect(new StdioClientTransport({command: process.execPath, args: [...args, '--workspace', root, 'mcp']}));
+        expect(client.getNegotiatedProtocolVersion()).toBe(version);
+        expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['world_build','world_inspect','world_validate']);
+        const call = (name: string) => client.callTool({name, arguments: {district: 'sample'}});
+        expect((await call('world_inspect')).structuredContent).toEqual(run('inspect', 'sample'));
+        expect((await call('world_build')).structuredContent).toEqual({...summary, artifact: name});
+        expect(readFileSync(file)).toEqual(bundle);
+        write({...court, seam: 10});
+        const error = await call('world_validate');
+        expect(error.isError).toBe(true);
+        expect(JSON.stringify(error.content)).not.toContain(root);
+        write(court);
+      } finally { await client.close(); }
+    }
+    expect(summary.compiler).toBe(compilerVersion);
+    writeFileSync(file, 'different');
+    expect(() => run('build', 'sample')).toThrow(/differs/);
+    expect(readFileSync(file, 'utf8')).toBe('different');
+    writeFileSync(join(dir, 'court.json'), ' '.repeat(65537));
+    expect(() => run('inspect', 'sample')).toThrow(/64 KiB/);
+    unlinkSync(join(dir, 'court.json'));
+    symlinkSync('../../region.json', join(dir, 'court.json'));
+    expect(() => run('build', 'sample')).toThrow(/local UTF-8 JSON/);
+  } finally {
+    for (const path of [file, join(dir, 'court.json'), join(root, 'region.json')]) {
+      try { unlinkSync(path); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    }
+    for (const path of [dir, join(root, 'districts'), join(root, 'exports'), root]) {
+      try { rmdirSync(path); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    }
+  }
+}, 15000);

@@ -29,6 +29,9 @@ Use your own AI agent, local model or modeling tools. API keys and subscription
 credentials stay with you. Public references are evidence, not automatic
 permission to copy photographs, scans or models.
 
+The [local court tools](docs/COURTS.md) compile and inspect original layouts.
+They do not control a browser or upload anything.
+
 ## Review and publication
 
 Source review, visual/physical qualification and live release are distinct.

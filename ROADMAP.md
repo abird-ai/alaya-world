@@ -12,7 +12,12 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   content lifecycle, with exact physical identity and same-origin delivery.
 - [ ] Add safe destination entry, saved selection and offline recovery.
 - [ ] Add a lazy global atlas with manual entry into qualified places only.
-- [ ] Build a public authoring/compiler/preview slice that emits that contract.
+- [x] [Local SDK, CLI and MCP](docs/COURTS.md): original outdoor courts.
+  Frozen install, type check, eight tests, installed tarball and standalone
+  Bun command passed. Local application preview exercised the compiled
+  Singapore workspace example, including an edit and replacement.
+- [ ] Release a pinned public tool and open the official hosted application's
+  preview from one regional checkout. No release or hosted preview yet.
 - [ ] Import reviewed Singapore inputs and qualify one outdoor pedestrian pilot.
 - [ ] Add isolated playable PR previews and trusted incremental publication.
 - [ ] Qualify regional multiplayer and independently authorize public rollout.
