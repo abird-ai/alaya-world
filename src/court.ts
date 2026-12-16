@@ -37,7 +37,7 @@ function requireLayout(ok: boolean, message: string) {
   if (!ok) throw new CourtError(message);
 }
 
-function registered(value: unknown) {
+export function registered(value: unknown) {
   try {
     const region = parseRegion(value);
     matchRegion(registry, region);
@@ -99,13 +99,20 @@ export function compileCourt(metadata: unknown, source: unknown) {
   }
   const body = JSON.stringify({schema: 1, reader: 1, kind: 'outdoor-court', destination, frame, level,
     arrival, site: {id: seat.id, kind: 'meditate', point: seat.point}, tiles});
-  const bytes = Buffer.byteLength(body);
-  requireLayout(bytes <= 32768, 'Compiled court exceeds 32 KiB');
-  const root = digest(body);
-  const summary = {compiler: version, reader: 1, region: region.id, destination, frame: frame.id, root, bytes};
+  const {summary, bundle} = pack(body, 1, region.id, destination, frame.id);
   return {
     summary,
     inspection: {...summary, provenance, bounds, seam, level, arrival, seat, features, parts: tiles.map(t => t.walls.length)},
+    bundle,
+  };
+}
+
+export function pack(body: string, reader: number, region: string, destination: string, frame: string) {
+  const bytes = Buffer.byteLength(body);
+  requireLayout(bytes <= 32768, 'Compiled preview exceeds 32 KiB');
+  const root = digest(body);
+  return {
+    summary: {compiler: version, reader, region, destination, frame, root, bytes},
     bundle: Buffer.from('alaya-court/1 application/json\n' + root + '\n' + body),
   };
 }

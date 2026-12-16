@@ -9,7 +9,7 @@ const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const handle = {session: z.uuid()};
 const selection = {...handle, root: digest, generation: z.int().positive()};
 const draft = {district: slug, nextRoot: digest.describe('Root returned by world_build')};
-const metres = z.number().min(-32).max(32);
+const metres = z.number().min(-128).max(128);
 export const previewTools = {
   status: {description: 'Check pairing. The operator opens the connector and grants one tab. Never request their code.',
     inputSchema: z.strictObject({})},
@@ -33,7 +33,7 @@ export const previewTools = {
 };
 export type PreviewTool = keyof typeof previewTools;
 const vector = z.tuple([z.number(), z.number(), z.number()]);
-const state = z.object({...handle, release: digest.nullable(), reader: z.literal(1), pending: digest.nullable(),
+const state = z.object({...handle, release: digest.nullable(), reader: z.literal([1, 2, 3]), pending: digest.nullable(),
   phase: z.enum(['idle','preparing','ready','refused','walking','blocked','timed-out','stopped','arrived','meditating']),
   active: z.object({root: digest, generation: z.int().positive(), worker: z.int().positive(),
     scope: z.literal('local-court'), destination: slug, frame: slug,

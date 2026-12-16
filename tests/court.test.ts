@@ -4,10 +4,66 @@ import {join, resolve} from 'node:path';
 import {Client} from '@modelcontextprotocol/client';
 import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import registry from '../atlas/sources.json';
-import {compileCourt, compilerVersion, createPreview, workspace} from '../src/index.ts';
+import {compileCourt, compileResidential, compileWaterfront, compilerVersion, createPreview, svy21, workspace} from '../src/index.ts';
 
 const region = {...registry.regions.find(r => r.id === 'earth/sg'), schema: 1,
   kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
+test('Singapore TM uses longitude first and metre offsets before local rounding', () => {
+  const p = svy21([103.854548, 1.2821504]);
+  expect(p.east).toBeCloseTo(30362.661, 3);
+  expect(p.north).toBeCloseTo(29399.207, 3);
+  const origin = svy21([103 + 50/60, 1 + 22/60]);
+  expect(origin.east).toBeCloseTo(28001.642, 5);
+  expect(origin.north).toBeCloseTo(38744.572, 5);
+});
+
+test('waterfront input binds the exact regional layer, rights and ordered node joins', () => {
+  const layer = {type:'FeatureCollection', name:'earth/sg/quay', timestamp:'2026-12-09T00:00:00Z',
+    attribution:'© OpenStreetMap contributors · https://www.openstreetmap.org/copyright',
+    license:'https://opendatacommons.org/licenses/odbl/1-0/',
+    features:[[1,2],[3,4]].map((nodes,i) => ({type:'Feature',id:'way/'+(i+1),
+      properties:{version:1, nodes, highway:'pedestrian',surface:'paving_stones'},
+      geometry:{type:'LineString',coordinates:[[103.854,1.282],[103.854,1.283]]}}))};
+  const layout = {schema:1,kind:'waterfront-layout',region:'earth/sg',destination:'sg-quay',name:'Test',
+    frame:{id:'quay',east:30320,north:29330},walk:['way/1','way/2'],viewpoint:2,width:3,paving:'#dabbaa',
+    lawn:'way/3',shore:{way:'way/4',from:10,to:11},backland:[[0,0]],furniture:[],skyline:['way/5']};
+  const verify = (value: unknown, pin?: string) => {
+    const bytes = Buffer.from(JSON.stringify(value));
+    const mapSha256 = pin ?? new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
+    return compileWaterfront(region, 'quay', {...layout,mapSha256}, bytes);
+  };
+  expect(() => verify(layer,'0'.repeat(64))).toThrow(/source changed/);
+  expect(() => verify({...layer,license:'MIT'})).toThrow(/rights/);
+  expect(() => verify(layer)).toThrow(/shared OSM nodes/);
+});
+
+test('residential floors come from the layer, design height from the family, party walls from both ways', () => {
+  const nodes = [[103.8545,1.2821],[103.8546,1.2821],[103.8546,1.2822],
+    [103.8545,1.2822],[103.8547,1.2821],[103.8547,1.2822]];
+  const layer = {type:'FeatureCollection', name:'earth/sg/twins', timestamp:'2026-12-09T00:00:00Z',
+    attribution:'© OpenStreetMap contributors · https://www.openstreetmap.org/copyright',
+    license:'https://opendatacommons.org/licenses/odbl/1-0/',
+    features:[[1,2,3,4,1],[2,5,6,3,2]].map((ids,i)=>({type:'Feature',id:'way/'+(i+1),
+      properties:{version:1,nodes:ids,building:'residential','building:levels':'36','addr:housenumber':String(101+i)},
+      geometry:{type:'Polygon',coordinates:[ids.map(n=>nodes[n-1])]}}))};
+  const bytes=Buffer.from(JSON.stringify(layer));
+  const family={schema:1,kind:'residential-family',id:'test',credit:'Ālaya contributors',license:'MIT',
+    baseHeight:4,pitch:3,bayWidth:3,parapet:1,ribbonEvery:4,bays:['shade'],
+    palette:{plaster:'#ffeedd',trim:'#eeeeee',glass:'#225588',recess:'#21252b',plinth:'#996655',accents:['#119988']}};
+  const source={schema:1,kind:'residential-layout',region:'earth/sg',destination:'sg-twins',name:'Twins',
+    frame:{id:'twins',east:30360,north:29400},mapSha256:new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
+    blocks:[{way:'way/1',number:'101',accent:0,signEdge:[1,2]},{way:'way/2',number:'102',accent:0,signEdge:[2,5]}],
+    family:'test',joins:[[2,3]],court:[-40,40,-40,40],walk:[[-20,20],[20,20]],beds:[]};
+  const build=(layout=source,model=family)=>compileResidential(region,'twins',layout,bytes,model);
+  const {summary,inspection}=build();
+  expect(inspection.shared.map(s=>s.nodes)).toEqual([[3,2]]);
+  expect(inspection.buildings.map(b=>[b.levels,b.designHeight])).toEqual([[36,110],[36,110]]);
+  expect(build().summary.root).toBe(summary.root);
+  expect(build(source,{...family,pitch:2.8}).summary.root).not.toBe(summary.root);
+  expect(()=>build({...source,joins:[]})).toThrow(/shared wall/);
+  expect(()=>build(source,{...family,id:'other'})).toThrow(/family/);
+});
+
 const screen = {id: 'rail', rect: [-1, 1, 2, 2.5], height: 1.25, color: '#b7a352'};
 const court = {
   schema: 1, kind: 'court-layout', region: 'earth/sg', destination: 'sg-sample',

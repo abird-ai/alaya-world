@@ -2,12 +2,17 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
   realpathSync, unlinkSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {compileCourt, CourtError, slug} from './court.ts';
+import {compileWaterfront} from './waterfront.ts';
+import {compileResidential} from './residential.ts';
+export {compileResidential, residentialLayout, residentialFamily} from './residential.ts';
+export {compileWaterfront, waterfrontLayout} from './waterfront.ts';
+export {svy21} from './singapore.ts';
 export {compilerVersion, compileCourt, courtLayout, CourtError, type CourtLayout} from './court.ts';
 
 export const operations = {
-  inspect: 'Inspect an original court layout: frame, bounds, features, anchors, attribution and compiled identity.',
-  validate: 'Check region, layout, reserved walking lane and tile budgets without writing an artifact.',
-  build: 'Compile an original layout into an immutable local .court file in exports/. Never upload or publish.',
+  inspect: 'Inspect a district preview: frame, bounds, features, anchors, attribution and compiled identity.',
+  validate: 'Check region, layout, source and geometry budgets without writing an artifact.',
+  build: 'Compile a district preview into an immutable local .court file in exports/. Never upload or publish.',
 };
 export type Operation = keyof typeof operations;
 
@@ -71,7 +76,18 @@ export function workspace(path: string) {
     if (!slug.safeParse(district).success) throw new CourtError('Expected a district slug');
     try {
       const dir = directory(directory(root, 'districts'), district);
-      return compileCourt(json(root, 'region.json'), json(dir, 'court.json'));
+      const region = json(root, 'region.json'), layout = json(dir, 'court.json');
+      if (layout && typeof layout === 'object' && 'kind' in layout) {
+        const map = () => read(join(dir, 'osm.geojson'), 64 * 1024);
+        if (layout.kind === 'waterfront-layout') return compileWaterfront(region, district, layout, map());
+        if (layout.kind === 'residential-layout') {
+          const family = slug.safeParse('family' in layout && layout.family);
+          if (!family.success) throw new CourtError('Expected a regional library slug');
+          const library = directory(directory(root, 'library'), family.data);
+          return compileResidential(region, district, layout, map(), json(library, 'family.json'));
+        }
+      }
+      return compileCourt(region, layout);
     } catch (error) {
       if (error instanceof CourtError) throw error;
       throw new CourtError('Check the local district and file permissions');

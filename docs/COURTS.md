@@ -1,6 +1,6 @@
-# Local outdoor courts
+# Local outdoor previews
 
-Development SDK `@alaya/world` 0.1.0-dev.2 · Bun 1.4.5 · reader 1. Not a
+Development SDK `@alaya/world` 0.1.0-dev.4 · Bun 1.4.5 · readers 1–3. Not a
 registry release. No hosted service, sign-in, upload or geographic authority.
 
 ## Use one regional workspace
@@ -62,6 +62,58 @@ bun --no-install --no-env-file "$tool" --workspace "$region" build rain-court
   geometry, camera and navigation independently.
 - File: `alaya-court/1 application/json`, lower-case SHA-256 of the payload,
   then the compact UTF-8 JSON payload (≤32 KiB), separated by LF. No final LF.
+
+## Singapore waterfront · reader 2
+
+Use `inspect`, `validate` or `build promontory` with the same regional
+workspace. [Layout](https://github.com/abird-ai/alaya-world-sg/tree/main/districts/promontory)
+and [schema](../src/waterfront.ts):
+
+- `waterfront-layout` reads a sibling `osm.geojson` (≤64 KiB). Check the
+  pinned map digest, identity, credits, feature references, shared nodes,
+  paving and closure before changing the layout. No network acquisition.
+- WGS84 longitude/latitude → EPSG:3414 east/north. Subtract the declared
+  metre origin before rounding to 0.1 mm; local +Z is south. Y=0 is a
+  design plane, not surveyed height. No rescaling to court bounds.
+- Order 2–8 pedestrian ways into one 4–24 vertex loop, ≤800 m. The first
+  node is arrival. Name a subsequent node for the viewpoint. Width (2–4 m),
+  paving colour and the land side closing the shoreline are design inputs.
+  Inspection returns projected points, ordered nodes, distances and credit.
+- Same envelope as reader 1. Application admission independently checks the
+  paving edges, bank, lawn, furniture and whole swept route. Compilation is
+  not a guarantee of admission. The optional controller reports the active
+  reader; geographic updates also require an unchanged projected origin.
+- `compileWaterfront(regionJSON, district, layoutJSON, mapBytes)` and
+  `workspace` use the same compiler. Keep the derived data and attribution
+  together: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+  [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not MIT.
+
+## Singapore residential exteriors · reader 3
+
+Run `inspect toa-payoh-apex`, then `validate` or `build` with the same district.
+[Layout and family schemas](../src/residential.ts) ·
+[projection and layer checks](../src/singapore.ts).
+
+- `residential-layout` uses the same digest-pinned ODbL map, credits, metric
+  frame and envelope rules as reader 2. The regional `family` slug selects
+  `library/<family>/family.json`; no scripts or external model references.
+  API: `compileResidential(regionJSON, district, layoutJSON, mapBytes, familyJSON)`.
+- Name 1–6 residential ways with unique block numbers. Each closed outline
+  has 3–64 vertices, clockwise in XZ, and 2–48 mapped storeys. Select the
+  sign by ordered source node IDs on an exposed edge ≥5 m. Declare every
+  shared wall in `joins` by node pair; it must be reversed in the neighbour
+  with the same height. A changed map, missing join or changed address needs
+  review, not a positional guess.
+- The family supplies a ground storey, repeating floor pitch, target bay
+  width, window/shade/screen rhythm, ribbons, parapet and palette. A block
+  selects an accent. Inspection separates observed levels from design height
+  and reports area, shared lengths and garden walk length. Limit total
+  perimeter × storeys to 36,000 m summed over all blocks.
+- Author a rectangular outdoor court [west, east, north, south], 2–12 walk
+  points (segments ≥4 m, total ≤800 m) and at most 48 planting beds, all
+  within ±120 m. No interior, elevated floor or real-world access claim.
+  Solo rechecks geometry, overlap, workload and continuous clearance before
+  activation. The ODbL derived layer and original MIT family remain distinct.
 
 ## MCP
 
