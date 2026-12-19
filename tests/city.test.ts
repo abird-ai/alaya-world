@@ -25,4 +25,14 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => build({center: {lat: 10,lon: 10}})).toThrow(/Outside city/);
   expect(() => build({}, {highlights: ['unknown']})).toThrow(/guide stop/);
   expect(() => build({}, {room: 'sample'})).toThrow(/city.json/);
+
+  const paths = {center:{x:1,z:2}, range:500, closed:false, paths:['pierWays'], offsets:[]};
+  const layout = {schema:1, frame:map.grid.frame, ways:{}, groups:{}, trails:{shore:paths}};
+  const select = (change = {}) => compileCity(region,'sample',{...map,layout:'layout.json',ways:{pierWays:[51,52]}},
+    [home,pier],{...layout,...change});
+  expect(select().layout?.trails?.shore?.paths).toEqual([[51,52]]);
+  expect(() => select({frame:'another'})).toThrow(/frame/);
+  expect(() => select({trails:{shore:{...paths,paths:['unknown']}}})).toThrow(/Unknown trail/);
+  expect(() => select({bus:{dwell:10,headway:180,cruise:10}})).toThrow(/pack/);
+  expect(() => select({script:'file.js'})).toThrow(/layout.json/);
 });

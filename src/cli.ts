@@ -85,9 +85,14 @@ try {
   if (command === '--help' || !command) {
     console.log(usage);
   } else if (command === 'city' && district && !extra.length) {
-    const {places, ...map} = workspace(root).city(district);
+    const {places, layout, ...map} = workspace(root).city(district);
     // One row per stop keeps location edits reviewable in selected snapshots.
     const fields = Object.entries(map).map(([key,value]) => '  '+JSON.stringify(key)+': '+JSON.stringify(value));
+    if (layout) {
+      const parts = Object.entries(layout).filter(([,v]) => v !== undefined)
+        .map(([key,value]) => '    '+JSON.stringify(key)+': '+JSON.stringify(value));
+      fields.push('  "layout": {\n'+parts.join(',\n')+'\n  }');
+    }
     fields.push('  "places": [\n'+places.map(p => '    '+JSON.stringify(p)).join(',\n')+'\n  ]');
     console.log('{\n'+fields.join(',\n')+'\n}');
   } else if (command === 'mcp' && (args.length === 1 || district === '--preview' && extra.length === 1)) {

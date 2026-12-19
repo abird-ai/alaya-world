@@ -18,6 +18,17 @@ No application checkout, network, regional scripts or account required.
   camera pitch is radians, lift and distance are metres.
 - Use a local place ID for an area or guide reference. Use aliases for
   durable old links. Labels and camera presets are data, not scripts.
+- To include a local layout, declare `"layout": "layout.json"` in `city.json`
+  and add that file alongside it (64 KiB). The SDK equivalent passes the
+  parsed layout as the fifth argument to `compileCity`. No other paths.
+- [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
+  z south in metres. Ways use map IDs; node offsets use the selected road
+  pack's local node indices. A trail path is an ordered list of ways or a
+  reference to a reviewed way group in the city. Only the first path of
+  a closed set loops. Check junctions against the actual pack.
+- A footprint matches the first vertex and vertex count, not a nearby
+  building. Edge and cut indices start at zero. Model angles are radians;
+  bus dwell and interval are seconds, cruise is metres per second.
 - Compare the resulting snapshot before selection. Check referenced packs,
   locators, ground, visuals and rights separately. Successful compilation
   does not grant a runtime capability, a Live room, or publication.

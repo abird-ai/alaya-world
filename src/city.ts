@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, registered, slug} from './court.ts';
+import {color, compileLayout, group, way} from './city-layout.ts';
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
 const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
@@ -28,7 +29,6 @@ const grid = z.discriminatedUnion('projection', [
   z.strictObject({frame: slug, projection: z.literal('tangent'), x: lon, z: lat,
     east: z.number().positive().max(112000), south: z.number().positive().max(112000)}),
 ]);
-const color = z.string().regex(/^#[a-fA-F0-9]{6}$/).transform(s => Number.parseInt(s.slice(1), 16));
 const metres = z.number().positive().max(500);
 const skypark = z.strictObject({
   pearl: color, steel: color, bronze: color, aluminium: color,
@@ -41,8 +41,6 @@ const suspension = z.strictObject({
   shaft: z.array(z.tuple([metres,metres,metres,metres])).min(1).max(16),
   portals: z.array(metres).max(24), cableOffset: metres, cableLow: metres, cableHigh: metres,
 });
-const way = z.int().positive().max(0xffffffff);
-const group = z.string().regex(/^[a-z][a-zA-Z]+$/);
 const ids = z.array(slug).max(256);
 const extent = z.number().min(100).max(200000);
 const chart = z.strictObject({x: z.number(), z: z.number(), width: extent, height: extent, shore: slug.optional()});
@@ -59,6 +57,7 @@ const city = z.strictObject({
     z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
   deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
   promenades: z.array(text).max(100).optional(),
+  layout: z.literal('layout.json').optional(),
   art: z.strictObject({skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -70,7 +69,7 @@ function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z
 }
 
 // A city describes a selection. No input can supply a module, asset URL, Live room or publication head.
-export function compileCity(region: unknown, district: string, source: unknown, entries: unknown) {
+export function compileCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown) {
   const owner = registered(region);
   const data = parse(city, source, 'city.json');
   const rows = parse(z.array(place).min(1).max(256), entries, 'places.json');
@@ -113,5 +112,6 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (suspension && (suspension.cableLow >= suspension.cableHigh ||
     suspension.shaft.some(([lo,hi],i) => lo >= hi || i > 0 && lo !== suspension.shaft[i-1]![1])))
     throw new CourtError('Invalid bridge section');
-  return {...data,places};
+  if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
+  return {...data,places,layout: data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses)};
 }

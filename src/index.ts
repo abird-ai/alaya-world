@@ -120,7 +120,9 @@ export function workspace(path: string) {
   }
   function city(district: string) {
     const dir = districtDirectory(district);
-    return compileCity(json(root, 'region.json'), district, json(dir, 'city.json'), json(dir, 'places.json'));
+    const source = json(dir, 'city.json');
+    const layout = source && typeof source === 'object' && 'layout' in source ? json(dir, 'layout.json') : undefined;
+    return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout);
   }
   return Object.assign(run, {compile, watchDistrict, city});
 }
