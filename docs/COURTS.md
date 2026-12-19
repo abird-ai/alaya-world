@@ -1,6 +1,6 @@
 # Local outdoor previews
 
-Development SDK `@alaya/world` 0.1.0-dev.5 · Bun 1.4.5 · readers 1–3. Not a
+Development SDK `@alaya/world` 0.1.0-dev.6 · Bun 1.4.5 · readers 1–3. Not a
 registry release. No hosted service, sign-in, upload or geographic authority.
 
 ## Use one regional workspace
@@ -140,7 +140,7 @@ The host owns execution grants. Discovery alone does not run tools.
 Optional development feature. Requires a matching Solo application on
 loopback, not the public website. Keep the browser, tool and workspace
 on the same machine. No browser debugging, hosted account or paid session.
-Use dev.5 for apps that start in Singapore. Its connector opens the explicit
+Use dev.5 or later for Singapore-first apps. The connector opens the explicit
 `/sanctuary?solo=1&dev=court:1` preview, not the default city. Earlier
 exports still work in the manual file picker.
 
@@ -200,6 +200,20 @@ provider only through an approved media path. Text handles are not images.
 closing the connector, or losing its heartbeat revokes control. A fresh
 session needs a new code and approval. Drafts opened this way are temporary;
 manual file selection still works without any connector.
+
+### Watch one district
+
+In dev.6, use `preview "$app" --watch promontory` in step 1 instead of the
+interactive command. Check the printed district and initial root before
+approving the tab. A changed initial root requires a restart.
+
+After approval, saving `court.json` or `osm.geojson` in that district
+recompiles in memory. Restart for region, library or directory moves.
+Saves coalesce during preparation. An unchanged root does nothing. Invalid
+source or a refused change leaves the last selection in place; correct and
+save again. Check the reported **active** root and worker generation.
+No exports, MCP watch command, automatic repair or background reconnect.
+Take over in the tab or end the command to stop.
 
 ### aw
 

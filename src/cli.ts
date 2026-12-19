@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import {createInterface} from 'node:readline';
+import {setTimeout as delay} from 'node:timers/promises';
 import {compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
 import type {PreviewTool} from './preview.ts';
 
@@ -9,7 +10,7 @@ const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
-  alaya-world [--workspace <region>] preview <loopback-origin>`;
+  alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
 const errorText = (error: unknown) => error instanceof CourtError ? error.message : 'Court operation failed';
 
 async function interactive(preview: ReturnType<typeof createPreview>) {
@@ -28,6 +29,56 @@ async function interactive(preview: ReturnType<typeof createPreview>) {
   } finally { lines.close(); preview.close(); }
 }
 
+// Exclusive CLI mode. The browser and MCP cannot start a watch or choose paths.
+async function watchPreview(run: ReturnType<typeof workspace>, app: string, district: string) {
+  const initial = run.compile(district).summary.root;
+  const preview = createPreview(run, app, process.env.ALAYA_WORLD_PAIR ?? '');
+  const print = (data: object) => console.log(JSON.stringify(data));
+  let watcher: ReturnType<typeof run.watchDistrict> | undefined;
+  let dirty = false, pending = '', failed = false;
+  try {
+    print({...await preview.call('status', {}), district, root: initial});
+    for (;;) {
+      // Status is local. No browser traffic or compilation while idle.
+      await delay(300);
+      const status = await preview.call('status', {});
+      if (!status.connected) {
+        if ('closed' in status) return;
+        continue;
+      }
+      const {session} = status;
+      if (!watcher) {
+        watcher = run.watchDistrict(district, () => { dirty = true; });
+        watcher.on('error', () => { failed = true; });
+        watcher.on('close', () => { failed = true; });
+        // Hold the exact root shown before pairing through the initial open.
+        await preview.call('open', {session, district, nextRoot: initial});
+        pending = initial;
+        continue;
+      }
+      if (failed) throw new CourtError('District watch ended; restart the preview');
+      if (!pending && !dirty) continue;
+      const state = await preview.call('observe', {session});
+      if (state.pending) continue;
+      const active = state.active;
+      if (pending) {
+        if (state.phase === 'ready' && active?.root !== pending) throw new CourtError('Unexpected watch selection');
+        print({phase: state.phase, root: active?.root, generation: active?.generation, worker: active?.worker});
+        pending = '';
+      }
+      if (!active) throw new CourtError('Initial preview refused');
+      if (!dirty || active.visitor.moving || active.visitor.pose !== 'stand') continue;
+      dirty = false;
+      try {
+        const nextRoot = run.compile(district).summary.root;
+        if (nextRoot === active.root) continue;
+        await preview.call('update', {session, district, nextRoot, root: active.root, generation: active.generation});
+        pending = nextRoot;
+      } catch (error) { print({error: errorText(error)}); }
+    }
+  } finally { watcher?.close(); preview.close(); }
+}
+
 try {
   if (!root) throw new CourtError(usage);
   if (command === '--help' || !command) {
@@ -36,6 +87,8 @@ try {
     const {serve} = await import('./mcp.ts');
     const run = workspace(root);
     serve(run, district ? createPreview(run, extra[0], process.env.ALAYA_WORLD_PAIR ?? '') : undefined);
+  } else if (command === 'preview' && district && extra.length === 2 && extra[0] === '--watch') {
+    await watchPreview(workspace(root), district, extra[1]);
   } else if (command === 'preview' && district && !extra.length) {
     await interactive(createPreview(workspace(root), district, process.env.ALAYA_WORLD_PAIR ?? ''));
   } else if (Object.hasOwn(operations, command) && district && !extra.length) {

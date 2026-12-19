@@ -1,5 +1,5 @@
 import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readSync,
-  realpathSync, unlinkSync, writeFileSync} from 'node:fs';
+  realpathSync, unlinkSync, watch, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {compileCourt, CourtError, slug} from './court.ts';
 import {compileWaterfront} from './waterfront.ts';
@@ -72,10 +72,13 @@ function save(root: string, name: string, bundle: Buffer) {
 
 export function workspace(path: string) {
   const root = realpathSync(path);
-  function compile(district: string) {
+  function districtDirectory(district: string) {
     if (!slug.safeParse(district).success) throw new CourtError('Expected a district slug');
+    return directory(directory(root, 'districts'), district);
+  }
+  function compile(district: string) {
     try {
-      const dir = directory(directory(root, 'districts'), district);
+      const dir = districtDirectory(district);
       const region = json(root, 'region.json'), layout = json(dir, 'court.json');
       if (layout && typeof layout === 'object' && 'kind' in layout) {
         const map = () => read(join(dir, 'osm.geojson'), 64 * 1024);
@@ -107,7 +110,13 @@ export function workspace(path: string) {
       throw new CourtError('Check the local artifact and file permissions');
     }
   }
-  return Object.assign(run, {compile});
+  // Watch the directory, not an inode that editors replace on save.
+  function watchDistrict(district: string, changed: () => void) {
+    return watch(districtDirectory(district), (_, name) => {
+      if (!name || name === 'court.json' || name === 'osm.geojson') changed();
+    });
+  }
+  return Object.assign(run, {compile, watchDistrict});
 }
 
 export {createPreview, previewTools, type PreviewArgs, type PreviewState, type PreviewTool} from './preview.ts';
