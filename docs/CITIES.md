@@ -61,6 +61,13 @@ No application checkout, network, regional scripts or account required.
   pair a ring index with its exact vertex. Edge and canopy ranges stop
   before the last edge. Frontage frames run from vertex `edge+1` to `edge`.
   Vault pairs and cuts index the original building ring.
+- `marina.water` paths are closed scenic laps. Supply 4–64 control points
+  in order, 5–500 m apart including the closing leg. Do not repeat the
+  first point. Speed is m/s, one crew or dinghy per colour.
+- Reflection uses a point and unit normal for the hotel, and a constant
+  x for the opposite skyline. Fade along z from north to start and end
+  to south. In view zones, `full` and `end` are distances in metres
+  from a point, the basin rectangle or the reservoir sight line.
 - Helix spiral stations use metres along the deck. Its ramps and the
   Bayfront crossings use map z coordinates. Parkway bearings follow the
   channel on z, the basin and river on x. Grade endpoints use the same axes.

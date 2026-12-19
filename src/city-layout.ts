@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
-import {angle, pose, color, way, ways, group, coordinate, point, size, index, foot, label, northSouth, axis,
+import {angle, pose, color, way, ways, group, coordinate, fade, point, size, index, foot, label, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle} from './city-shapes.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
 import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
@@ -86,6 +86,7 @@ const dam = z.strictObject({
 }, 'Invalid dam profile or fixtures');
 const reservoir = z.strictObject({
   bounds, park: foot, lake: foot, woods: outline, forest: planting, lawn: planting,
+  view: fade.safeExtend({west: coordinate, east: coordinate, z: coordinate}).refine(v => v.west < v.east),
   course: point, sightline: point, quay: point, dam,
 });
 const oriented = z.strictObject({center: point, axis});

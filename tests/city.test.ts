@@ -1,7 +1,7 @@
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {compileCity} from '../src/index.ts';
-import {gardenBridge} from '../src/city-marina.ts';
+import {circuit, gardenBridge} from '../src/city-marina.ts';
 import {terrain} from '../src/city-peninsula.ts';
 
 test('portal corrections identify distinct samples on the selected relief grid', () => {
@@ -15,6 +15,13 @@ test('portal corrections identify distinct samples on the selected relief grid',
   expect(valid([[0,-5,5]])).toBe(false);
   expect(valid([[20,-20,5]])).toBe(false);
   expect(valid([[0,0,1],[0,0,2]])).toBe(false);
+});
+
+test('a boat circuit closes implicitly with a bounded last leg', () => {
+  const path = [{x:0,z:0},{x:0,z:80},{x:400,z:80},{x:400,z:0}];
+  expect(circuit.safeParse(path).success).toBe(true);
+  expect(circuit.safeParse([...path,path[0]]).success).toBe(false);
+  expect(circuit.safeParse([...path,{x:650,z:0}]).success).toBe(false);
 });
 
 test('the indoor bridge gap joins a level roof to a descending walk and level landing', () => {
@@ -69,7 +76,7 @@ test('a city resolves local starts but cannot grant authority or address another
     well:{x:60,z:60,inner:2,outer:5,walk:3,landing:1,tree:{x:52,z:60},exit:{x:60,z:52}}};
   const dam = {start:{x:5,z:10}, end:{x:105,z:10}, rise:3, ramp:20, leadIn:3, leadOut:7,
     half:3, bank:18, wet:5, lip:2.75, spillway:70, benches:[30], clearance:21};
-  const reservoir = {bounds, park:foot, lake:{...foot,x:4}, woods:outline, forest:plot, lawn:plot,
+  const reservoir = {bounds, view:{west:0,east:100,z:10,full:50,end:200}, park:foot, lake:{...foot,x:4}, woods:outline, forest:plot, lawn:plot,
     course:dam.start, sightline:dam.end, quay:dam.end, dam};
   expect(select({hill,reservoir}).layout?.reservoir?.dam).toEqual(dam);
   expect(() => select({hill:{...hill,terraces:hill.terraces.with(0,[0,0,0])}})).toThrow(/hill grid/);
