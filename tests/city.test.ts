@@ -34,5 +34,8 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => select({frame:'another'})).toThrow(/frame/);
   expect(() => select({trails:{shore:{...paths,paths:['unknown']}}})).toThrow(/Unknown trail/);
   expect(() => select({bus:{dwell:10,headway:180,cruise:10}})).toThrow(/pack/);
+  const bandstand = {center:{x:3,z:5}, spur:{x:6,z:4}};
+  expect(select({bandstand}).layout?.bandstand).toEqual(bandstand);
+  expect(() => select({bandstand:{...bandstand,spur:bandstand.center}})).toThrow(/bandstand/);
   expect(() => select({script:'file.js'})).toThrow(/layout.json/);
 });

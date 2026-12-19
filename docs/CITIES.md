@@ -29,6 +29,16 @@ No application checkout, network, regional scripts or account required.
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.
+- In `coast`, match park and mainland separately. Pair each open shelter
+  with its replaced footprint. Jetty half-width, head half-depth and
+  transverse reach share one centreline. Rod offsets must fit the head.
+  Arcade `open` lists serving edges; signs use [edge, metres along].
+  Terrace roofs use [first vertex, last vertex, high edge in metres].
+  Market hips span vertices a to b with optional fractional cuts (0 to 1).
+  The first sets building height; a four-sided annex can use its own depth.
+- In `districts`, `center` places a model; `focus` centres the visibility
+  window for a long or offset feature. Planting clearings use half-extents.
+  Check rails and approach heights against both bridge ends.
 - Compare the resulting snapshot before selection. Check referenced packs,
   locators, ground, visuals and rights separately. Successful compilation
   does not grant a runtime capability, a Live room, or publication.

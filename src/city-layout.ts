@@ -29,8 +29,9 @@ const frontage = z.discriminatedUnion('form', [
   z.strictObject({foot, form: z.enum(['office','residential']), height: size, base: size, crown: size.min(1)}),
   z.strictObject({foot, form: z.literal('sail'), base: size, crown: size.min(1)}),
 ]);
+const label = z.string().regex(/^[^\x00-\x1f\x7f]{1,48}$/);
 const exit = z.strictObject({
-  foot, name: z.string().regex(/^[^\x00-\x1f\x7f]{1,48}$/), letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
+  foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
   side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
 });
 const angle = z.number().min(-Math.PI).max(Math.PI);
@@ -52,6 +53,41 @@ const span = z.strictObject({
   approach: ways, vista: ways, vistaStop: way, plaza: point, split: point, merge: point,
   grade: z.array(z.tuple([coordinate,coordinate,z.int().min(-32768).max(32767)])).max(32),
 });
+const pose = z.strictObject({center: point, angle});
+const marquee = pose.extend({text: label, width: size.min(2).max(40), bottom: size.min(2).max(20)});
+const districts = z.strictObject({
+  pier: marquee, wharf: marquee, gate: pose.extend({focus: point}),
+  tram: pose.extend({focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}),
+  column: pose, flags: z.strictObject({focus: point, poles: z.array(point).max(32)}),
+  bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64),
+  forest: z.strictObject({westOf: coordinate, northOf: coordinate, belt: z.number().positive().max(2000)}),
+  overlook: pose.extend({focus: point}), cafe: pose.extend({radius: size.max(25)}),
+  rails: z.strictObject({north: point, south: point}),
+  approaches: z.strictObject({north: coordinate, south: coordinate}).refine(a => a.north < a.south),
+});
+const axis = point.refine(p => Math.abs(Math.hypot(p.x,p.z)-1) < .001, 'Expected unit axis');
+const arcade = z.strictObject({
+  foot, open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
+});
+const hip = z.strictObject({
+  a: index, b: index, width: size, from: z.number().min(0).max(1).default(0),
+  to: z.number().min(0).max(1).default(1), hall: z.boolean().default(false),
+});
+const coast = z.strictObject({
+  start: point, end: point, land: point.extend({count: z.int().min(3).max(65535)}), park: foot,
+  name: label, axis, lawn: vicinity, playground: vicinity.extend({axis}), picnic: point,
+  signs: z.array(z.strictObject({at: point, title: label, sub: label})).max(32),
+  shelters: z.array(z.strictObject({foot, center: point})).max(32),
+  shade: z.array(point.extend({scale: size.min(.2).max(3)})).max(128),
+  jetty: z.strictObject({
+    half: size.min(2).max(8), head: size.min(3).max(12), reach: size.max(60),
+    rods: z.array(coordinate).max(32),
+  }).refine(j => j.reach > j.half && j.rods.every(z => Math.abs(z) < j.reach), 'Invalid fishing deck'),
+  terraces: z.array(arcade.extend({height: size.min(4.16), roofs: z.array(z.tuple([index,index,size.min(4.32)])).max(32)})).max(32),
+  markets: z.array(arcade.extend({roofs: z.array(hip).max(32)})).max(32),
+});
+const bandstand = z.strictObject({center: point, spur: point})
+  .refine(({center:a,spur:b}) => Math.hypot(a.x-b.x,a.z-b.z) >= 1, 'Invalid bandstand approach');
 const row = z.array(coordinate).min(1).max(64);
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
@@ -68,6 +104,7 @@ const layout = z.strictObject({
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: z.strictObject({origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
     overlaps: z.array(foot).max(32), north: line, south: line}).optional(),
+  districts: districts.optional(), coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
   span: span.optional(), skyline: skyline.optional(), stucco: z.array(color).min(1).max(32).optional(),
 });
 
@@ -79,7 +116,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     throw new CourtError('layout.json: '+issue.path.join('.')+': '+issue.message);
   }
   const data = parsed.data;
-  const {bus,airport,skyline,helix,span} = data;
+  const {bus,airport,skyline,helix,span,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
   if (airport && (Math.abs(Math.hypot(airport.east.x,airport.east.z)-1) > .00001 ||
@@ -89,6 +126,18 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     throw new CourtError('Invalid frontage');
   const footprints = [...data.stations??[], ...data.frontages??[]].map(f => f.foot);
   if (airport) footprints.push(airport.tower, airport.atrium, ...airport.overlaps, ...airport.halls.flatMap(h => h.openings));
+  if (data.customs) footprints.push(data.customs);
+  if (coast) {
+    for (const {foot,open,signs} of [...coast.terraces, ...coast.markets]) {
+      if (open.some(i => i >= foot.count) || signs.some(([i]) => i >= foot.count)) throw new CourtError('Invalid arcade edge');
+      footprints.push(foot);
+    }
+    footprints.push(...coast.shelters.map(s => s.foot));
+    if (coast.terraces.some(t => t.roofs.some(([a,b,y]) => a === b || Math.max(a,b) >= t.foot.count || y > t.height)) ||
+      coast.markets.some(m => m.roofs.length === 0 ? m.foot.count !== 4 :
+        m.roofs.some(({a,b,from,to,hall,width}) => a === b || Math.max(a,b) >= m.foot.count || from >= to || hall && width <= 8.9)))
+      throw new CourtError('Invalid arcade roof');
+  }
   const keys = footprints.map(f => [f.x,f.z,f.count].join(':'));
   if (new Set(keys).size !== keys.length) throw new CourtError('Duplicate footprint');
   if (helix && (helix.inner >= helix.outer || helix.south <= helix.north || helix.south > helix.length))
