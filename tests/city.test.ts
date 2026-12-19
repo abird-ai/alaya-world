@@ -51,5 +51,22 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => select({hill:{...hill,terraces:hill.terraces.with(0,[0,0,0])}})).toThrow(/hill grid/);
   expect(() => select({hill:{...hill,terraces:hill.terraces.with(1,[0,4,5,0])}})).toThrow(/well/);
   expect(() => select({reservoir:{...reservoir,dam:{...dam,ramp:50}}})).toThrow(/dam/);
+  const hut = {x:6,z:8,count:4}, centerOfLake = dam.start;
+  const fairway = {tee:dam.start, green:dam.end, width:20, bend:4};
+  const crest = {place:'pier', along:26, offset:4, bearing:90, width:2};
+  const lakeside = {
+    fairways:[fairway], crestBoards:[crest], boards:[], lodge:hut, sheds:[],
+    drawOff:{foot,center:centerOfLake}, shelter:{foot:{...hut,x:7},center:dam.end},
+    lilies:{pond:bounds,count:12,channel:{start:dam.start,end:dam.end,radius:4}},
+    launch:{focus:centerOfLake,jetty:{center:centerOfLake,axis:{x:1,z:0}},
+      palms:{start:dam.start,step:{x:2,z:1},count:3},
+      lanes:{start:dam.end,spacing:20,interval:10,rows:2,buoys:10},
+      kayaks:[{center:centerOfLake,angle:1,tint:'#ff8800'}]},
+  };
+  const shore = (edit = {}) => select({reservoir,bandstand,lakeside:{...lakeside,...edit}}).layout?.lakeside;
+  expect(shore()?.launch.kayaks[0]?.tint).toBe(0xff8800);
+  expect(() => shore({fairways:[{...fairway,green:fairway.tee}]})).toThrow(/fairway/);
+  expect(() => shore({crestBoards:[{...crest,along:101}]})).toThrow(/crest board/);
+  expect(() => shore({sheds:[hut]})).toThrow(/Duplicate footprint/);
   expect(() => select({script:'file.js'})).toThrow(/layout.json/);
 });

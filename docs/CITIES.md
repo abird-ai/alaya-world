@@ -44,6 +44,19 @@ No application checkout, network, regional scripts or account required.
   crest between the two ramps, after the lead-in and before the lead-out.
   Measure benches and spillway along the crest. Measure lip and wet toe
   towards the water; half-width and bank toe towards the lawn.
+- `lakeside` accompanies `reservoir` and `bandstand`. Use tee and green
+  points, half-width and signed midline bend for each fairway. Crest
+  boards reference a place and sit along the dam, offset towards the bank.
+  Other boards use their own text and point. Bearings are compass degrees.
+  The jetty axis runs from land to water. Buoys run west at each interval,
+  rows south at each spacing. Keep the lily channel open.
+- `fort` accompanies `hill`. Match buildings to solid rings and place
+  arches independently. Tablet walls and hedges run from start to end.
+  The approach uses eastings for the west cut, east branch and split.
+- `botanic` selects the park, beds, lakes and landmark buildings. Use
+  north/south limits for palm rows and arbors. Keep planting clear of
+  the valley, entrances and specified sightlines. Bird and kayak angles
+  turn from east towards south. Colours use `#rrggbb`.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
