@@ -1,0 +1,117 @@
+import {z} from 'zod';
+import {CourtError, registered, slug} from './court.ts';
+
+const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
+const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
+const lat = z.number().min(-90).max(90), lon = z.number().min(-180).max(180);
+const point = z.strictObject({lat, lon});
+const heading = z.number().min(0).lt(360);
+const view = z.strictObject({view: point, heading});
+const road = z.strictObject({road: text, approach: point.optional(), heading: heading.optional()});
+const shot = z.strictObject({
+  pitch: z.number().min(-1.5).max(1.5), lift: z.number().min(-2).max(8),
+  distance: z.number().min(1).max(30).optional(), pullBack: z.number().min(0).max(10).optional(),
+  fov: z.number().min(.5).max(2).optional(),
+});
+const place = z.strictObject({
+  id: slug, name: text, path: z.union([z.literal(''), path]),
+  start: z.union([slug, view, road]).optional(), entry: slug.optional(), center: point.optional(),
+  aliases: z.array(path).max(12).optional(), tags: z.array(slug).max(8).optional(), area: slug.optional(),
+  icon: z.enum(['bridge','water','leaf','landmark']), caption: text.optional(),
+  story: z.strictObject({image: z.union([slug,z.literal(true)]).optional(), caption: text.optional(), address: text.optional()}).optional(),
+  camera: shot.extend({below: shot.extend({height: z.number()}).optional()}).optional(), portrait: heading.optional(),
+});
+
+const pack = z.strictObject({bytes: z.int().positive().max(32 * 1024 * 1024), sha256: z.string().regex(/^[a-f0-9]{64}$/)});
+const grid = z.discriminatedUnion('projection', [
+  z.strictObject({frame: slug, projection: z.literal('svy21'), x: z.literal(28000), z: z.literal(38000)}),
+  z.strictObject({frame: slug, projection: z.literal('tangent'), x: lon, z: lat,
+    east: z.number().positive().max(112000), south: z.number().positive().max(112000)}),
+]);
+const color = z.string().regex(/^#[a-fA-F0-9]{6}$/).transform(s => Number.parseInt(s.slice(1), 16));
+const metres = z.number().positive().max(500);
+const skypark = z.strictObject({
+  pearl: color, steel: color, bronze: color, aluminium: color,
+  towers: z.array(z.strictObject({start: z.int().nonnegative(), end: z.int().nonnegative(), depth: metres, bend: metres})).length(3),
+  curve: z.number().min(1).max(10), crownDepth: metres, roomWidth: metres.min(1),
+  lookouts: z.array(z.strictObject({point: z.int().min(0).max(34), height: metres})).max(16),
+});
+const suspension = z.strictObject({
+  oxide: color, orange: color, red: color, shadow: color, steel: color,
+  shaft: z.array(z.tuple([metres,metres,metres,metres])).min(1).max(16),
+  portals: z.array(metres).max(24), cableOffset: metres, cableLow: metres, cableHigh: metres,
+});
+const way = z.int().positive().max(0xffffffff);
+const group = z.string().regex(/^[a-z][a-zA-Z]+$/);
+const ids = z.array(slug).max(256);
+const extent = z.number().min(100).max(200000);
+const chart = z.strictObject({x: z.number(), z: z.number(), width: extent, height: extent, shore: slug.optional()});
+const city = z.strictObject({
+  schema: z.literal(1), region: text, id: slug, key: slug, canonical: path, center: point,
+  bounds: z.strictObject({south: lat, north: lat, west: lon, east: lon}), grid, chart,
+  timeZone: text, arrival: slug, walkFrame: z.string().max(100).regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/),
+  traffic: z.enum(['left','right']), speed: z.enum(['km/h','mph']),
+  packs: z.strictObject({roads: pack, context: pack, detail: pack, relief: pack.optional(), buses: pack.optional()}),
+  walks: ids, highlights: ids, prominent: ids, featured: ids, labelScale: z.number().min(0).max(10),
+  roadLabels: z.array(z.tuple([text,text])).max(64),
+  ways: z.record(group, z.array(way).min(1).max(512)).optional(),
+  landings: z.record(group,
+    z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
+  deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
+  promenades: z.array(text).max(100).optional(),
+  art: z.strictObject({skypark: skypark.optional(), suspension: suspension.optional()}),
+});
+
+function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z.output<T> {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  const issue = result.error.issues[0]!;
+  throw new CourtError(file + ': ' + issue.path.join('.') + ': ' + issue.message);
+}
+
+// A city describes a selection. No input can supply a module, asset URL, Live room or publication head.
+export function compileCity(region: unknown, district: string, source: unknown, entries: unknown) {
+  const owner = registered(region);
+  const data = parse(city, source, 'city.json');
+  const rows = parse(z.array(place).min(1).max(256), entries, 'places.json');
+  if (data.region !== owner.id || data.id !== district || data.key === 'at' ||
+    !data.canonical.startsWith('/'+owner.countryCode.toLowerCase()+'/'))
+    throw new CourtError('City does not belong to this region or district');
+  const byId = new Map(rows.map(p => [p.id,p]));
+  if (byId.size !== rows.length || !byId.has(data.id)) throw new CourtError('Duplicate place or missing city entrance');
+  if (!byId.has(data.arrival) || !data.walkFrame.startsWith(data.key+'/')) throw new CourtError('Invalid arrival or walk frame');
+  try { new Intl.DateTimeFormat('en', {timeZone: data.timeZone}); }
+  catch { throw new CourtError('Invalid city time zone'); }
+  const {south,north,west,east} = data.bounds;
+  const inside = (p: z.infer<typeof point>) => p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east;
+  if (south >= north || west >= east || !inside(data.center)) throw new CourtError('Invalid city bounds');
+  for (const list of [data.highlights,data.prominent,data.featured]) {
+    if (new Set(list).size !== list.length || list.some(id => !byId.has(id))) throw new CourtError('Unknown or repeated guide stop');
+  }
+  const addresses = new Set<string>();
+  const places = rows.map(({path,entry,start,center,...p}) => {
+    if ((p.id === data.id) !== (path === '') || !!entry === !!start) throw new CourtError('Invalid entrance: '+p.id);
+    if (p.area && (!byId.has(p.area) || p.area === p.id || byId.get(p.area)?.area)) throw new CourtError('Invalid area: '+p.id);
+    const target = entry ? byId.get(entry)?.start : start;
+    if (!target || (typeof target === 'string' && !data.walks.includes(target))) throw new CourtError('Invalid start: '+p.id);
+    const position = typeof target === 'string' ? undefined : 'view' in target ? target.view : target.approach;
+    if (position && !inside(position) || center && !inside(center)) throw new CourtError('Outside city: '+p.id);
+    const canonical = data.canonical+path, short = '/'+data.key+path;
+    for (const address of [canonical,short,...p.aliases??[]]) {
+      if (addresses.has(address)) throw new CourtError('Duplicate address: '+address);
+      addresses.add(address);
+    }
+    return {...p,canonical,short,start:target,center:center ?? (typeof target !== 'string' && 'view' in target && path ? target.view : undefined)};
+  });
+  if (data.chart.shore && !places.find(p => p.id === data.chart.shore)?.center) throw new CourtError('Missing shoreline anchor');
+  const ways = Object.values(data.ways ?? {}).flat();
+  if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
+    throw new CourtError('Invalid or overlapping way group');
+  const {skypark, suspension} = data.art;
+  if (skypark?.towers.some(({start,end},i) => start === end || Math.max(start,end) >= [6,5,8][i]!))
+    throw new CourtError('Invalid tower edge');
+  if (suspension && (suspension.cableLow >= suspension.cableHigh ||
+    suspension.shaft.some(([lo,hi],i) => lo >= hi || i > 0 && lo !== suspension.shaft[i-1]![1])))
+    throw new CourtError('Invalid bridge section');
+  return {...data,places};
+}

@@ -9,6 +9,7 @@ const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
 const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
+  alaya-world [--workspace <region>] city <district>
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
 const errorText = (error: unknown) => error instanceof CourtError ? error.message : 'Court operation failed';
@@ -83,6 +84,12 @@ try {
   if (!root) throw new CourtError(usage);
   if (command === '--help' || !command) {
     console.log(usage);
+  } else if (command === 'city' && district && !extra.length) {
+    const {places, ...map} = workspace(root).city(district);
+    // One row per stop keeps location edits reviewable in selected snapshots.
+    const fields = Object.entries(map).map(([key,value]) => '  '+JSON.stringify(key)+': '+JSON.stringify(value));
+    fields.push('  "places": [\n'+places.map(p => '    '+JSON.stringify(p)).join(',\n')+'\n  ]');
+    console.log('{\n'+fields.join(',\n')+'\n}');
   } else if (command === 'mcp' && (args.length === 1 || district === '--preview' && extra.length === 1)) {
     const {serve} = await import('./mcp.ts');
     const run = workspace(root);

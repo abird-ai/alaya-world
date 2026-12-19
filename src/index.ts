@@ -2,6 +2,8 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
   realpathSync, unlinkSync, watch, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {compileCourt, CourtError, slug} from './court.ts';
+import {compileCity} from './city.ts';
+export {compileCity};
 import {compileWaterfront} from './waterfront.ts';
 import {compileResidential} from './residential.ts';
 export {compileResidential, residentialLayout, residentialFamily} from './residential.ts';
@@ -116,7 +118,11 @@ export function workspace(path: string) {
       if (!name || name === 'court.json' || name === 'osm.geojson') changed();
     });
   }
-  return Object.assign(run, {compile, watchDistrict});
+  function city(district: string) {
+    const dir = districtDirectory(district);
+    return compileCity(json(root, 'region.json'), district, json(dir, 'city.json'), json(dir, 'places.json'));
+  }
+  return Object.assign(run, {compile, watchDistrict, city});
 }
 
 export {createPreview, previewTools, type PreviewArgs, type PreviewState, type PreviewTool} from './preview.ts';

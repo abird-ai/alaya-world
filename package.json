@@ -1,9 +1,9 @@
 {
   "name": "@alaya/world",
-  "version": "0.1.0-dev.6",
+  "version": "0.1.0-dev.7",
   "private": true,
   "type": "module",
-  "description": "Local authoring tools for Ālaya World outdoor court previews",
+  "description": "Local authoring tools for Ālaya World cities and outdoor court previews",
   "scripts": {
     "check": "bun check --no-script && bun tools/check.ts",
     "test": "bun test",
@@ -20,7 +20,8 @@
   "files": [
     "src",
     "atlas/sources.json",
-    "docs/COURTS.md"
+    "docs/COURTS.md",
+    "docs/CITIES.md"
   ],
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
