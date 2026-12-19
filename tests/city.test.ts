@@ -2,6 +2,20 @@ import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {compileCity} from '../src/index.ts';
 import {gardenBridge} from '../src/city-marina.ts';
+import {terrain} from '../src/city-peninsula.ts';
+
+test('portal corrections identify distinct samples on the selected relief grid', () => {
+  const grid = {west:-200,north:-100,pitch:20,columns:11,rows:6};
+  const point = {x:0,z:0};
+  const land = {grid, ocean:{west:-190,east:-80}, beaches:[], park:{north:-40,south:0,east:0}, presidio:point,
+    headlands:{corner:point,landTo:0,west:{x:-100,z:-10},east:{x:-10,z:-50}}};
+  const valid = (grade: number[][]) => terrain.safeParse({...land,grade}).success;
+  expect(valid([[-200,-100,10],[0,0,20]])).toBe(true);
+  expect(terrain.safeParse({...land,grade:[],ocean:{west:-80,east:-190}}).success).toBe(false);
+  expect(valid([[0,-5,5]])).toBe(false);
+  expect(valid([[20,-20,5]])).toBe(false);
+  expect(valid([[0,0,1],[0,0,2]])).toBe(false);
+});
 
 test('the indoor bridge gap joins a level roof to a descending walk and level landing', () => {
   const path = [16.5,16.5,16.5,16.5,12,9,6,3,0,0].map((y,x) => ({x,y,z:0}));

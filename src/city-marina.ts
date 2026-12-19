@@ -1,8 +1,7 @@
 import {z} from 'zod';
-import {anchored, axis, bounds, clearings, coordinate, foot, index, label, northSouth, outline, planting,
+import {anchored, axis, bounds, clearings, coordinate, eastWest, foot, index, label, northSouth, outline, planting,
   point, rectangle, segment, size, validSegment, way} from './city-shapes.ts';
 
-const eastWest = z.strictObject({west: coordinate, east: coordinate}).refine(a => a.west < a.east);
 const carriageway = z.strictObject({
   start: coordinate, slip: coordinate, end: coordinate, ramp: z.strictObject({toe: coordinate, run: size}),
 }).refine(p => p.start < p.slip && p.slip < p.end, 'Invalid approach');

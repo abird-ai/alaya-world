@@ -1,10 +1,10 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
-import {color, way, group, coordinate, point, size, index, foot, label, northSouth, axis,
+import {angle, pose, color, way, ways, group, coordinate, point, size, index, foot, label, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle} from './city-shapes.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
+import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
 
-const ways = z.array(way).min(1).max(512);
 const opening = foot.extend({first: index, last: index})
   .refine(c => c.first + 1 < c.last && c.last < c.count, 'Invalid frontage cut');
 const line = z.array(z.tuple([coordinate,coordinate])).min(2).max(64);
@@ -27,36 +27,6 @@ const frontage = z.discriminatedUnion('form', [
 const exit = z.strictObject({
   foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
   side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
-});
-const angle = z.number().min(-Math.PI).max(Math.PI);
-const model = z.strictObject({way, center: point});
-const rotated = model.extend({angle});
-const skyline = z.strictObject({
-  pyramid: rotated, lookout: model, rotunda: model, clock: rotated.extend({height: size}),
-  glasshouse: rotated, twisted: rotated, arena: model, steeple: rotated,
-  tapered: model.extend({sections: z.array(z.tuple([size, z.number().positive().max(2)])).min(1).max(32)}),
-  hall: vicinity.extend({angle, height: size}),
-  radio: vicinity.extend({shaft: z.array(z.tuple([z.number().min(0).max(500),size,size,size])).min(1).max(16)}),
-  lighthouse: z.strictObject({center: point}), stadium: vicinity, vista: vicinity.extend({height: size}),
-  pagoda: vicinity.extend({anchor: point, height: size}),
-});
-const span = z.strictObject({
-  center: point, name: z.string().min(1).max(64), south: point, north: point, sideSpan: size, crest: size, rise: size,
-  eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
-  approach: ways, vista: ways, vistaStop: way, plaza: point, split: point, merge: point,
-  grade: z.array(z.tuple([coordinate,coordinate,z.int().min(-32768).max(32767)])).max(32),
-});
-const pose = z.strictObject({center: point, angle});
-const marquee = pose.extend({text: label, width: size.min(2).max(40), bottom: size.min(2).max(20)});
-const districts = z.strictObject({
-  pier: marquee, wharf: marquee, gate: pose.extend({focus: point}),
-  tram: pose.extend({focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}),
-  column: pose, flags: z.strictObject({focus: point, poles: z.array(point).max(32)}),
-  bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64),
-  forest: z.strictObject({westOf: coordinate, northOf: coordinate, belt: z.number().positive().max(2000)}),
-  overlook: pose.extend({focus: point}), cafe: pose.extend({radius: size.max(25)}),
-  rails: z.strictObject({north: point, south: point}),
-  approaches: northSouth,
 });
 const arcade = z.strictObject({
   foot, open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
@@ -167,10 +137,10 @@ const layout = z.strictObject({
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: z.strictObject({origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
     overlaps: z.array(foot).max(32), north: line, south: line}).optional(),
-  districts: districts.optional(), coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
+  coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
-  span: span.optional(), skyline: skyline.optional(), stucco: z.array(color).min(1).max(32).optional(),
+  peninsula: peninsula.optional(),
 });
 
 export function compileLayout(source: unknown, frame: string, places: ReadonlyMap<string,unknown>,
@@ -181,7 +151,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     throw new CourtError('layout.json: '+issue.path.join('.')+': '+issue.message);
   }
   const data = parsed.data;
-  const {bus,airport,skyline,span,coast} = data;
+  const {bus,airport,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
   if (airport && (Math.abs(Math.hypot(airport.east.x,airport.east.z)-1) > .00001 ||
@@ -226,16 +196,16 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     footprints.push(bandstand.foot,stage.foot,hall);
   }
   if (data.marina) footprints.push(...marinaFootprints(data.marina));
+  if (data.peninsula) {
+    if (!data.ways.lombard || !data.groups.highway || !data.groups.tollLanes ||
+        !data.groups.bayBridge || !data.groups.gateDeck)
+      throw new CourtError('Missing peninsula ways');
+    const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
+    if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');
+    footprints.push(...peninsulaFootprints(data.peninsula));
+  }
   const keys = footprints.map(f => [f.x,f.z,f.count].join(':'));
   if (new Set(keys).size !== keys.length) throw new CourtError('Duplicate footprint');
-  if (span && (span.north.z >= span.south.z || span.crest <= span.rise || span.eastWalk.indexOf(span.gap.before) < 1 ||
-    span.vista.at(-1) !== span.vistaStop || span.split.x === span.merge.x && span.split.z === span.merge.z))
-    throw new CourtError('Invalid bridge alignment');
-  if (skyline) {
-    const ids = Object.values(skyline).flatMap(m => 'way' in m ? [m.way] : []);
-    if (new Set(ids).size !== ids.length || skyline.tapered.sections.some(([y],i,a) => i && y <= a[i-1]![0]) ||
-      skyline.radio.shaft.some(([lo,hi],i,a) => lo >= hi || i && lo !== a[i-1]![1])) throw new CourtError('Invalid skyline');
-  }
   let segments = 0;
   const trails = data.trails && Object.fromEntries(Object.entries(data.trails).map(([key,route]) => {
     if (new Set(route.offsets.map(o => o.node)).size !== route.offsets.length) throw new CourtError('Duplicate trail offset');

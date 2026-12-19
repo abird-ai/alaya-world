@@ -70,9 +70,18 @@ No application checkout, network, regional scripts or account required.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
-- In `districts`, `center` places a model; `focus` centres the visibility
-  window for a long or offset feature. Planting clearings use half-extents.
-  Check rails and approach heights against both bridge ends.
+- [Peninsula](../src/city-peninsula.ts) binds the relief grid, terrain
+  cuts, two crossings, harbor, frontage districts and skyline together.
+  Grade samples are unique grid vertices, with height in decimetres.
+  `ocean` fades swell from west to east.
+  Beaches and Mission use x = origin.x + slope × (z − origin.z);
+  Haight swaps x and z. Widths are measured across the corresponding axis.
+- Keep the east walk separate from the other deck ways. Check portal
+  nodes, rails and heights at both ends. The bay anchor is a distance
+  from the start along the span. Boat rows advance by `step` per vessel;
+  colors repeat in order. Angles and turns use radians.
+- In `peninsula.districts`, `center` places a model; `focus` centres the
+  visibility window. Planting clearings use half-extents.
 - Compare the resulting snapshot before selection. Check referenced packs,
   locators, ground, visuals and rights separately. Successful compilation
   does not grant a runtime capability, a Live room, or publication.
