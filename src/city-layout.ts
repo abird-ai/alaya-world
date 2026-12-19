@@ -1,15 +1,10 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
+import {color, way, group, coordinate, point, size, index, foot, label, northSouth, axis,
+  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle} from './city-shapes.ts';
+import {marina, marinaFootprints} from './city-marina.ts';
 
-export const color = z.string().regex(/^#[a-fA-F0-9]{6}$/).transform(s => Number.parseInt(s.slice(1), 16));
-export const way = z.int().positive().max(0xffffffff);
-export const group = z.string().max(48).regex(/^[a-z][a-zA-Z]+$/);
 const ways = z.array(way).min(1).max(512);
-const coordinate = z.number().min(-40000).max(40000);
-const point = z.strictObject({x: coordinate, z: coordinate});
-const size = z.number().positive().max(500);
-const index = z.int().min(0).max(4095);
-const foot = point.extend({count: z.int().min(3).max(4096)});
 const opening = foot.extend({first: index, last: index})
   .refine(c => c.first + 1 < c.last && c.last < c.count, 'Invalid frontage cut');
 const line = z.array(z.tuple([coordinate,coordinate])).min(2).max(64);
@@ -29,7 +24,6 @@ const frontage = z.discriminatedUnion('form', [
   z.strictObject({foot, form: z.enum(['office','residential']), height: size, base: size, crown: size.min(1)}),
   z.strictObject({foot, form: z.literal('sail'), base: size, crown: size.min(1)}),
 ]);
-const label = z.string().regex(/^[^\x00-\x1f\x7f]{1,48}$/);
 const exit = z.strictObject({
   foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
   side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
@@ -37,7 +31,6 @@ const exit = z.strictObject({
 const angle = z.number().min(-Math.PI).max(Math.PI);
 const model = z.strictObject({way, center: point});
 const rotated = model.extend({angle});
-const vicinity = z.strictObject({center: point, radius: size});
 const skyline = z.strictObject({
   pyramid: rotated, lookout: model, rotunda: model, clock: rotated.extend({height: size}),
   glasshouse: rotated, twisted: rotated, arena: model, steeple: rotated,
@@ -55,7 +48,6 @@ const span = z.strictObject({
 });
 const pose = z.strictObject({center: point, angle});
 const marquee = pose.extend({text: label, width: size.min(2).max(40), bottom: size.min(2).max(20)});
-const northSouth = z.strictObject({north: coordinate, south: coordinate}).refine(a => a.north < a.south);
 const districts = z.strictObject({
   pier: marquee, wharf: marquee, gate: pose.extend({focus: point}),
   tram: pose.extend({focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}),
@@ -66,7 +58,6 @@ const districts = z.strictObject({
   rails: z.strictObject({north: point, south: point}),
   approaches: northSouth,
 });
-const axis = point.refine(p => Math.abs(Math.hypot(p.x,p.z)-1) < .001, 'Expected unit axis');
 const arcade = z.strictObject({
   foot, open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
 });
@@ -89,14 +80,6 @@ const coast = z.strictObject({
 });
 const bandstand = z.strictObject({center: point, spur: point})
   .refine(({center:a,spur:b}) => Math.hypot(a.x-b.x,a.z-b.z) >= 1, 'Invalid bandstand approach');
-const bounds = z.strictObject({west: coordinate, north: coordinate, east: coordinate, south: coordinate})
-  .refine(b => b.west < b.east && b.north < b.south, 'Empty bounds');
-const planting = bounds.safeExtend({
-  step: z.int().min(5).max(100), inset: z.number().min(0), jitter: size,
-}).refine(b => b.inset+b.jitter <= b.step &&
-  Math.ceil((b.east-b.west)/b.step)*Math.ceil((b.south-b.north)/b.step) <= 40000, 'Invalid planting grid');
-const outline = z.array(point).min(3).max(256);
-const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
 const hill = z.strictObject({
   west: coordinate, north: coordinate, pitch: z.int().min(16).max(100),
   terraces: z.array(z.array(z.number().min(0).max(150)).min(3).max(64)).min(3).max(64),
@@ -135,13 +118,7 @@ const reservoir = z.strictObject({
   bounds, park: foot, lake: foot, woods: outline, forest: planting, lawn: planting,
   course: point, sightline: point, quay: point, dam,
 });
-const anchored = z.strictObject({foot, center: point});
 const oriented = z.strictObject({center: point, axis});
-const segment = z.strictObject({start: point, end: point}).refine(({start:a,end:b}) => {
-  const length = Math.hypot(a.x-b.x,a.z-b.z);
-  return length >= 1 && length <= 200;
-}, 'Invalid park segment');
-const rectangle = foot.extend({count: z.literal(4)});
 const board = z.strictObject({bearing: z.number().min(0).lt(360), width: size.min(1).max(6)});
 const fairway = z.strictObject({tee: point, green: point, width: size.min(5).max(60), bend: z.number().min(-60).max(60)})
   .refine(({tee,green,width,bend}) => {
@@ -183,19 +160,10 @@ const botanic = z.strictObject({
   avenue: northSouth, arbors: northSouth, rainEnd: coordinate, thinBefore: coordinate,
   clearings, sightlines: z.array(point).max(32),
 });
-const row = z.array(coordinate).min(1).max(64);
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
   trails: z.record(group,trail).optional(), frontages: z.array(frontage).max(128).optional(),
-  stations: z.array(exit).max(128).optional(), museum: foot.optional(), roofs: z.array(foot).max(64).optional(),
-  shores: z.array(z.strictObject({way, bank: group, inland: z.union([z.literal(-1),z.literal(1)]),
-    shade: z.array(coordinate).max(64)})).max(128).optional(),
-  parkway: z.strictObject({center: point, range: z.number().positive().max(5000),
-    channel: row, basin: row, river: row, raisedNode: way}).optional(),
-  helix: z.strictObject({center: point, deckHalf: size, viewHalf: size, length: size, inner: size, outer: size,
-    axis: size, north: size, south: size, spurLimit: coordinate}).optional(),
-  gardens: z.strictObject({center: point, grove: point, north: point, golden: z.array(z.strictObject({way,height:size})).length(3),
-    boundary: z.array(point).min(3).max(256)}).optional(),
+  stations: z.array(exit).max(128).optional(), marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: z.strictObject({origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
     overlaps: z.array(foot).max(32), north: line, south: line}).optional(),
@@ -213,7 +181,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     throw new CourtError('layout.json: '+issue.path.join('.')+': '+issue.message);
   }
   const data = parsed.data;
-  const {bus,airport,skyline,helix,span,coast} = data;
+  const {bus,airport,skyline,span,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
   if (airport && (Math.abs(Math.hypot(airport.east.x,airport.east.z)-1) > .00001 ||
@@ -257,10 +225,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const {bandstand,stage,hall} = data.botanic;
     footprints.push(bandstand.foot,stage.foot,hall);
   }
+  if (data.marina) footprints.push(...marinaFootprints(data.marina));
   const keys = footprints.map(f => [f.x,f.z,f.count].join(':'));
   if (new Set(keys).size !== keys.length) throw new CourtError('Duplicate footprint');
-  if (helix && (helix.inner >= helix.outer || helix.south <= helix.north || helix.south > helix.length))
-    throw new CourtError('Invalid deck');
   if (span && (span.north.z >= span.south.z || span.crest <= span.rise || span.eastWalk.indexOf(span.gap.before) < 1 ||
     span.vista.at(-1) !== span.vistaStop || span.split.x === span.merge.x && span.split.z === span.merge.z))
     throw new CourtError('Invalid bridge alignment');

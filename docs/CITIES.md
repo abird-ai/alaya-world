@@ -57,6 +57,16 @@ No application checkout, network, regional scripts or account required.
   north/south limits for palm rows and arbors. Keep planting clear of
   the valley, entrances and specified sightlines. Bird and kayak angles
   turn from east towards south. Colours use `#rrggbb`.
+- `marina` selects the connected waterfront as one unit. Shore marks
+  pair a ring index with its exact vertex. Edge and canopy ranges stop
+  before the last edge. Frontage frames run from vertex `edge+1` to `edge`.
+  Vault pairs and cuts index the original building ring.
+- Helix spiral stations use metres along the deck. Its ramps and the
+  Bayfront crossings use map z coordinates. Parkway bearings follow the
+  channel on z, the basin and river on x. Grade endpoints use the same axes.
+- The bridge path runs east from the roof to the gardens. Supply one
+  street way per leg, except the indoor crossing (`null`). Group concentric
+  Supertree rings by tree. Terrace stations use metres along the promenade.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.

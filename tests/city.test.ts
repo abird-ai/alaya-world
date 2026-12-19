@@ -1,6 +1,16 @@
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {compileCity} from '../src/index.ts';
+import {gardenBridge} from '../src/city-marina.ts';
+
+test('the indoor bridge gap joins a level roof to a descending walk and level landing', () => {
+  const path = [16.5,16.5,16.5,16.5,12,9,6,3,0,0].map((y,x) => ({x,y,z:0}));
+  const bridge = {hall:{x:2,z:0,count:6}, path, legs:[1,1,null,2,3,4,4,5,6],
+    approach:[{x:10,z:0},{x:11,z:1}], labels:[1,2,3]};
+  expect(gardenBridge.parse(bridge).path).toEqual(path);
+  expect(gardenBridge.safeParse({...bridge,legs:bridge.legs.toReversed()}).success).toBe(false);
+  expect(gardenBridge.safeParse({...bridge,path:path.with(8,{x:8,y:1,z:0})}).success).toBe(false);
+});
 
 test('a city resolves local starts but cannot grant authority or address another city', () => {
   const region = {...registry.regions.find(r => r.id === 'earth/us'), schema: 1,

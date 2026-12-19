@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {CourtError, registered, slug} from './court.ts';
-import {color, compileLayout, group, way} from './city-layout.ts';
+import {compileLayout} from './city-layout.ts';
+import {color, group, way} from './city-shapes.ts';
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
 const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);

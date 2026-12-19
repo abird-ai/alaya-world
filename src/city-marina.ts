@@ -1,0 +1,127 @@
+import {z} from 'zod';
+import {anchored, axis, bounds, clearings, coordinate, foot, index, label, northSouth, outline, planting,
+  point, rectangle, segment, size, validSegment, way} from './city-shapes.ts';
+
+const eastWest = z.strictObject({west: coordinate, east: coordinate}).refine(a => a.west < a.east);
+const carriageway = z.strictObject({
+  start: coordinate, slip: coordinate, end: coordinate, ramp: z.strictObject({toe: coordinate, run: size}),
+}).refine(p => p.start < p.slip && p.slip < p.end, 'Invalid approach');
+const marks = z.array(coordinate).min(1).max(64);
+const parkway = z.strictObject({
+  center: point, range: z.number().positive().max(5000), raisedNode: way, channel: marks, basin: marks, river: marks,
+  turn: point, merdeka: eastWest, crest: coordinate, west: carriageway, east: carriageway, north: eastWest, south: eastWest,
+});
+const spiral = z.strictObject({length: size, inner: size, outer: size, axis: size, north: size, south: size})
+  .refine(s => s.inner < s.outer && s.axis+.2 < s.outer && s.north+15 < s.south && s.south <= s.length, 'Invalid spiral');
+const helix = z.strictObject({
+  center: point, deckHalf: size, viewHalf: size, spurLimit: coordinate, spiral,
+  deck: bounds.safeExtend({ramp: size, height: size}), camera: eastWest, quay: outline, green: point,
+}).refine(({deck,camera}) => deck.north+2*deck.ramp <= deck.south && camera.west <= deck.west && camera.east >= deck.east,
+  'Invalid bridge deck');
+const bayfront = z.strictObject({road: northSouth, path: northSouth, crest: coordinate, bearings: marks, shoulders: marks})
+  .refine(({road,path,crest,bearings,shoulders}) => {
+    const cuts = [...bearings,...shoulders];
+    return new Set(cuts).size === cuts.length &&
+      [crest,...cuts].every(z => z > Math.max(road.north,path.north) && z < Math.min(road.south,path.south));
+  }, 'Invalid Bayfront crossing');
+const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
+
+const ring = (count: number) => foot.extend({count: z.literal(count)});
+const mark = point.extend({index});
+const stretch = z.strictObject({first: index, last: index});
+const shore = z.strictObject({
+  water: foot, bounds, corner: mark, start: mark, end: mark, underpass: mark, flyer: z.tuple([mark,mark]),
+  olympicFrom: coordinate, southApron: outline, eastApron: outline,
+  edges: z.array(stretch.extend({bank: z.enum(['grass','stone','river'])})).max(64),
+  canopy: z.array(stretch).max(64),
+  paths: z.array(z.strictObject({way, bank: z.enum(['east','rhu','stadium','river','promenade']),
+    inland: z.union([z.literal(-1),z.literal(1)]), shade: z.array(coordinate).max(64)})).max(128),
+}).refine(s => {
+  const n = s.water.count;
+  const marks = [s.corner,s.start,s.end,s.underpass,...s.flyer];
+  return marks.every(({index},i) => index < n && (!i || index > marks[i-1]!.index)) &&
+    [s.edges,s.canopy].every(list => list.every(({first,last},i) => first > 0 && first < last && last+1 < n &&
+      (!i || first >= list[i-1]!.last)));
+}, 'Invalid shoreline order or range');
+
+const stations = z.array(size).max(64);
+const terrace = z.strictObject({
+  origin: point, towards: point, bounds, start: size, end: size, ramp: size, width: size, tread: size.min(.2),
+  steps: z.int().min(1).max(16), rise: size.max(.3), apronEnd: size,
+  telescopes: z.array(z.strictObject({u: size, v: size})).max(32), seats: stations, beds: stations, lamps: stations,
+}).refine(t => t.start+2*t.ramp < t.end && t.end <= Math.hypot(t.towards.x-t.origin.x,t.towards.z-t.origin.z) &&
+  [t.apronEnd,...t.telescopes.map(s => s.u),...t.seats,...t.beds,...t.lamps].every(u => u >= t.start && u <= t.end),
+  'Invalid terrace or station');
+const row = segment.safeExtend({count: z.int().min(2).max(128)});
+const sight = z.strictObject({name: label, center: point, height: size, span: size});
+const riverfront = z.strictObject({
+  skyline: sight, merlion: sight, pavilion: sight, pier: z.array(point).length(9), apron: z.tuple([point,point,point]),
+  steps: segment, palms: row, hotel: anchored.extend({foot: ring(35), lamp: point}),
+  flyer: rectangle, annex: foot, shops: ring(21),
+  esplanade: z.array(foot).max(8),
+});
+
+const frame = segment.safeExtend({edge: index});
+const elevated = point.extend({y: z.number().min(0).max(100)});
+const vault = z.array(z.tuple([index,index])).min(2).max(64);
+function spans(pairs: z.infer<typeof vault>, n: number) {
+  return pairs.every(([a,b]) => a !== b && a < n && b < n);
+}
+// Four roof points, a descending walk, stairs and a level landing. Only the indoor crossing is unmapped.
+export const gardenBridge = z.strictObject({
+  hall: ring(6), path: z.array(elevated).length(10), legs: z.array(way.nullable()).length(9),
+  approach: z.array(point).min(2).max(64), labels: z.tuple([coordinate,coordinate,coordinate]),
+}).refine(({path,legs,approach,labels}) => {
+  if (path.length !== 10) return false;
+  return path.every(({x,y},i) => (!i || x > path[i-1]!.x && validSegment(path[i-1]!,path[i]!)) &&
+    (i < 4 ? y === 16.5 : i < 8 ? y > 0 && y < path[i-1]!.y : y === 0)) &&
+    legs.every((way,i) => (way === null) === (i === 2)) &&
+    approach.every((p,i) => validSegment(i ? approach[i-1]! : path[9]!,p)) &&
+    labels[0] < labels[1] && labels[1] < labels[2];
+}, 'Invalid bridge profile or approach');
+const shoppes = z.strictObject({
+  shell: foot, frame, podium: foot, oculus: foot, focus: point, bounds, court: bounds, flights: bounds, doors: bounds,
+  south: index, expo: index, theatre: stretch.extend({cut: z.number().gt(0).lt(1)}), shared: z.array(index).max(32),
+  shopsFrom: index, vaults: z.array(vault).max(16), bridge: gardenBridge,
+}).refine(s => {
+  const {first,last} = s.theatre, n = s.shell.count;
+  const edges = [s.south,s.expo,s.frame.edge,...s.shared];
+  return first < last && last < n && s.shopsFrom < n && new Set(edges).size === edges.length &&
+    edges.every(i => i+1 < n && (i < first || i >= last)) && s.vaults.every(pairs => spans(pairs,n));
+}, 'Invalid mall frontage or vault');
+const entry = z.strictObject({foot, entry: index.min(1)}).refine(b => b.entry+1 < b.foot.count, 'Invalid vestibule');
+const sands = z.strictObject({
+  center: point, museum: point, apron: outline,
+  planting: northSouth.safeExtend({east: coordinate, gap: northSouth, grove: coordinate})
+    .refine(p => p.north < p.gap.north && p.gap.south < p.south, 'Invalid planting gap'),
+  shade: z.array(row).max(64), quays: z.array(foot).max(32),
+  sphere: entry.safeExtend({foot: ring(20)}),
+  crystal: entry.safeExtend({center: point, crown: z.array(elevated.extend({index})).length(6), tip: elevated})
+    .refine(c => c.crown.every(({index},i,a) => index < c.foot.count && (!i || index > a[i-1]!.index)), 'Invalid crown'),
+  atrium: rectangle, halls: z.array(z.strictObject({foot, pairs: vault, height: size})
+    .refine(h => spans(h.pairs,h.foot.count), 'Invalid hall vault')).max(16),
+});
+const conservatory = z.strictObject({foot, cut: index.min(2), height: size})
+  .refine(c => c.cut+1 < c.foot.count, 'Invalid conservatory section');
+const gardens = z.strictObject({
+  center: point, grove: point, golden: z.array(z.strictObject({way,height:size})).length(3), boundary: outline,
+  beds: z.array(z.array(foot).min(1).max(4)).length(15), skyway: z.strictObject({north: point, south: point}),
+  court: point, sign: segment, dome: conservatory, cloud: conservatory, pavilions: z.array(foot).max(32),
+  planting, lowBefore: coordinate, silverBefore: coordinate, clearings,
+});
+const kallang = z.strictObject({
+  foot: ring(37), frame, origin: point, indoor: foot,
+  upper: ring(18), stadium: anchored,
+}).refine(k => k.frame.edge+1 < k.foot.count, 'Invalid riverside frontage');
+export const marina = z.strictObject({
+  parkway, helix, bayfront, promontory, shore, designMuseum: ring(8), terrace, riverfront, shoppes, sands, gardens,
+  barrage: z.strictObject({lawn: ring(86), canopy: ring(30), gates: z.array(rectangle).max(32)}), kallang,
+  boards: z.array(z.strictObject({base: point, face: axis, text: label})).max(64),
+});
+
+export function marinaFootprints({designMuseum,riverfront:r,shoppes:m,sands:s,gardens:g,barrage,kallang:k}: z.infer<typeof marina>) {
+  return [designMuseum,r.hotel.foot,r.flyer,r.annex,r.shops,...r.esplanade,m.shell,m.podium,m.bridge.hall,
+    ...s.quays,s.sphere.foot,s.crystal.foot,s.atrium,...s.halls.map(h => h.foot),
+    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions,barrage.lawn,barrage.canopy,...barrage.gates,
+    k.foot,k.indoor,k.upper,k.stadium.foot];
+}
