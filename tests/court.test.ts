@@ -109,7 +109,10 @@ test('preview needs an explicit loopback origin, a private code and a live tab',
     if (!('connector' in status)) throw Error('Expected unpaired connector');
     const {connector} = status;
     expect(JSON.stringify(status)).not.toContain(code);
-    expect(await (await fetch(connector)).text()).not.toContain(code);
+    const page = await (await fetch(connector)).text();
+    expect(page).not.toContain(code);
+    // The application root now opens Singapore, not the Solo preview.
+    expect(page).toContain(`data-url="${app}/sanctuary?solo=1&amp;dev=court:1&amp;controller=${new URL(connector).port}"`);
     expect((await fetch(connector + '/exports/draft.court')).status).toBe(404);
     const session = crypto.randomUUID();
     const ws = new WebSocket(connector.replace('http:', 'ws:') + '/preview', {headers:{Origin:connector}});

@@ -1,6 +1,6 @@
 # Local outdoor previews
 
-Development SDK `@alaya/world` 0.1.0-dev.4 · Bun 1.4.5 · readers 1–3. Not a
+Development SDK `@alaya/world` 0.1.0-dev.5 · Bun 1.4.5 · readers 1–3. Not a
 registry release. No hosted service, sign-in, upload or geographic authority.
 
 ## Use one regional workspace
@@ -140,6 +140,9 @@ The host owns execution grants. Discovery alone does not run tools.
 Optional development feature. Requires a matching Solo application on
 loopback, not the public website. Keep the browser, tool and workspace
 on the same machine. No browser debugging, hosted account or paid session.
+Use dev.5 for apps that start in Singapore. Its connector opens the explicit
+`/sanctuary?solo=1&dev=court:1` preview, not the default city. Earlier
+exports still work in the manual file picker.
 
 1. Select the **trusted application origin** (HTTP on `127.0.0.1`,
    `localhost` or `[::1]` with an explicit port; no paths). Use a fresh
