@@ -88,6 +88,51 @@ const coast = z.strictObject({
 });
 const bandstand = z.strictObject({center: point, spur: point})
   .refine(({center:a,spur:b}) => Math.hypot(a.x-b.x,a.z-b.z) >= 1, 'Invalid bandstand approach');
+const bounds = z.strictObject({west: coordinate, north: coordinate, east: coordinate, south: coordinate})
+  .refine(b => b.west < b.east && b.north < b.south, 'Empty bounds');
+const planting = bounds.safeExtend({
+  step: z.int().min(5).max(100), inset: z.number().min(0), jitter: size,
+}).refine(b => b.inset+b.jitter <= b.step &&
+  Math.ceil((b.east-b.west)/b.step)*Math.ceil((b.south-b.north)/b.step) <= 40000, 'Invalid planting grid');
+const outline = z.array(point).min(3).max(256);
+const hill = z.strictObject({
+  west: coordinate, north: coordinate, pitch: z.int().min(16).max(100),
+  terraces: z.array(z.array(z.number().min(0).max(150)).min(3).max(64)).min(3).max(64),
+  paving: bounds, park: foot, gate: foot.extend({count: z.literal(6)}), summit: outline,
+  well: point.extend({inner: size.min(1), outer: size, walk: size, landing: angle.min(.6).max(2), tree: point, exit: point}),
+  planting, palms: bounds, clearings: z.array(vicinity.extend({end: point.optional()})).max(32),
+});
+function checkHill({west,north,pitch,terraces,paving,well}: z.infer<typeof hill>) {
+  const rows = terraces.length, cols = terraces[0]!.length;
+  const width = (cols-1)*pitch, depth = (rows-1)*pitch;
+  // Pavement cuts use the street grid. The surrounding streets are flat.
+  if (west%pitch || north%pitch || Math.hypot(width,depth) > 1000 ||
+    paving.west > west || paving.north > north || paving.east < west+width || paving.south < north+depth ||
+    terraces.some((row,j) => row.length !== cols || row[0] || row[cols-1] || (!j || j===rows-1) && row.some(Boolean)))
+    throw new CourtError('Invalid hill grid or edge');
+  // The terrain mesh cuts one opening, in a single level cell.
+  const x = well.x-west, z = well.z-north, i = Math.floor(x/pitch), j = Math.floor(z/pitch);
+  const top = terraces[j]?.[i];
+  if (!top || Math.min(x%pitch,z%pitch,pitch-x%pitch,pitch-z%pitch) <= well.outer ||
+    well.walk-well.inner < .5 || well.outer-well.walk < .5 ||
+    terraces[j]?.[i+1] !== top || terraces[j+1]?.[i] !== top || terraces[j+1]?.[i+1] !== top)
+    throw new CourtError('Invalid well or landing');
+}
+const dam = z.strictObject({
+  start: point, end: point, rise: size.max(20), ramp: size, leadIn: size, leadOut: size,
+  half: size.min(3), bank: size, wet: size, lip: size.min(2.6),
+  spillway: size, benches: z.array(size).max(32), clearance: size,
+}).refine(d => {
+  const length = Math.hypot(d.end.x-d.start.x,d.end.z-d.start.z);
+  return d.leadIn+d.leadOut+2*d.ramp < length && length <= 500 &&
+    d.lip < d.wet && d.half < d.bank && d.bank < d.clearance &&
+    d.spillway > 8 && d.spillway < length-8 &&
+    d.benches.every((s,i) => s > 8 && s < length-14 && (!i || s > d.benches[i-1]!+2));
+}, 'Invalid dam profile or fixtures');
+const reservoir = z.strictObject({
+  bounds, park: foot, lake: foot, woods: outline, forest: planting, lawn: planting,
+  course: point, sightline: point, quay: point, dam,
+});
 const row = z.array(coordinate).min(1).max(64);
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
@@ -105,6 +150,7 @@ const layout = z.strictObject({
   airport: z.strictObject({origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
     overlaps: z.array(foot).max(32), north: line, south: line}).optional(),
   districts: districts.optional(), coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
+  hill: hill.optional(), reservoir: reservoir.optional(),
   span: span.optional(), skyline: skyline.optional(), stucco: z.array(color).min(1).max(32).optional(),
 });
 
@@ -127,6 +173,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const footprints = [...data.stations??[], ...data.frontages??[]].map(f => f.foot);
   if (airport) footprints.push(airport.tower, airport.atrium, ...airport.overlaps, ...airport.halls.flatMap(h => h.openings));
   if (data.customs) footprints.push(data.customs);
+  if (data.hill) {
+    checkHill(data.hill);
+    footprints.push(data.hill.gate);
+  }
   if (coast) {
     for (const {foot,open,signs} of [...coast.terraces, ...coast.markets]) {
       if (open.some(i => i >= foot.count) || signs.some(([i]) => i >= foot.count)) throw new CourtError('Invalid arcade edge');

@@ -36,6 +36,17 @@ No application checkout, network, regional scripts or account required.
   Terrace roofs use [first vertex, last vertex, high edge in metres].
   Market hips span vertices a to b with optional fractional cuts (0 to 1).
   The first sets building height; a four-sided annex can use its own depth.
+- `hill.terraces` is a rectangular height grid, north to south with
+  rows running west to east. Use pitch-aligned origins, zero outer edges
+  and a level cell enclosing the well. Its four corners set the stair rise.
+  Keep the summit enclosure separate from the park ring and gate footprint.
+- `reservoir.dam` follows the mapped way from start to end. Leave a flat
+  crest between the two ramps, after the lead-in and before the lead-out.
+  Measure benches and spillway along the crest. Measure lip and wet toe
+  towards the water; half-width and bank toe towards the lawn.
+- Planting grids sample one candidate per step, starting at the northwest
+  corner plus inset, with jitter inside the cell. Keep each grid within
+  40,000 candidates. Changing its extent changes the planting sequence.
 - In `districts`, `center` places a model; `focus` centres the visibility
   window for a long or offset feature. Planting clearings use half-extents.
   Check rails and approach heights against both bridge ends.

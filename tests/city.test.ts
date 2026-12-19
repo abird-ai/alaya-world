@@ -37,5 +37,19 @@ test('a city resolves local starts but cannot grant authority or address another
   const bandstand = {center:{x:3,z:5}, spur:{x:6,z:4}};
   expect(select({bandstand}).layout?.bandstand).toEqual(bandstand);
   expect(() => select({bandstand:{...bandstand,spur:bandstand.center}})).toThrow(/bandstand/);
+  const bounds = {west:0, north:0, east:120, south:120};
+  const plot = {...bounds, step:10, inset:1, jitter:8};
+  const foot = {x:1,z:2,count:6}, outline = [{x:30,z:30},{x:40,z:50},{x:60,z:40}];
+  const hill = {west:0, north:0, pitch:40, paving:bounds, planting:plot, palms:bounds, clearings:[],
+    park:foot, gate:{...foot,x:3}, summit:outline, terraces:[[0,0,0,0],[0,4,4,0],[0,4,4,0],[0,0,0,0]],
+    well:{x:60,z:60,inner:2,outer:5,walk:3,landing:1,tree:{x:52,z:60},exit:{x:60,z:52}}};
+  const dam = {start:{x:5,z:10}, end:{x:105,z:10}, rise:3, ramp:20, leadIn:3, leadOut:7,
+    half:3, bank:18, wet:5, lip:2.75, spillway:70, benches:[30], clearance:21};
+  const reservoir = {bounds, park:foot, lake:{...foot,x:4}, woods:outline, forest:plot, lawn:plot,
+    course:dam.start, sightline:dam.end, quay:dam.end, dam};
+  expect(select({hill,reservoir}).layout?.reservoir?.dam).toEqual(dam);
+  expect(() => select({hill:{...hill,terraces:hill.terraces.with(0,[0,0,0])}})).toThrow(/hill grid/);
+  expect(() => select({hill:{...hill,terraces:hill.terraces.with(1,[0,4,5,0])}})).toThrow(/well/);
+  expect(() => select({reservoir:{...reservoir,dam:{...dam,ramp:50}}})).toThrow(/dam/);
   expect(() => select({script:'file.js'})).toThrow(/layout.json/);
 });
