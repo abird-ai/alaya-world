@@ -66,8 +66,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   floors, profiles and site sections. Local dev.28 compiled the Barrage,
   Rhu bridge, stadiums, Riverside and promenade together. 18 Earth and
   eight core tests, browser core and both regional compiles passed.
-  SG uses 365,494 of 393,216 bytes. Compact models before further large
-  selections; do not raise the body limit to fit expanded geometry.
+- [x] Compact repeated strips, uprights and planting. Lower 17 Marina Bay
+  outlines to [Frontage 1](docs/CITIES.md#frontage-profiles). Local dev.29:
+  18 Earth and ten core tests, browser core and both regional compiles
+  passed. SG fell from 365,494 to 334,663 bytes including the new profiles;
+  93 client windows matched. No higher limits or publication.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

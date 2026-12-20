@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {CourtError} from './court.ts';
 import type {Structure} from '../packages/sdk/src/index.ts';
-import type {marina} from './city-marina.ts';
+import type {kallang} from './city-marina.ts';
 import {color,footprint,label,point,size} from './city-shapes.ts';
 import {along,at,radial,members} from './city-structures.ts';
 
@@ -24,7 +24,7 @@ const next = (r:P[],i:number) => r[(i+1)%r.length];
 
 // One back-wall frame for the commercial frontage, tower, entrance and
 // planting. The mapped podium remains the walking boundary at every level.
-export function riverside({origin,edge,podium:r}:z.output<typeof marina>['kallang'],s:z.output<typeof residence>) {
+export function riverside({origin,edge,podium:r}:z.output<typeof kallang>,s:z.output<typeof residence>) {
   const a = r[edge+1],b = r[edge],d = length(a,b),u = {x:(b.x-a.x)/d,z:(b.z-a.z)/d},v = {x:-u.z,z:u.x};
   const shift = (q:P,w:P,k:number) => ({x:q.x+w.x*k,z:q.z+w.z*k});
   const pt = (x:number,z:number) => shift(shift(origin,u,x),v,z);
@@ -42,10 +42,7 @@ export function riverside({origin,edge,podium:r}:z.output<typeof marina>['kallan
   for (const [i,a] of r.entries()) {
     const b = next(r,i),n = bays(Math.max(1,Math.round(length(a,b)/4)));
     m.face(a,b,.22,4.55,'white',i>=9 && i<16 ? 'reception' : i<25 ? 'exhibit' : 'shop',n);
-    for (let j=0;j<n;j++) {
-      const q = along(a,b,j/n);
-      m.rod(q,0,q,4.77,.095,'steel');
-    }
+    m.add({kind:'pickets',a,b,count:n,lo:0,hi:4.77,radius:.095,color:'steel'});
   }
   m.edge(mapped,4.94,.39,'white');m.slab(mapped,4.94,0xb4aa96);
   for (const a of r.slice(10,16)) {
@@ -58,7 +55,7 @@ export function riverside({origin,edge,podium:r}:z.output<typeof marina>['kallan
     if (i>=10 && i<15) continue;
     const b = next(planter,i),n = bays(Math.ceil(length(a,b)/.86));
     m.add({kind:'fringe',a,b,lo:5.95,hi:6.48,color:0xbfc973,center,scale:1.004,tint:0xbbcd6d,top:6.08,
-      leaves:Array.from({length:n},(_,j) => [(j+.37+.25*Math.sin(i+j*11))/n,4.43+.75*Math.cos(j*5+i)])});
+      leaves:{count:n,phase:i,width:.37,spread:.25,y:4.43,swing:.75}});
   }
   const annex = box(-17,17,-38,-20),garden = box(-17.3,17.3,-38.18,-20);
   glass(annex,4.94,12.8,2);m.slab(annex,12.8,'steel');
@@ -73,15 +70,9 @@ export function riverside({origin,edge,podium:r}:z.output<typeof marina>['kallan
   const lobes = r.slice(1,26).flatMap((q,i,path) => [along(q,path[i-1]??q,.25),along(q,path[i+1]??q,.25)]);
   glass(box(-22,22,-24,-4),4.94,terrace,4);
   const pivot = pt(0,-15);
-  for (let j=0;j<s.blades;j++) {
-    const gain = 1-j/s.blades;
-    const front = lobes.map((q,i) => {
-      const t = i/(lobes.length-1),d = Math.sin(Math.PI*t),wave = Math.cos((t-.5)*12.24)*d;
-      return at(along(pivot,q,1.01+.055*d+.052*gain*wave),7.41+j*s.bladePitch-gain*(wave*1.67+.2));
-    });
-    m.add({kind:'strip',front,back:{center:pivot,scale:.62},color:0xd8d5c6,trim:{depth:.27,color:'white'},
-      light:{drop:.28,inset:.032,color:0xd28d4e}});
-  }
+  m.add({kind:'ripple',path:lobes,center:pivot,base:7.41,count:s.blades,pitch:s.bladePitch,scale:1.01,
+    bow:.055,amplitude:.052,frequency:12.24,drop:1.67,sag:.2,back:.62,color:0xd8d5c6,trim:{depth:.27,color:'white'},
+    light:{drop:.28,inset:.032,color:0xd28d4e}});
   for (const sign of [-1,1]) for (const x of [7,17,26]) {
     const q = pt(x*sign,-7);m.rod(q,4.94,q,terrace,.45,'white');
   }
@@ -177,10 +168,7 @@ export function riverside({origin,edge,podium:r}:z.output<typeof marina>['kallan
     for (const [i,a] of ring.entries()) {
       const b = next(ring,i),n = bays(Math.ceil(length(a,b)));
       beds.face(a,b,.22,height,0xd6dc94,'foliage',n);
-      for (let j=0;j<n;j++) {
-        const q = along(a,b,(j+.5)/n);
-        beds.add({kind:'fan',center:q,y:height,radius:.58+.16*Math.sin(q.x),color:j%3 ? 0x83a944 : 0xb3bc46,sides:8});
-      }
+      beds.add({kind:'hedge',a,b,count:n,y:height,radius:.58,swing:.16,color:0x83a944,tint:0xb3bc46,every:3,sides:8});
     }
     return {kind:3,ring,height,scenery:true};
   });

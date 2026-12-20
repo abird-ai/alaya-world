@@ -31,12 +31,6 @@ const airport = z.strictObject({
 }).refine(({east:{x,z},north,south,aisle,halls}) =>
   x > 0 && Math.abs(Math.hypot(x,z)-1) <= .00001 && increasing(north,z,x) && increasing(south,x,-z) &&
   halls.every(h => h.facing === 'north' || h.depth > aisle.front + aisle.rear), 'Invalid airport axis or aisle');
-const frontage = z.discriminatedUnion('form', [
-  z.strictObject({foot, form: z.enum(['arcade','overlap'])}),
-  z.strictObject({foot, form: z.literal('podium'), height: size.min(9), tint: color}),
-  z.strictObject({foot, form: z.enum(['office','residential']), height: size, base: size, crown: size.min(1)}),
-  z.strictObject({foot, form: z.literal('sail'), base: size, crown: size.min(1)}),
-]);
 const exit = z.strictObject({
   foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
   side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
@@ -138,7 +132,7 @@ const botanic = z.strictObject({
 });
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
-  trails: z.record(group,trail).optional(), frontages: z.array(frontage).max(128).optional(),
+  trails: z.record(group,trail).optional(),
   stations: z.array(exit).max(128).optional(), marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: airport.optional(),
@@ -149,7 +143,7 @@ const layout = z.strictObject({
 });
 
 export function compileLayout(source: unknown, frame: string, places: ReadonlyMap<string,unknown>,
-  groups: Record<string,number[]> | undefined, buses: boolean) {
+  groups: Record<string,number[]> | undefined, buses: boolean, surveyed: z.output<typeof foot>[] = []) {
   const parsed = layout.safeParse(source);
   if (!parsed.success) {
     const issue = parsed.error.issues[0]!;
@@ -165,10 +159,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     throw new CourtError('Missing waterfront ways or coastal walk');
   const routes = [...(scenic ?? []),...(promenade ?? []),...(coastTrack ?? [])];
   if (new Set(routes).size !== routes.length) throw new CourtError('Overlapping waterfront ways');
-  if (data.stations?.some(s => s.side >= s.foot.count) ||
-    data.frontages?.some(f => 'height' in f && 'base' in f && f.height <= f.base+f.crown))
-    throw new CourtError('Invalid frontage');
-  const footprints = [...data.stations??[], ...data.frontages??[]].map(f => f.foot);
+  if (data.stations?.some(s => s.side >= s.foot.count)) throw new CourtError('Invalid frontage');
+  const footprints = [...surveyed,...(data.stations ?? []).map(f => f.foot)];
   if (airport) footprints.push(airport.tower, airport.atrium, ...airport.overlaps, ...airport.halls.flatMap(h => h.openings));
   if (data.customs) footprints.push(data.customs);
   if (data.hill) {

@@ -7,7 +7,7 @@ const height = z.number().min(-50).max(500);
 const position = point.extend({y: height});
 const count = z.int().min(1).max(128);
 const finish = z.enum(['arcade','classic','stone','glass','frit','clock','rooflight','market','parking','temple',
-  'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel']);
+  'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel','entry']);
 const loop = z.union([
   z.strictObject({scale: z.number().positive().max(2)}),
   z.strictObject({center: point, radius: size, sides: z.int().min(3).max(96)}),
@@ -28,6 +28,11 @@ const floor = z.discriminatedUnion('kind', [
   return p.kind !== 'rim' && p.kind !== 'face' || p.a.x !== p.b.x || p.a.z !== p.b.z;
 }, 'Degenerate member or inverted course');
 const line = z.array(position).min(2).max(128);
+const trim = z.strictObject({depth:size,color:paint});
+const light = z.strictObject({drop:size,inset:size.lt(1),color:paint});
+const scatter = z.strictObject({
+  count,phase:z.int().min(0).max(256),width:size.lt(1),spread:size.lt(1),y:height,swing:size,
+}).refine(s => s.width>s.spread && s.width+s.spread<1 && s.y-s.swing>=-50, 'Invalid fringe distribution');
 const part = z.discriminatedUnion('kind', [
   floor,
   z.strictObject({kind: z.literal('stack'), base: height, pitch: size,
@@ -51,11 +56,16 @@ const part = z.discriminatedUnion('kind', [
   z.strictObject({kind: z.literal('courses'), base:loop,lo:height,color:paint,
     layers:z.array(z.strictObject({top:height,color:paint})).min(1).max(16)}),
   z.strictObject({kind: z.literal('strip'), front:line, back:z.union([line,z.strictObject({center:point,scale:size.max(2)})]),
-    color:paint, trim:z.strictObject({depth:size,color:paint}),
-    light:z.strictObject({center:point.optional(),drop:size,inset:size.lt(1),color:paint})}),
+    color:paint,trim,light:light.extend({center:point.optional()})}),
+  z.strictObject({kind:z.literal('ripple'),path:z.array(point).min(2).max(128),center:point,
+    base:height,count,pitch:size,scale:size.max(2),bow:size.max(1),amplitude:size.max(1),frequency:size,
+    drop:size,sag:size,back:size.max(1),color:paint,trim,light}),
+  z.strictObject({kind:z.literal('pickets'),a:point,b:point,lo:height,hi:height,count,radius:size,color:paint}),
+  z.strictObject({kind:z.literal('hedge'),a:point,b:point,y:height,count,radius:size,swing:size,sides:count.min(3),
+    color:paint,tint:paint,every:count}),
   z.strictObject({kind: z.literal('fringe'), a:point,b:point,lo:height,hi:height,color:paint,
     center:point,scale:size.max(2),tint:paint,top:height,
-    leaves:z.array(z.tuple([z.number().min(0).max(1),height])).min(1).max(128)}),
+    leaves:z.union([z.array(z.tuple([z.number().min(0).max(1),height])).min(1).max(128),scatter])}),
   z.strictObject({kind: z.literal('eaves'), base: loop, top: loop, lo: height, hi: height, lift: size,
     power: z.int().min(1).max(12), steps: z.int().min(2).max(32), color: paint, tint: paint,
     trim: z.array(z.strictObject({offset: height, depth: size, color: paint})).max(4)}),
@@ -67,7 +77,12 @@ const part = z.discriminatedUnion('kind', [
   if (p.kind === 'eaves' && p.lo+p.lift >= p.hi) return false;
   if (p.kind === 'loft' && (p.spacing && !p.finish || p.glow && p.finish)) return false;
   if (p.kind === 'strip' && Array.isArray(p.back)) return p.front.length === p.back.length;
-  if (p.kind === 'fringe') return p.leaves.every(([t,y],i) => t>i/p.leaves.length && y<p.top);
+  if (p.kind === 'ripple') return p.scale>p.amplitude && p.base-p.drop-p.sag-p.light.drop>=-50 &&
+    p.base+(p.count-1)*p.pitch+p.drop<=500;
+  if (p.kind === 'hedge' || p.kind === 'pickets')
+    return (p.a.x!==p.b.x || p.a.z!==p.b.z) && (p.kind!=='hedge' || p.swing<p.radius);
+  if (p.kind === 'fringe') return Array.isArray(p.leaves) ?
+    p.leaves.every(([t,y],i,a) => t>i/a.length && y<p.top) : p.leaves.y+p.leaves.swing<p.top;
   if (p.kind === 'rod') return p.a.x !== p.b.x || p.a.z !== p.b.z || p.a.y !== p.b.y;
   return true;
 }, 'Degenerate member or inverted course');
@@ -106,7 +121,10 @@ export const structure = z.strictObject({
         if (cost>8192) break;
       }
     } else if (p.kind === 'strip') cost += 3*(p.front.length-1);
-    else if (p.kind === 'fringe') cost += 1+p.leaves.length;
+    else if (p.kind === 'ripple') cost += 3*(p.path.length-1)*p.count;
+    else if (p.kind === 'pickets') cost += 2*p.count;
+    else if (p.kind === 'hedge') cost += 2*p.sides*p.count;
+    else if (p.kind === 'fringe') cost += 1+(Array.isArray(p.leaves) ? p.leaves.length : p.leaves.count);
     else if (p.kind === 'fan') cost += 2*p.sides;
     else if (p.kind === 'fold') cost += p.base.length*(2+5*p.steps+4*p.steps/p.brace.every);
     else if (p.kind === 'cove') cost += p.steps*(3+2*(p.ribs+1));

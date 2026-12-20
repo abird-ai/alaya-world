@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.28 tool. `city` checks one district. `catalog` checks the
+Use the local dev.29 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,7 +122,10 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.28 compiles `art.waterfront` with the measured `marina` layout.
+- dev.29 pairs `art.waterfront.survey` (Barrage, Kallang, crossings)
+  and `art.waterfront.bay` with the `marina` layout. These surveys live
+  beside their models in `city.json`. Layout and city keep separate
+  64 KiB source limits and share the footprint uniqueness check.
   [Crossings and stadiums](../src/city-waterfront.ts) and the
   [Riverside frontage](../src/city-riverside.ts) use Structure 1.
   Keep earlier layouts paired with their own compiler and shell.
@@ -137,6 +140,17 @@ mapped outlines. A plain street city can use it without a layout:
   existing path. It grants no access or support.
 - Both paths and sites retain their palette references. Review expanded
   work and the final 384 KiB City 1 limit, not just source size.
+
+### Frontage profiles
+
+- [Bay recipes](../src/city-bay.ts) select [Frontage 1](../packages/sdk/src/frontage.ts)
+  by complete SGC2 outline. Check the two coincident podiums by ring
+  length as well as origin. Bind the Sail crowns to the measured
+  heights; do not infer other tower contacts from the visible roof.
+- Preserve the river and quay visibility ranges. The pool and tower
+  plinths use Structure 1 before the skin. Keep the entry's approach,
+  canopy camera clearance and named palette slots with the design.
+  Neither the recessed entry nor the wheel adds a travel level.
 
 ### Span assemblies
 

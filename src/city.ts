@@ -6,7 +6,7 @@ import {binding, checkBindings} from './city-structures.ts';
 import {skylineModels} from './city-skyline.ts';
 import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
-import {waterfrontArt,waterfrontModels} from './city-waterfront.ts';
+import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './city-waterfront.ts';
 import {compileLayout} from './city-layout.ts';
 import {color, group, way} from './city-shapes.ts';
 
@@ -126,7 +126,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (skypark?.towers.some(({start,end},i) => start === end || Math.max(start,end) >= [6,5,8][i]!))
     throw new CourtError('Invalid tower edge');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
-  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses);
+  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,
+    data.art.waterfront && waterfrontFootprints(data.art.waterfront));
   if (data.visit) {
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
@@ -153,7 +154,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   }
   checkBindings(structures,reserved,paint);
   if (marina) {
-    const mapped = [...marina.sites,...marina.barrage.roofs];
+    const mapped = [...marina.sites,...marina.barrage.roofs,...marina.fronts.river,...marina.fronts.quay];
     for (const {model:{foot:f}} of structures) if (f && mapped.some(({foot}) =>
         foot.x===f.x && foot.z===f.z && foot.count===f.count))
       throw new CourtError('Duplicate waterfront structure');

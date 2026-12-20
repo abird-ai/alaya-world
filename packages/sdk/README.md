@@ -30,6 +30,15 @@ Private source package, not a published dependency. Import from
     lip, `cable` for an ordered run with vertical ties, and `fringe`
     for a planted edge. A loft can carry smaller ribs between major
     ones. See the [lantern and terrace examples](tests/structure.test.ts).
+  - `pickets` places uprights at the start of each subdivision; `hedge`
+    plants fans at their centres. A `fringe` accepts explicit leaves or
+    bounded scatter. `ripple` tapers a series of lit strips along one
+    path. All four count the expanded work against the same budget.
+- [`compileFrontage`](src/frontage.ts) divides a directed outline (3–64
+  vertices, perimeter ≤2,048 m) for a screened crown, retail canopy,
+  recessed entry, colonnade, loggia, wheel or pleated shell. The
+  `covered` profile emits nothing. Bind a base model or covering
+  volume separately. Visual height does not change occupancy.
 - [`compileCanopy`](src/canopy.ts) takes a directed outline (3–256
   vertices), soffit and ascending fascia courses. The last course gives
   the roof height. Seat up to 64 columns at unique vertex indices. A rail

@@ -3,7 +3,7 @@ import {barrage} from './city-canopies.ts';
 import {helix} from './city-sweep.ts';
 import {parkway} from './city-parkway.ts';
 import {bayfront} from './city-ribbons.ts';
-import {anchored, axis, bounds, clearings, color, coordinate, fade, foot, footprint, index, label, northSouth, outline, planting,
+import {axis, bounds, clearings, color, coordinate, fade, foot, index, label, northSouth, outline, planting,
   point, rectangle, segment, size, survey, validSegment, visibility, way} from './city-shapes.ts';
 
 const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
@@ -53,9 +53,7 @@ const fountain = sight.extend({
 }).refine(({jet:j}) => Math.abs(j.height+j.rise-j.fall) < .2, 'Jet must reach the water');
 const riverfront = z.strictObject({
   skyline: sight, merlion: fountain, pavilion: sight, pier: z.array(point).length(9), apron: z.tuple([point,point,point]),
-  steps: segment, palms: row, hotel: anchored.extend({foot: ring(35), lamp: point}),
-  flyer: rectangle, annex: foot, shops: ring(21),
-  esplanade: z.array(foot).max(8),
+  steps: segment, palms: row,
 });
 
 const frame = segment.safeExtend({edge: index});
@@ -142,7 +140,7 @@ const gardens = z.strictObject({
   court: point, sign: segment, dome: conservatory, cloud: conservatory, pavilions: z.array(foot).max(32),
   planting, lowBefore: coordinate, silverBefore: coordinate, clearings,
 });
-const kallang = z.strictObject({
+export const kallang = z.strictObject({
   podium: survey(37), edge: index, origin: point, indoor: survey(37),
   upper: survey(18), stadium: survey(43), center: point,
 }).refine(k => k.edge+1 < k.podium.length, 'Invalid riverside frontage');
@@ -167,15 +165,16 @@ const water = z.strictObject({
   }),
 });
 
+export const waterfrontSurvey = z.strictObject({
+  barrage,kallang,crossings:z.strictObject({barrage:survey(5),rhuBridge:survey(2)}),
+});
 export const marina = z.strictObject({
   water, parkway, helix, bayfront, promontory, shore, designMuseum: ring(8), terrace, riverfront, shoppes, sands, gardens,
-  barrage, kallang, crossings:z.strictObject({barrage:survey(5),rhuBridge:survey(2)}),
   boards: z.array(z.strictObject({base: point, face: axis, text: label})).max(64),
 });
 
-export function marinaFootprints({designMuseum,riverfront:r,shoppes:m,sands:s,gardens:g,barrage,kallang:k}: z.infer<typeof marina>) {
-  return [designMuseum,r.hotel.foot,r.flyer,r.annex,r.shops,...r.esplanade,m.shell,m.podium,m.bridge.hall,
+export function marinaFootprints({designMuseum,shoppes:m,sands:s,gardens:g}: z.infer<typeof marina>) {
+  return [designMuseum,m.shell,m.podium,m.bridge.hall,
     ...s.quays,s.sphere.foot,s.crystal.foot,s.atrium,...s.halls.map(h => h.foot),
-    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions,...barrage.roofs.map(r => r.foot),...barrage.gates.map(footprint),
-    ...[k.podium,k.indoor,k.upper,k.stadium].map(footprint)];
+    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions];
 }

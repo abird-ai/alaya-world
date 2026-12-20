@@ -2,7 +2,8 @@ import {z} from 'zod';
 import {CourtError} from './court.ts';
 import {color,footprint,point,size,visibility} from './city-shapes.ts';
 import {along,at,checkPaint,circle,members} from './city-structures.ts';
-import type {marina} from './city-marina.ts';
+import {waterfrontSurvey,type marina} from './city-marina.ts';
+import {bay,bayFronts} from './city-bay.ts';
 import {residence,riverside} from './city-riverside.ts';
 
 type P = z.output<typeof point>;
@@ -28,7 +29,7 @@ const promenade = z.strictObject({
   lightRange:visibility,glow:color,pole:size.max(.2),height:size.min(4.05),
   board:z.strictObject({range:visibility,width:size,height:size,bottom:size}),
 });
-export const waterfrontArt = z.strictObject({barrage,suspension,arena,hall,promenade,residence});
+export const waterfrontArt = z.strictObject({survey:waterfrontSurvey,bay,barrage,suspension,arena,hall,promenade,residence});
 type Art = z.output<typeof waterfrontArt>;
 const outline = {scale:1};
 const distance = (a:P,b:P) => Math.hypot(b.x-a.x,b.z-a.z);
@@ -44,7 +45,7 @@ function hoist(ring:P[],i:number,b:Art['barrage']) {
   return {outline:ring,height:b.room,model:m.model('hoist-'+i,center,footprint(ring))};
 }
 
-function stadium({stadium:ring,center}:Marina['kallang'],s:Art['arena']) {
+function stadium({stadium:ring,center}:Art['survey']['kallang'],s:Art['arena']) {
   const m = members(),height = s.base+s.rise;
   m.band(outline,outline,-.2,11,0x90a5a2,'glass',3);
   m.edge(outline,13,2,0xb04032);
@@ -61,7 +62,7 @@ function stadium({stadium:ring,center}:Marina['kallang'],s:Art['arena']) {
 }
 
 // The clipped corners of the surveyed upper volume locate the four tips.
-function folded({indoor:ring,upper}:Marina['kallang'],h:Art['hall']) {
+function folded({indoor:ring,upper}:Art['survey']['kallang'],h:Art['hall']) {
   const corners = [0,4,8,12].map(j => along(upper[j],upper[j+3],.5));
   const center = along(corners[0],corners[2],.5),m = members();
   const scale = (t:number) => corners.map(q => along(center,q,t));
@@ -146,8 +147,16 @@ function suspended([a,b]:P[],s:Art['suspension']) {
   return m.model('suspension',a);
 }
 
+export function waterfrontFootprints({survey:{barrage,kallang:k},bay:b}:Art) {
+  return [...barrage.roofs.map(r => r.foot),...barrage.gates.map(footprint),
+    ...[k.podium,k.indoor,k.upper,k.stadium,b.hotel.outline,b.flyer.outline,b.annex.outline,b.shops.outline,
+      ...b.esplanade.shells,...b.quay.map(q => q.outline)].map(footprint)];
+}
+
 export function waterfrontModels(data:Marina,design:Art,ways:Record<string,number>,paint:Record<string,Record<string,unknown>>) {
-  const {barrage:{gates,roofs},kallang,crossings,boards,...rest} = data;
+  const {boards,...rest} = data;
+  const {barrage:{gates,roofs},kallang,crossings} = design.survey;
+  const fronts = bayFronts(design.bay,paint);
   const {barrage:b,suspension:s,promenade:p} = design;
   if (gates.length+1!==b.bays) throw new CourtError('Mismatched gates and spillways');
   const buildings = [...gates.map((r,i) => hoist(r,i,b)),stadium(kallang,design.arena),folded(kallang,design.hall)];
@@ -160,5 +169,5 @@ export function waterfrontModels(data:Marina,design:Art,ways:Record<string,numbe
   for (const m of [lamp,...buildings.map(b => b.model),...runs.flatMap(r => r.models)]) checkPaint(m,paint.marina);
   for (const {model} of court.sections) checkPaint(model,paint.kallang);
   const sites = [...buildings.map(({model,...site}) => ({...site,foot:model.foot!,palette:'marina',sections:[{model}]})),court];
-  return {...rest,barrage:{roofs,deck:b.deck},sites,runs,promenade:{...path,pole:{radius:pole,sides:10},lamp},boards:{...board,items:boards}};
+  return {...rest,barrage:{roofs,deck:b.deck},sites,runs,fronts,promenade:{...path,pole:{radius:pole,sides:10},lamp},boards:{...board,items:boards}};
 }

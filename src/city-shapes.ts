@@ -16,7 +16,7 @@ export const planting = bounds.safeExtend({
   step: z.int().min(5).max(100), inset: z.number().min(0), jitter: size,
 }).refine(b => b.inset+b.jitter <= b.step &&
   Math.ceil((b.east-b.west)/b.step)*Math.ceil((b.south-b.north)/b.step) <= 40000, 'Invalid planting grid');
-export const survey = (count: number) => z.array(z.tuple([coordinate,coordinate])).length(count)
+export const survey = (count: number,max=count) => z.array(z.tuple([coordinate,coordinate])).min(count).max(max)
   .transform(line => line.map(([x,z]) => ({x,z})))
   .refine(line => line.every((p,i) => {
     const q = line[(i+1)%line.length];
