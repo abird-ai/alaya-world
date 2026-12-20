@@ -51,8 +51,9 @@ implied by this seed; establish a real release before adding a dependency on it.
 ### Authoring packages and composition
 
 The [local SDK core](../packages/sdk/README.md) owns shapes, facade tiers
-and the Deck 1, Structure 1, Span 1 and Sweep 1 operations. The Earth kit lowers geographic
-bindings and [landmark recipes](CITIES.md#structure-models) to those operations.
+and the Deck 1, Structure 1, Span 1, Sweep 1 and Ribbon 1 operations.
+The Earth kit lowers geographic bindings and [landmark recipes](CITIES.md#structure-models)
+to those operations.
 Other portable operations below remain targets. Keep `@alaya/world` and its CLI as
 Earth-facing entry points. An independent SDK repository is a later
 ownership and release decision, not a prerequisite for contributions.
@@ -69,8 +70,9 @@ example, a suspension bridge can expand to a graded deck, edge barriers,
 walking paths, landing anchors and reviewed structural models. The
 region chooses the alignment and materials. A [curved footbridge](CITIES.md#curved-crossings)
 uses the same deck grade. Its rails, lookout mouths and overhead windings
-share one path and joint order. No country-specific executable or remote
-import travels with either.
+share one path and joint order. [Elevated ribbons](CITIES.md#elevated-ribbons)
+can instead close the low ends of a ramp without granting access above.
+No country-specific executable or remote import travels with the data.
 
 - Use static assets for unique ornament. Request a new capability only
   for behavior that cannot be expressed by composing existing ones.

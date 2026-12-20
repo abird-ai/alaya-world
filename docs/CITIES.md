@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.24 tool. `city` checks one district. `catalog` checks the
+Use the local dev.25 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -150,6 +150,22 @@ mapped outlines. A plain street city can use it without a layout:
   frames, 3–8 strand pairs, 768 frame-pairs. Both detail levels share
   half-frame screen mounts. Review lifts, clearances, trim and piers
   with the actual approach and camera, not as a paint-only edit.
+
+### Elevated ribbons
+
+- dev.25 compiles the [Bayfront approaches](../src/city-ribbons.ts) to
+  [Ribbon 1](../packages/sdk/src/ribbon.ts). Supply two one-way roads,
+  a cycleway and a footway. Follow the road pack's directed node order,
+  including the northbound carriageway. Specify each leg's way, far
+  endpoint, half-width and lane count. Repeat a way only for consecutive
+  legs in the same run.
+- Use the shared z stations for bearings, shoulders and crown. Road
+  and path grade limits differ. A taper reaches the **next** width at
+  the joint. Inlay stripe half-widths are fractions of the local half-width.
+- The clearance value splits low, solid approach intervals from the open
+  crossing. It is not the soffit height or a grant of upper-deck travel.
+  Review underside, camera bounds and the walk beneath both carriageways
+  together. Use the matching compiler and client for older layouts.
 
 ### Site layouts
 

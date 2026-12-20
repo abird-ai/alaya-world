@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {helix} from './city-sweep.ts';
+import {bayfront} from './city-ribbons.ts';
 import {anchored, axis, bounds, clearings, color, coordinate, eastWest, fade, foot, index, label, northSouth, outline, planting,
   point, rectangle, segment, size, validSegment, visibility, way} from './city-shapes.ts';
 
@@ -11,12 +12,6 @@ const parkway = z.strictObject({
   center: point, range: visibility, reach: visibility, raisedNode: way, channel: marks, basin: marks, river: marks,
   turn: point, merdeka: eastWest, crest: coordinate, west: carriageway, east: carriageway, north: eastWest, south: eastWest,
 });
-const bayfront = z.strictObject({road: northSouth, path: northSouth, crest: coordinate, bearings: marks, shoulders: marks})
-  .refine(({road,path,crest,bearings,shoulders}) => {
-    const cuts = [...bearings,...shoulders];
-    return new Set(cuts).size === cuts.length &&
-      [crest,...cuts].every(z => z > Math.max(road.north,path.north) && z < Math.min(road.south,path.south));
-  }, 'Invalid Bayfront crossing');
 const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
 
 const ring = (count: number) => foot.extend({count: z.literal(count)});

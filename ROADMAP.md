@@ -50,6 +50,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   [Sweep 1](docs/CITIES.md#curved-crossings). Local dev.24: 18 Earth and
   four core tests, browser core, both regional compiles and standalone
   catalog passed. No public release.
+- [x] Lower the Bayfront road and path sections to
+  [Ribbon 1](docs/CITIES.md#elevated-ribbons). Local dev.25: 18 Earth and
+  five core tests, browser core and both regional compiles passed.
+  All nine link bindings and the standalone catalog matched.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

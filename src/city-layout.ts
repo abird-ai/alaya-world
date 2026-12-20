@@ -200,7 +200,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   }
   if (data.marina) {
     const main = data.groups.helixDeck;
-    if (!main || new Set(main).size!==main.length || data.marina.helix.arms.some(a => main.includes(a.way)))
+    const shared = new Set(data.marina.bayfront.runs.flatMap(r => r.parts.map(p => p.way)));
+    if (!main || new Set(main).size!==main.length || main.some(w => shared.has(w)) ||
+      data.marina.helix.arms.some(a => main.includes(a.way) || shared.has(a.way)))
       throw new CourtError('Missing or overlapping bridge ways');
     footprints.push(...marinaFootprints(data.marina));
   }
