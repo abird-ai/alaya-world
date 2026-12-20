@@ -14,3 +14,10 @@ Private source package, not a published dependency. Import from
   does not erase walls; a span leaves its terminal approaches open.
 - `tiers` checks a bounded stack of local solids and finishes. Assign
   source identities and choose any geographic footprint outside the core.
+- [`compileStructure`](src/structure.ts) admits an ordered visual model:
+  boxes, wall faces, lofts, domes, rods, panels, rims and swept eaves.
+  Use local metres, radians, integer RGB or named kit paints. Refer to an
+  existing outline with `{scale:1}` or author independent contours.
+  Corresponding contours have the same vertex count. No contact, asset
+  lookup or execution implied. Maximum 768 parts and 8,192 surface units.
+  See [a lantern without a map](tests/structure.test.ts).
