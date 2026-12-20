@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.37 tool. `city` checks one district. `catalog` checks the
+Use the local dev.38 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -36,11 +36,18 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   these local drafts together. No module paths or regional code.
   Keep `singapore`/`sg` and `san-francisco`/`sf` paired; the original
   scene names remain aliases only for those identities.
-- Estuary 1: select bus timing, two distinct walk destinations for the
-  waterfront and residential readers, local labels, window distances,
-  path widths, finishes, dash and rail spacing, rider lanes, stage offsets
-  and instrument limits. The promenade guide must start the waterfront
-  walk. A paint or scenic rule cannot grant access.
+- Estuary 1: bind each role (`promontory`, `apex`) to a distinct court
+  destination in `estuary.walks` and a local place in `estuary.guides`.
+  Several entrances can resolve to the same role. The guide names the
+  one used for the map label and Share. Match the promenade guide, coast
+  and crossing to the selected guide and labels. Omitted guide bindings
+  default to the role IDs until pre-dev.38 sources leave support.
+- Include bus timing, coastal and Marina trails, landing nodes and path
+  groups. Use at most one correction per Marina or upper deck way.
+  Corrected widths must match the crossing design. Without a correction,
+  the selected pack itself must supply that width; verify in the app.
+  Window ranges, widths, finishes, dash and rail spacing, rider lanes,
+  stage offsets and instrument limits cannot grant access.
 - Relief: pair the grid and suspended deck with a local bridge label
   and ordered scenic lanes. Keep their start and end margins beyond
   the visible run. These rows neither enable driving nor change grade.

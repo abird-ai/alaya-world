@@ -105,6 +105,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   destinations and scenic bridge lanes by layout, not city name. Local
   dev.37: both regions, 18 Earth and 16 core tests, browser SDK and CLI.
   SG 378,686 bytes; SF 262,761. No publication or new access.
+- [x] Bind guide places independently of walk roles and court destinations.
+  Local dev.38: both regions, 18 Earth and 16 core tests, browser SDK and
+  CLI. Rejected incomplete estuaries and inconsistent guides. SG 378,737
+  bytes; SF unchanged.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

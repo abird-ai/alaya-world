@@ -95,6 +95,9 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => build({path: '/at'})).toThrow(/places.json/);
   expect(() => build({center: {lat: 10,lon: 10}})).toThrow(/Outside city/);
   expect(() => build({}, {highlights: ['unknown']})).toThrow(/guide stop/);
+  const deck = {ways:{marinaDeck:[51]},deckCorrections:[{way:51,width:4}]};
+  expect(() => build({}, {...deck,ways:{pierWays:[51]}})).toThrow(/deck correction/);
+  expect(() => build({}, {...deck,deckCorrections:[...deck.deckCorrections,...deck.deckCorrections]})).toThrow(/deck correction/);
   expect(() => build({}, {room: 'sample'})).toThrow(/city.json/);
 
   const tier = {form:'box',width:20,depth:15,base:2,rise:4,count:3,widthStep:-2,turn:.25,

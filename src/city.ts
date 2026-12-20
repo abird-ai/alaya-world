@@ -121,12 +121,21 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed);
+  if (site?.estuary) {
+    const {guides,labels} = site.estuary;
+    const {coast,crossing,promenade} = data.visit ?? {};
+    for (const [role,id] of Object.entries(guides))
+      if (places.find(p=>p.id===id)?.start!==role) throw new CourtError('Invalid walk guide: '+id);
+    if ((promenade && promenade.guide!==guides.promontory) || (coast && coast!==labels.coast) ||
+        (crossing && crossing!==labels.bridge)) throw new CourtError('Inconsistent estuary visit');
+    if (data.landings?.baySteps?.from===undefined || !data.landings.lakeLanding)
+      throw new CourtError('Missing estuary landing');
+  }
   if (data.visit) {
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
-    if ((promenade && byId.get(promenade.guide)?.start!=='promontory') ||
-      (waters === 'ocean' && !site?.peninsula) || (panorama === 'basin' && waters !== 'basin') ||
+    if ((waters === 'ocean' && !site?.peninsula) || (panorama === 'basin' && waters !== 'basin') ||
       (waters === 'basin' && !promenade) ||
       ((levels || promenade || crossing || trails === 'promenade') && !site?.marina) ||
       (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
@@ -137,6 +146,14 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const marina = site?.marina && waterfront && paint && hotel &&
     waterfrontModels(site.marina,waterfront,site.ways,site.groups.timber ?? [],data.ways?.bayPier ?? [],
       {...paint,skypark:hotel.palette});
+  const corrected = new Set<number>();
+  for (const {way,width} of data.deckCorrections ?? []) {
+    if (corrected.has(way) || !(data.ways?.marinaDeck?.includes(way) || data.ways?.upperDeck?.includes(way)))
+      throw new CourtError('Unknown or repeated deck correction');
+    corrected.add(way);
+    const run = marina?.runs.find(r=>r.way===way);
+    if (run && width!==undefined && width!==2*run.half) throw new CourtError('Crossing width mismatch: '+way);
+  }
   const structures = [...art.structures ?? []];
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);

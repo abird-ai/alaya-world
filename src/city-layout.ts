@@ -77,8 +77,10 @@ const width = size.min(1).max(4);
 const speed = size.min(1).max(12);
 const lane = z.strictObject({step:size.min(32),speed});
 const limits = (max:number)=>z.tuple([z.number().min(-max).negative(),z.number().positive().max(max)]);
+const walkRoles = z.strictObject({promontory:slug,apex:slug});
 const estuary = z.strictObject({
-  walks:z.strictObject({promontory:slug,apex:slug}).refine(w=>w.promontory!==w.apex,'Duplicate walk'),
+  walks:walkRoles.refine(w=>w.promontory!==w.apex,'Duplicate walk'),
+  guides:walkRoles.default({promontory:'promontory',apex:'apex'}),
   labels:z.strictObject({bridge:slug,grove:slug,garden:slug,hill:slug,coast:slug,dam:slug,lake:slug,fork:slug,course:slug,quay:slug}),
   windows:z.strictObject({waterfront:near,court:near,coast:near,channel:near,grove:near,skyline:near,fixtures:size}),
   roads:z.strictObject({
@@ -170,6 +172,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   if (!!data.estuary!==!!data.marina || data.estuary && Object.values(data.estuary.labels).some(id=>!places.has(id)))
     throw new CourtError('Missing estuary layout or label');
   if (data.marina) {
+    const required = ['levelDeck','barrageRoof','forest','palmValley','fortBrick','fortTerrace','fortCovered','fortGreen'];
+    if (!coast || !bus || !data.trails?.marina || required.some(k=>!data.groups[k]))
+      throw new CourtError('Missing estuary coast, bus, trail or way group');
     const main = data.groups.helixDeck;
     const {palms,garden,timber} = data.ways;
     matchWays(data.marina.sands.rows,[palms,garden]);
