@@ -46,3 +46,10 @@ Private source package, not a published dependency. Import from
   The lower-station row owns each interval, including its solid flag
   and post count (≤4,096 per side per run). No upper walk is implied.
   See [a descending viaduct](tests/ribbon.test.ts).
+- [`compileProfiledRibbon`](src/ribbon.ts) follows bends instead of a
+  single axis. Supply a start, half-width, depth, headroom, post pitch
+  and up to 64 directed legs. Each leg gives its end, uniformly spaced
+  levels (2–129, including both ends) and bearing fractions in [0,1).
+  Match levels at joints. The compiler clips low approaches on the
+  actual chords and seats supports beneath them. Limit: 512 intervals
+  and 4,096 post positions per side per run. No geographic IDs required.

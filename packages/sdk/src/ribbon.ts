@@ -3,7 +3,8 @@ import {axis,coordinate,point,size} from './shapes.ts';
 
 // Project all parallel runs on one axis. A transverse joint joins two
 // legs without a cap, even through a bend or a change in width.
-const leg = z.strictObject({end:point,half:size.min(.5).max(50),taper:size.optional()});
+const width = size.min(.5).max(50);
+const leg = z.strictObject({end:point,half:width,taper:size.optional()});
 const marks = z.array(coordinate).max(64);
 export const ribbon = z.strictObject({
   axis,start:point,legs:z.array(leg).min(1).max(64),pitch:size.min(.5),
@@ -58,6 +59,52 @@ export const ribbon = z.strictObject({
   if (posts>4096) ctx.addIssue({code:'custom',message:'Ribbon exceeds post budget'});
   return {schema:1 as const,across:{x:axis.z,z:-axis.x},clearance,spans};
 });
+
+// A turning run follows its own local normals. Sample each leg uniformly
+// in its directed order. Clip low intervals on the actual rendered chord,
+// not on the analytic grade, which may bend between two stations.
+const sampledLeg = z.strictObject({
+  end:point,levels:z.array(z.number().min(0).max(500)).min(2).max(129),
+  bearings:z.array(z.number().min(0).lt(1)).max(64),
+});
+export const profiledRibbon = z.strictObject({
+  start:point,half:width,depth:size,headroom:size,pitch:size.min(.5),
+  legs:z.array(sampledLeg).min(1).max(64),
+}).transform(({start,half,depth,headroom,pitch,legs},ctx) => {
+  const clearance = depth+headroom;
+  let a = start,posts = 0,intervals = 0;
+  const spans = legs.map(({end,levels,bearings},i) => {
+    const steps = levels.length-1,d = Math.hypot(end.x-a.x,end.z-a.z)/steps;
+    const toes = [],supports = [];
+    if (d<.01 || new Set(bearings).size!==bearings.length ||
+        i && Math.abs(legs[i-1].levels.at(-1)!-levels[0])>1e-6)
+      ctx.addIssue({code:'custom',path:['legs',i],message:'Invalid ribbon joint or bearings'});
+    for (let j=0;j<steps;j++) {
+      const l = levels[j],r = levels[j+1],from = j/steps,to = (j+1)/steps;
+      if (Math.abs(r-l)>.25*d)
+        ctx.addIssue({code:'custom',path:['legs',i,'levels',j],message:'Excessive ribbon grade'});
+      if (Math.min(l,r)<clearance) {
+        const cut = l===r ? from : from+(to-from)*(clearance-l)/(r-l);
+        toes.push({from:l<clearance ? from : cut,to:r<clearance ? to : cut});
+      }
+      for (const t of bearings) if (t>=from && t<to) {
+        const y = l+(r-l)*(t-from)*steps-depth;
+        if (y>=headroom) supports.push({index:j,t,y});
+      }
+    }
+    posts += Math.ceil(d/pitch)*steps;
+    intervals += steps;
+    a = end;
+    return {end,levels,toes,supports};
+  });
+  if (posts>4096 || intervals>512) ctx.addIssue({code:'custom',message:'Profiled ribbon exceeds work budget'});
+  return {schema:1 as const,start,half,depth,clearance,spans};
+});
+
+export type ProfiledRibbon = z.output<typeof profiledRibbon>;
+export function compileProfiledRibbon(source:unknown): ProfiledRibbon {
+  return profiledRibbon.parse(source);
+}
 
 export type Ribbon = z.output<typeof ribbon>;
 export function compileRibbon(source:unknown): Ribbon {
