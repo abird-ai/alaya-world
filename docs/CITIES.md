@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.26 tool. `city` checks one district. `catalog` checks the
+Use the local dev.27 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -176,6 +176,20 @@ mapped outlines. A plain street city can use it without a layout:
   across the network. Bearing rows are explicit: no automatic piers
   on the shore walks. Camera boxes and solid approaches follow the same
   profile as the road visible from across the water.
+
+### Open canopies
+
+- dev.27 compiles the [Barrage sections](../src/city-canopies.ts) into
+  [Canopy 1](../packages/sdk/src/canopy.ts). Keep the SGC2 vertex order
+  and omit the repeated closing vertex. The target checks every point.
+  Both roofs use the same column and fascia design; measure `neck`
+  and fascia drops down from the finished roof. Paint with RGB hex or
+  the Marina palette’s `white` and `steel`.
+- The lawn gallery follows vertices `first` through `last`. Offset it
+  south by `inset`, then west by one metre per vertex after `bend`, up
+  to `setback`. Inspect the recessed wall, supports and path together.
+  Neither roof grants a walkable level. Use older source only with its
+  matching compiler and client.
 
 ### Site layouts
 

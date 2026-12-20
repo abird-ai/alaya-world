@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {barrage} from './city-canopies.ts';
 import {helix} from './city-sweep.ts';
 import {parkway} from './city-parkway.ts';
 import {bayfront} from './city-ribbons.ts';
@@ -168,13 +169,13 @@ const water = z.strictObject({
 
 export const marina = z.strictObject({
   water, parkway, helix, bayfront, promontory, shore, designMuseum: ring(8), terrace, riverfront, shoppes, sands, gardens,
-  barrage: z.strictObject({lawn: ring(86), canopy: ring(30), gates: z.array(rectangle).max(32)}), kallang,
+  barrage, kallang,
   boards: z.array(z.strictObject({base: point, face: axis, text: label})).max(64),
 });
 
 export function marinaFootprints({designMuseum,riverfront:r,shoppes:m,sands:s,gardens:g,barrage,kallang:k}: z.infer<typeof marina>) {
   return [designMuseum,r.hotel.foot,r.flyer,r.annex,r.shops,...r.esplanade,m.shell,m.podium,m.bridge.hall,
     ...s.quays,s.sphere.foot,s.crystal.foot,s.atrium,...s.halls.map(h => h.foot),
-    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions,barrage.lawn,barrage.canopy,...barrage.gates,
+    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions,...barrage.roofs.map(r => r.foot),...barrage.gates,
     k.foot,k.indoor,k.upper,k.stadium.foot];
 }

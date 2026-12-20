@@ -51,7 +51,7 @@ implied by this seed; establish a real release before adding a dependency on it.
 ### Authoring packages and composition
 
 The [local SDK core](../packages/sdk/README.md) owns shapes, facade tiers
-and the Deck 1, Structure 1, Span 1, Sweep 1 and Ribbon 1 operations.
+and the Deck 1, Structure 1, Span 1, Sweep 1, Ribbon 1 and Canopy 1 operations.
 The Earth kit lowers geographic bindings and [landmark recipes](CITIES.md#structure-models)
 to those operations.
 Other portable operations below remain targets. Keep `@alaya/world` and its CLI as
