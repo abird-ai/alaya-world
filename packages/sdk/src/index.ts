@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export {compileCanopy, canopy, type Canopy} from './canopy.ts';
 export {compileRibbon, ribbon, type Ribbon, compileProfiledRibbon, profiledRibbon, type ProfiledRibbon} from './ribbon.ts';
 export {compileSweep, sweep, type Sweep} from './sweep.ts';
 export {compileSpan, span, type Span} from './span.ts';

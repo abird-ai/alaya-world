@@ -1,9 +1,8 @@
 import {z} from 'zod';
-import {angle,point,size} from './shapes.ts';
+import {angle,paint,point,size} from './shapes.ts';
 
 // Ordered local forms, not triangles or callbacks. A kit can bind named
 // paint slots and an existing outline; neither implies physical contact.
-const paint = z.union([z.int().min(0).max(0xffffff), z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/)]);
 const height = z.number().min(-50).max(500);
 const position = point.extend({y: height});
 const count = z.int().min(1).max(128);

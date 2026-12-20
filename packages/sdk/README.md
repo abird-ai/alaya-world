@@ -21,6 +21,13 @@ Private source package, not a published dependency. Import from
   Corresponding contours have the same vertex count. No contact, asset
   lookup or execution implied. Maximum 768 parts and 8,192 surface units.
   See [a lantern without a map](tests/structure.test.ts).
+- [`compileCanopy`](src/canopy.ts) takes a directed outline (3–256
+  vertices), soffit and ascending fascia courses. The last course gives
+  the roof height. Seat up to 64 columns at unique vertex indices. A rail
+  spans edges from `first` to `last` (exclusive); outgoing edges own the
+  posts, at most 2,048 in total. An optional open screen path supplies
+  panel contacts and glass between sills. Only the columns and screen
+  obstruct movement. See [a freestanding shelter](tests/canopy.test.ts).
 - [`compileSpan`](src/span.ts) places self-contained Structure 1 models
   along a straight line. Station is measured from the start; model X
   points right, Z follows the line. Use numeric paints and local boxes,
