@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.27 tool. `city` checks one district. `catalog` checks the
+Use the local dev.28 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -119,6 +119,24 @@ mapped outlines. A plain street city can use it without a layout:
   two layouts with the matching tool and target. The package contains
   the results, not the recipe functions. Check the actual pack and
   physical fit separately; a loft or roof does not define clearance.
+
+### Waterfront sites
+
+- dev.28 compiles `art.waterfront` with the measured `marina` layout.
+  [Crossings and stadiums](../src/city-waterfront.ts) and the
+  [Riverside frontage](../src/city-riverside.ts) use Structure 1.
+  Keep earlier layouts paired with their own compiler and shell.
+- Match entire oriented SGC2 outlines. The folded roof also needs the
+  upper outline and both measured heights. The residential frame follows
+  the rear edge in reverse order; beds and trees use that local frame.
+  Site height, ceiling, contacts, signage, camera boxes and planting
+  candidates are explicit, separate from model parts.
+- Supply the SGR1 positions for both crossing ways, in travel order.
+  Keep the same deck roles, grade, width and access flags. Count crest
+  stations across link boundaries. A crossing model only dresses an
+  existing path. It grants no access or support.
+- Both paths and sites retain their palette references. Review expanded
+  work and the final 384 KiB City 1 limit, not just source size.
 
 ### Span assemblies
 

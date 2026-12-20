@@ -6,6 +6,7 @@ import {binding, checkBindings} from './city-structures.ts';
 import {skylineModels} from './city-skyline.ts';
 import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
+import {waterfrontArt,waterfrontModels} from './city-waterfront.ts';
 import {compileLayout} from './city-layout.ts';
 import {color, group, way} from './city-shapes.ts';
 
@@ -71,7 +72,7 @@ const city = z.strictObject({
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
-    skypark: skypark.optional(), suspension: suspension.optional()}),
+    waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
 function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z.output<T> {
@@ -136,7 +137,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       ((levels || promenade || crossing || trails === 'promenade') && !site?.marina) ||
       (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
   }
-  const {layout:_file,art,...map} = data;
+  const {layout:_file,art:{waterfront,...art},...map} = data;
+  if (!!site?.marina !== !!waterfront || waterfront && !paint) throw new CourtError('Missing waterfront layout or design');
+  const marina = site?.marina && waterfront && paint && waterfrontModels(site.marina,waterfront,site.ways,paint);
   const structures = [...art.structures ?? []];
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);
@@ -149,11 +152,17 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     structures.push(...roofModels(downtown));
   }
   checkBindings(structures,reserved,paint);
+  if (marina) {
+    const mapped = [...marina.sites,...marina.barrage.roofs];
+    for (const {model:{foot:f}} of structures) if (f && mapped.some(({foot}) =>
+        foot.x===f.x && foot.z===f.z && foot.count===f.count))
+      throw new CourtError('Duplicate waterfront structure');
+  }
   // Only contact, height and legacy frontage inputs survive lowering.
   const s = peninsula?.skyline, market = downtown?.market;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
-  const selected = site && {...site,
+  const selected = site && {...site,marina,
     peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
       steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},

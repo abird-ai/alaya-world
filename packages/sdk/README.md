@@ -15,12 +15,21 @@ Private source package, not a published dependency. Import from
 - `tiers` checks a bounded stack of local solids and finishes. Assign
   source identities and choose any geographic footprint outside the core.
 - [`compileStructure`](src/structure.ts) admits an ordered visual model:
-  boxes, wall faces, lofts, domes, rods, panels, rims and swept eaves.
+  boxes, faces, lofts, domes, rods, panels, rims, slabs, edges, capped
+  courses, foliage fans and swept eaves.
   Use local metres, radians, integer RGB or named kit paints. Refer to an
   existing outline with `{scale:1}` or author independent contours.
   Corresponding contours have the same vertex count. No contact, asset
   lookup or execution implied. Maximum 768 parts and 8,192 surface units.
-  See [a lantern without a map](tests/structure.test.ts).
+  - `stack` repeats up to eight flat floor variants on a fixed pitch.
+    Indices in `sequence` select a variant per storey. Faces, rims,
+    panels and fans use heights relative to the storey. The work budget
+    counts every copy, not just the templates. No nested stacks.
+  - Use `fold` for a roof with a common peak and periodic braces, `cove`
+    for a ribbed quarter ellipse, `strip` for paired edges with a lit
+    lip, `cable` for an ordered run with vertical ties, and `fringe`
+    for a planted edge. A loft can carry smaller ribs between major
+    ones. See the [lantern and terrace examples](tests/structure.test.ts).
 - [`compileCanopy`](src/canopy.ts) takes a directed outline (3–256
   vertices), soffit and ascending fascia courses. The last course gives
   the roof height. Seat up to 64 columns at unique vertex indices. A rail

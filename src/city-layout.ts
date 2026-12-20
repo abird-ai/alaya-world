@@ -200,13 +200,17 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   }
   if (data.marina) {
     const main = data.groups.helixDeck;
+    const decks = [data.ways.barrage,data.ways.rhuBridge];
+    if (decks[0]===decks[1] || decks.some(w => !w || !groups?.marinaDeck?.includes(w)))
+      throw new CourtError('Missing waterfront deck');
     const shared = new Set(data.marina.bayfront.runs.flatMap(r => r.parts.map(p => p.way)));
     for (const {way} of data.marina.parkway.runs) {
       if (shared.has(way)) throw new CourtError('Overlapping elevated ways');
       shared.add(way);
     }
     if (!main || new Set(main).size!==main.length || main.some(w => shared.has(w)) ||
-      data.marina.helix.arms.some(a => main.includes(a.way) || shared.has(a.way)))
+      decks.some(w => shared.has(w) || main.includes(w)) ||
+      data.marina.helix.arms.some(a => main.includes(a.way) || shared.has(a.way) || decks.includes(a.way)))
       throw new CourtError('Missing or overlapping bridge ways');
     footprints.push(...marinaFootprints(data.marina));
   }

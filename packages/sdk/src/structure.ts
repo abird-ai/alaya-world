@@ -1,40 +1,74 @@
 import {z} from 'zod';
-import {angle,paint,point,size} from './shapes.ts';
+import {angle,axis,paint,point,size} from './shapes.ts';
 
 // Ordered local forms, not triangles or callbacks. A kit can bind named
 // paint slots and an existing outline; neither implies physical contact.
 const height = z.number().min(-50).max(500);
 const position = point.extend({y: height});
 const count = z.int().min(1).max(128);
-const finish = z.enum(['arcade','classic','stone','glass','frit','clock','rooflight','market','parking','temple']);
+const finish = z.enum(['arcade','classic','stone','glass','frit','clock','rooflight','market','parking','temple',
+  'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel']);
 const loop = z.union([
   z.strictObject({scale: z.number().positive().max(2)}),
-  z.strictObject({center: point, radius: size, sides: z.int().min(3).max(64)}),
+  z.strictObject({center: point, radius: size, sides: z.int().min(3).max(96)}),
   z.array(point).min(3).max(64).refine(r => r.every((a,i) => {
     const b = r[(i+1)%r.length];
     return Math.hypot(a.x-b.x,a.z-b.z) > .001;
   }), 'Empty edge'),
 ]);
 const storey = {lo: height, hi: height, color: paint, finish: finish.optional(), rows: count.optional()};
-const part = z.discriminatedUnion('kind', [
-  z.strictObject({kind: z.literal('box'), ...storey, center: point, angle, width: size, depth: size}),
+// Only flat finishes repeat. No nested model references or recursive stacks.
+const floor = z.discriminatedUnion('kind', [
   z.strictObject({kind: z.literal('face'), ...storey, finish, a: point, b: point, bays: count}),
-  z.strictObject({kind: z.literal('loft'), ...storey, base: loop, top: loop.optional(), lid: paint.optional(),
-    spacing: size.min(.1).optional(), ribs: z.strictObject({every: count, radius: size, color: paint,
-      range: z.number().positive().max(5000)}).optional()}),
-  z.strictObject({kind: z.literal('dome'), center: point, radius: size, lo: height, hi: height, color: paint, ribs: paint}),
-  z.strictObject({kind: z.literal('rod'), a: position, b: position, radius: size, color: paint}),
   z.strictObject({kind: z.literal('panel'), a: position, b: position, c: position, d: position, color: paint, tint: paint, glow:z.boolean().optional()}),
   z.strictObject({kind: z.literal('rim'), a: position, b: position, depth: size, color: paint}),
+  z.strictObject({kind: z.literal('fan'), center: point, y: height, radius: size, sides: count, color: paint}),
+]).refine(p => {
+  if (p.kind === 'face' && p.lo >= p.hi) return false;
+  return p.kind !== 'rim' && p.kind !== 'face' || p.a.x !== p.b.x || p.a.z !== p.b.z;
+}, 'Degenerate member or inverted course');
+const line = z.array(position).min(2).max(128);
+const part = z.discriminatedUnion('kind', [
+  floor,
+  z.strictObject({kind: z.literal('stack'), base: height, pitch: size,
+    sequence: z.array(z.int().min(0).max(7)).min(1).max(128)}),
+  z.strictObject({kind: z.literal('box'), ...storey, center: point, angle, width: size, depth: size}),
+  z.strictObject({kind: z.literal('loft'), ...storey, base: loop, top: loop.optional(), lid: paint.optional(),
+    glow:z.boolean().optional(),spacing: size.min(.1).optional(),
+    ribs: z.strictObject({every: count, radius: size, minor:size.optional(), color: paint,
+      range: z.number().positive().max(5000).optional()}).optional()}),
+  z.strictObject({kind: z.literal('dome'), center: point, radius: size, lo: height, hi: height, color: paint, ribs: paint}),
+  z.strictObject({kind: z.literal('rod'), a: position, b: position, radius: size, color: paint}),
+  z.strictObject({kind: z.literal('edge'), base:loop, y:height, depth:size, color:paint}),
+  z.strictObject({kind: z.literal('slab'), base:loop, y:height, color:paint, glow:z.boolean().optional(),
+    inset:z.strictObject({center:point,amount:size.lt(1)}).optional()}),
+  z.strictObject({kind: z.literal('fold'), base:z.array(point).min(3).max(16),peak:position,lo:height,hi:height,
+    steps:count.max(48),color:paint,tint:paint,rib:paint,trim:paint,tip:size,spoke:size,rim:size,
+    brace:z.strictObject({every:count,scale:size.max(1),y:height,radius:size,color:paint,tie:size,accent:paint})}),
+  z.strictObject({kind: z.literal('cove'), origin:position,axis,half:size,reach:size,drop:size,steps:count,
+    ribs:count,radius:size,color:paint,tint:paint}),
+  z.strictObject({kind: z.literal('cable'), path:line,base:height,radius:size,color:paint,tie:size,tint:paint}),
+  z.strictObject({kind: z.literal('courses'), base:loop,lo:height,color:paint,
+    layers:z.array(z.strictObject({top:height,color:paint})).min(1).max(16)}),
+  z.strictObject({kind: z.literal('strip'), front:line, back:z.union([line,z.strictObject({center:point,scale:size.max(2)})]),
+    color:paint, trim:z.strictObject({depth:size,color:paint}),
+    light:z.strictObject({center:point.optional(),drop:size,inset:size.lt(1),color:paint})}),
+  z.strictObject({kind: z.literal('fringe'), a:point,b:point,lo:height,hi:height,color:paint,
+    center:point,scale:size.max(2),tint:paint,top:height,
+    leaves:z.array(z.tuple([z.number().min(0).max(1),height])).min(1).max(128)}),
   z.strictObject({kind: z.literal('eaves'), base: loop, top: loop, lo: height, hi: height, lift: size,
     power: z.int().min(1).max(12), steps: z.int().min(2).max(32), color: paint, tint: paint,
     trim: z.array(z.strictObject({offset: height, depth: size, color: paint})).max(4)}),
 ]).refine(p => {
-  if ('lo' in p && p.lo >= p.hi) return false;
+  if ('hi' in p && p.lo >= p.hi) return false;
+  if (p.kind === 'fold') return p.hi<p.peak.y && p.brace.y<p.lo && p.steps%p.brace.every===0;
+  if (p.kind === 'cable') return p.path.every((q,i) => q.y>p.base && (!i || q.x!==p.path[i-1].x || q.z!==p.path[i-1].z));
+  if (p.kind === 'courses') return p.layers.every((l,i) => l.top>(i ? p.layers[i-1].top : p.lo));
   if (p.kind === 'eaves' && p.lo+p.lift >= p.hi) return false;
-  if (p.kind === 'loft' && p.spacing && !p.finish) return false;
-  if (p.kind === 'rod' || p.kind === 'rim' || p.kind === 'face')
-    return p.a.x !== p.b.x || p.a.z !== p.b.z || p.kind === 'rod' && p.a.y !== p.b.y;
+  if (p.kind === 'loft' && (p.spacing && !p.finish || p.glow && p.finish)) return false;
+  if (p.kind === 'strip' && Array.isArray(p.back)) return p.front.length === p.back.length;
+  if (p.kind === 'fringe') return p.leaves.every(([t,y],i) => t>i/p.leaves.length && y<p.top);
+  if (p.kind === 'rod') return p.a.x !== p.b.x || p.a.z !== p.b.z || p.a.y !== p.b.y;
   return true;
 }, 'Degenerate member or inverted course');
 
@@ -42,15 +76,46 @@ export const structure = z.strictObject({
   id: z.string().regex(/^[a-z][a-z0-9-]{0,47}$/), center: point,
   foot: point.extend({count: z.int().min(3).max(256),
     anchors: z.array(point.extend({index: z.int().nonnegative()})).max(32).optional()}).optional(),
+  floors: z.array(z.array(floor).min(1).max(64)).min(1).max(8).optional(),
   parts: z.array(part).min(1).max(768),
-}).superRefine(({foot,parts},ctx) => {
+}).superRefine(({foot,parts,floors},ctx) => {
   if (foot?.anchors?.some((a,i,list) => a.index >= foot.count || i && a.index <= list[i-1].index ||
       !a.index && (a.x !== foot.x || a.z !== foot.z)))
     ctx.addIssue({code:'custom',path:['foot','anchors'],message:'Invalid outline anchors'});
   const edges = (r: z.infer<typeof loop>) => Array.isArray(r) ? r.length : 'sides' in r ? r.sides : foot?.count;
   let cost = 0;
   for (const [i,p] of parts.entries()) {
-    if (p.kind === 'loft' || p.kind === 'eaves') {
+    if (p.kind === 'stack') {
+      for (const [j,index] of p.sequence.entries()) {
+        const row = floors?.[index];
+        if (!row) {
+          ctx.addIssue({code:'custom',path:['parts',i],message:'Missing floor variant'});
+          break;
+        }
+        const lift = p.base+j*p.pitch;
+        for (const v of row) {
+          const heights = v.kind==='face' ? [v.lo,v.hi] : v.kind==='fan' ? [v.y] :
+            v.kind==='rim' ? [v.a.y,v.b.y] : [v.a.y,v.b.y,v.c.y,v.d.y];
+          if (heights.some(y => y+lift < -50 || y+lift > 500)) {
+            ctx.addIssue({code:'custom',path:['parts',i],message:'Stack exceeds height range'});
+            return;
+          }
+          cost += v.kind === 'fan' ? 2*v.sides : 1;
+          if (cost>8192) break;
+        }
+        if (cost>8192) break;
+      }
+    } else if (p.kind === 'strip') cost += 3*(p.front.length-1);
+    else if (p.kind === 'fringe') cost += 1+p.leaves.length;
+    else if (p.kind === 'fan') cost += 2*p.sides;
+    else if (p.kind === 'fold') cost += p.base.length*(2+5*p.steps+4*p.steps/p.brace.every);
+    else if (p.kind === 'cove') cost += p.steps*(3+2*(p.ribs+1));
+    else if (p.kind === 'cable') cost += (p.path.length-1)*4;
+    else if (p.kind === 'slab' || p.kind === 'edge' || p.kind === 'courses') {
+      const n = edges(p.base);
+      if (!n) ctx.addIssue({code:'custom',path:['parts',i],message:'Missing outline'});
+      else cost += n*(p.kind==='courses' ? p.layers.length+1 : 1);
+    } else if (p.kind === 'loft' || p.kind === 'eaves') {
       const n = edges(p.base);
       if (!n || p.top && edges(p.top) !== n) {
         ctx.addIssue({code:'custom',path:['parts',i],message:'Missing outline or mismatched contours'});
@@ -58,6 +123,7 @@ export const structure = z.strictObject({
       }
       cost += n*(p.kind === 'eaves' ? p.steps*(1+p.trim.length) : 1+(p.lid === undefined ? 0 : 1)+(p.ribs ? 2 : 0));
     } else cost += p.kind === 'dome' ? 288 : p.kind === 'box' ? 8 : p.kind === 'rod' ? 2 : 1;
+    if (cost>8192) break;
   }
   if (cost > 8192) ctx.addIssue({code:'custom',path:['parts'],message:'Structure exceeds surface budget'});
 }).transform(s => ({schema:1 as const,...s}));

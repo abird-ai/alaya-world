@@ -62,6 +62,12 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Local dev.27: 18 Earth and seven core tests, browser core and both
   regional compiles passed. The client matched 116 outline vertices,
   rejected a 1 cm mismatch and preserved sampled contact in 78 windows.
+- [x] Extend [Structure 1](docs/CITIES.md#waterfront-sites) with repeated
+  floors, profiles and site sections. Local dev.28 compiled the Barrage,
+  Rhu bridge, stadiums, Riverside and promenade together. 18 Earth and
+  eight core tests, browser core and both regional compiles passed.
+  SG uses 365,494 of 393,216 bytes. Compact models before further large
+  selections; do not raise the body limit to fit expanded geometry.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

@@ -3,8 +3,8 @@ import {barrage} from './city-canopies.ts';
 import {helix} from './city-sweep.ts';
 import {parkway} from './city-parkway.ts';
 import {bayfront} from './city-ribbons.ts';
-import {anchored, axis, bounds, clearings, color, coordinate, fade, foot, index, label, northSouth, outline, planting,
-  point, rectangle, segment, size, validSegment, visibility, way} from './city-shapes.ts';
+import {anchored, axis, bounds, clearings, color, coordinate, fade, foot, footprint, index, label, northSouth, outline, planting,
+  point, rectangle, segment, size, survey, validSegment, visibility, way} from './city-shapes.ts';
 
 const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
 
@@ -143,9 +143,9 @@ const gardens = z.strictObject({
   planting, lowBefore: coordinate, silverBefore: coordinate, clearings,
 });
 const kallang = z.strictObject({
-  foot: ring(37), frame, origin: point, indoor: foot,
-  upper: ring(18), stadium: anchored,
-}).refine(k => k.frame.edge+1 < k.foot.count, 'Invalid riverside frontage');
+  podium: survey(37), edge: index, origin: point, indoor: survey(37),
+  upper: survey(18), stadium: survey(43), center: point,
+}).refine(k => k.edge+1 < k.podium.length, 'Invalid riverside frontage');
 // Closed scenic laps in metres. The last control point joins the first.
 export const circuit = z.array(point).min(4).max(64).refine(path => path.every((p,i) => {
   const q = path[(i+1)%path.length]!;
@@ -169,13 +169,13 @@ const water = z.strictObject({
 
 export const marina = z.strictObject({
   water, parkway, helix, bayfront, promontory, shore, designMuseum: ring(8), terrace, riverfront, shoppes, sands, gardens,
-  barrage, kallang,
+  barrage, kallang, crossings:z.strictObject({barrage:survey(5),rhuBridge:survey(2)}),
   boards: z.array(z.strictObject({base: point, face: axis, text: label})).max(64),
 });
 
 export function marinaFootprints({designMuseum,riverfront:r,shoppes:m,sands:s,gardens:g,barrage,kallang:k}: z.infer<typeof marina>) {
   return [designMuseum,r.hotel.foot,r.flyer,r.annex,r.shops,...r.esplanade,m.shell,m.podium,m.bridge.hall,
     ...s.quays,s.sphere.foot,s.crystal.foot,s.atrium,...s.halls.map(h => h.foot),
-    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions,...barrage.roofs.map(r => r.foot),...barrage.gates,
-    k.foot,k.indoor,k.upper,k.stadium.foot];
+    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions,...barrage.roofs.map(r => r.foot),...barrage.gates.map(footprint),
+    ...[k.podium,k.indoor,k.upper,k.stadium].map(footprint)];
 }

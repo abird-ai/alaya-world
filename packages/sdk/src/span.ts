@@ -36,7 +36,7 @@ export const span = z.strictObject({
   for (const [i,m] of models.entries()) {
     let cost = 0;
     for (const p of m.parts) {
-      if (typeof p.color !== 'number') { cost = 0; break; }
+      if (!('color' in p) || typeof p.color !== 'number') { cost = 0; break; }
       if (p.kind === 'box') cost += 8;
       else if (p.kind === 'rod') cost += 2;
       else if (p.kind === 'panel' && typeof p.tint === 'number') cost++;

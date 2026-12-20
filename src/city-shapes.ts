@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {bounds, point, size} from '../packages/sdk/src/shapes.ts';
+import {bounds, coordinate, point, size} from '../packages/sdk/src/shapes.ts';
 export * from '../packages/sdk/src/shapes.ts';
 
 export const way = z.int().positive().max(0xffffffff);
@@ -16,6 +16,13 @@ export const planting = bounds.safeExtend({
   step: z.int().min(5).max(100), inset: z.number().min(0), jitter: size,
 }).refine(b => b.inset+b.jitter <= b.step &&
   Math.ceil((b.east-b.west)/b.step)*Math.ceil((b.south-b.north)/b.step) <= 40000, 'Invalid planting grid');
+export const survey = (count: number) => z.array(z.tuple([coordinate,coordinate])).length(count)
+  .transform(line => line.map(([x,z]) => ({x,z})))
+  .refine(line => line.every((p,i) => {
+    const q = line[(i+1)%line.length];
+    return Math.hypot(q.x-p.x,q.z-p.z) >= .01;
+  }), 'Collapsed survey edge');
+export const footprint = (ring:z.output<typeof point>[]) => ({...ring[0],count:ring.length});
 export const outline = z.array(point).min(3).max(256);
 export const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
 export const anchored = z.strictObject({foot, center: point});

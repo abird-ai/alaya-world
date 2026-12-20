@@ -1,10 +1,10 @@
 import {z} from 'zod';
 import {canopy} from '../packages/sdk/src/index.ts';
-import {color,coordinate,index,rectangle,size} from './city-shapes.ts';
+import {color,coordinate,index,size,survey} from './city-shapes.ts';
 
 const paint = z.union([color,z.enum(['white','steel'])]);
 const roof = (count:number) => z.strictObject({
-  outline:z.array(z.tuple([coordinate,coordinate])).length(count),
+  outline:survey(count),
   height:size,surface:paint,bearings:z.array(index).min(1).max(64),radius:size,capital:size,
 });
 const section = z.strictObject({
@@ -20,12 +20,11 @@ const rail = z.strictObject({
 });
 
 export const barrage = z.strictObject({
-  section,lawn:roof(86),canopy:roof(30),gallery,rail,gates:z.array(rectangle).max(32),
+  section,lawn:roof(86),canopy:roof(30),gallery,rail,gates:z.array(survey(4)).length(8),
 }).transform(({section:s,lawn,canopy:shade,gallery,rail,gates},ctx) => {
   const roofs = [];
   for (const roof of [lawn,shade]) {
-    const {height,surface,bearings:at,radius,capital} = roof;
-    const outline = roof.outline.map(([x,z]) => ({x,z}));
+    const {height,surface,bearings:at,radius,capital,outline} = roof;
     // Recess the gallery inside the curve, away from the waterfront path.
     const {first,last,bend,setback,inset,...wall} = gallery;
     const screen = roof===lawn ? {...wall,path:outline.slice(first,last+1).map(({x,z},i) =>
