@@ -31,6 +31,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   and the combined catalog byte for byte.
 - [x] Compile named site palettes and fixed swatches. Local dev.19:
   18 tests and both regional compiles passed. No model code in a package.
+- [ ] Separate [portable SDK operations and Earth recipes](docs/ARCHITECTURE.md#authoring-packages-and-composition)
+  within this checkout. Exercise one graded crossing, two distinct Earth
+  profiles and an original local-frame ramp without city dispatch in the
+  core. Compare output and preview behavior; preserve existing commands.
+  Split repositories only for demonstrated release or ownership needs.
 - [ ] Release a pinned public tool and open the official hosted application's
   preview from one regional checkout. No release or hosted preview yet.
 - [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):

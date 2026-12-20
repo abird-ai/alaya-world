@@ -31,7 +31,7 @@ new-baseline offline recovery and publication ordering remain required.
 
 | Repository | Responsibility |
 | --- | --- |
-| `alaya-world` | Source registry, contracts, authoring tools, common assets and contribution guidance |
+| `alaya-world` | Earth registry, shared recipes, geographic authoring tools, common assets and contribution guidance. Also hosts the SDK today. |
 | `alaya-world-sg` | Singapore source, regional architecture and local corrections |
 | `alaya-world-in` | Indian places, starting with selected Tamil Nadu temple sites |
 | `alaya-world-uk` | United Kingdom authoring seed; first pilot remains to be selected |
@@ -47,6 +47,39 @@ Kingdom country code is `GB`, even though its repository suffix is `uk`.
 Regional repositories use explicitly selected tool versions. They must not
 silently fetch the latest central branch during builds. No SDK package release is
 implied by this seed; establish a real release before adding a dependency on it.
+
+### Authoring packages and composition
+
+**Target, not a released dependency.** Separate the world-neutral SDK from
+the Earth kit as packages here first. Keep `@alaya/world` and its CLI as
+Earth-facing entry points. An independent SDK repository is a later
+ownership and release decision, not a prerequisite for contributions.
+
+| Owner | Responsibility |
+| --- | --- |
+| SDK core | Typed capability inputs, units and references, resource limits, deterministic compilation, dependency checks, diagnostics and preview contracts. No Earth registry, country names, network or host integration. |
+| Earth kit | Coordinates and projections, geographic data import, shared architectural recipes, atlas assembly, source credit and checks against regional inputs. Depends on the core. |
+| Regional source | Measurements, local profiles, named places, authored models, walks, paint and connections. Compose shared recipes or supply original assets. |
+| Target application | Implements admitted capabilities. Resolves and validates a compatible selection independently. A package cannot install a new behavior or grant access. |
+
+A **recipe** is an authoring convenience, not a runtime extension. For
+example, a suspension bridge can expand to a graded deck, edge barriers,
+walking paths, landing anchors and reviewed structural models. The
+region chooses the alignment and materials. A curved footbridge can
+reuse the same deck and path operations with different geometry. No
+country-specific executable or remote import travels with either.
+
+- Use static assets for unique ornament. Request a new capability only
+  for behavior that cannot be expressed by composing existing ones.
+- Require typed, bounded data with explicit dependencies. Validate
+  surface joins and routes together. Unknown required behavior or a
+  missing landing must not silently become a different walk.
+- Test portability with a fictional local-frame example that needs
+  neither atlas data nor a city name. Keep adapters for files, CLI,
+  MCP and browser sessions outside the core.
+- [City 1](CITIES.md) still has named, specialized profiles. Preserve
+  applicable readers and commands while extracting shared operations;
+  do not label arbitrary assemblies as City 1 or publish placeholder pins.
 
 ## 3. Source registry and published atlas
 

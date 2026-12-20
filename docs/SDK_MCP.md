@@ -12,6 +12,11 @@ Expose world authoring and preview through a public SDK, CLI and thin MCP adapte
 All three call the same operations and use the same schemas, validation and
 content identities. Do not create a second agent harness or gameplay engine.
 
+Keep the [portable core](ARCHITECTURE.md#authoring-packages-and-composition)
+independent of the Earth kit and the transport. Earth operations can add
+geographic checks; file access, process control and browser pairing belong
+to explicit adapters. Capability inputs are data, not executable plugins.
+
 The contributor's AI chooses and invokes these tools. Histate/aw is the preferred
 first integration, while other compatible MCP clients remain supported targets.
 The harness owns model selection, credentials, conversation, approvals and tool
