@@ -7,7 +7,7 @@ No application checkout, network, regional scripts or account required.
 
 ## Compose a selection
 
-Use the local dev.18 tool. `city` checks one district. `catalog` checks the
+Use the local dev.19 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -49,6 +49,12 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   abbreviations, never routes. Labels and camera presets are data, not scripts.
 
 ### Reusable facades
+
+`art.palettes` supplies the named paints for each specialized scene.
+Use the [exact groups, slots and swatch lengths](../src/city-palettes.ts)
+with `#RRGGBB` colors. Change values, not the names, order or count of
+swatches. The SDK converts colors to 24-bit integers. Plain street cities
+use facade paints instead.
 
 `art.facades` binds visual tiers to mapped building ways. For example:
 

@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, registered, slug} from './court.ts';
+import {palettes} from './city-palettes.ts';
 import {facades} from './city-facades.ts';
 import {compileLayout} from './city-layout.ts';
 import {color, group, way} from './city-shapes.ts';
@@ -61,7 +62,7 @@ const city = z.strictObject({
   deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
   scene: z.enum(['singapore','san-francisco','streets']).default('streets'),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({facades: facades.default([]), skypark: skypark.optional(), suspension: suspension.optional()}),
+  art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
 function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z.output<T> {
@@ -109,7 +110,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const ways = Object.values(data.ways ?? {}).flat();
   if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
     throw new CourtError('Invalid or overlapping way group');
-  const {skypark, suspension} = data.art;
+  const {skypark, suspension, palettes: paint} = data.art;
+  if (paint && (data.scene === 'streets' || (data.scene === 'singapore') !== ('apron' in paint)))
+    throw new CourtError('Incompatible scene palettes');
   if (skypark?.towers.some(({start,end},i) => start === end || Math.max(start,end) >= [6,5,8][i]!))
     throw new CourtError('Invalid tower edge');
   if (suspension && (suspension.cableLow >= suspension.cableHigh ||
@@ -149,7 +152,7 @@ export function cityCatalog(selections: City[]) {
           layout || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
-    } else if (id !== scene || !layout || (scene === 'singapore'
+    } else if (id !== scene || !layout || !art.palettes || (scene === 'singapore'
       ? key !== 'sg' || !layout.marina || !art.skypark || !packs.buses || !!packs.relief ||
         walks.join(',') !== 'promontory,apex'
       : key !== 'sf' || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length)) {

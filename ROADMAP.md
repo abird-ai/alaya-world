@@ -29,6 +29,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Emit one bounded City 1 body per district. Local dev.18: 18 SDK
   tests passed; standalone output matched both selected application bodies
   and the combined catalog byte for byte.
+- [x] Compile named site palettes and fixed swatches. Local dev.19:
+  18 tests and both regional compiles passed. No model code in a package.
 - [ ] Release a pinned public tool and open the official hosted application's
   preview from one regional checkout. No release or hosted preview yet.
 - [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):
