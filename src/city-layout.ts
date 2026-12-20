@@ -201,6 +201,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   if (data.marina) {
     const main = data.groups.helixDeck;
     const shared = new Set(data.marina.bayfront.runs.flatMap(r => r.parts.map(p => p.way)));
+    for (const {way} of data.marina.parkway.runs) {
+      if (shared.has(way)) throw new CourtError('Overlapping elevated ways');
+      shared.add(way);
+    }
     if (!main || new Set(main).size!==main.length || main.some(w => shared.has(w)) ||
       data.marina.helix.arms.some(a => main.includes(a.way) || shared.has(a.way)))
       throw new CourtError('Missing or overlapping bridge ways');

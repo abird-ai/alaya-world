@@ -1,17 +1,10 @@
 import {z} from 'zod';
 import {helix} from './city-sweep.ts';
+import {parkway} from './city-parkway.ts';
 import {bayfront} from './city-ribbons.ts';
-import {anchored, axis, bounds, clearings, color, coordinate, eastWest, fade, foot, index, label, northSouth, outline, planting,
+import {anchored, axis, bounds, clearings, color, coordinate, fade, foot, index, label, northSouth, outline, planting,
   point, rectangle, segment, size, validSegment, visibility, way} from './city-shapes.ts';
 
-const carriageway = z.strictObject({
-  start: coordinate, slip: coordinate, end: coordinate, ramp: z.strictObject({toe: coordinate, run: size}),
-}).refine(p => p.start < p.slip && p.slip < p.end, 'Invalid approach');
-const marks = z.array(coordinate).min(1).max(64);
-const parkway = z.strictObject({
-  center: point, range: visibility, reach: visibility, raisedNode: way, channel: marks, basin: marks, river: marks,
-  turn: point, merdeka: eastWest, crest: coordinate, west: carriageway, east: carriageway, north: eastWest, south: eastWest,
-});
 const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
 
 const ring = (count: number) => foot.extend({count: z.literal(count)});

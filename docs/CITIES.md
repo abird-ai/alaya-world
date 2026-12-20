@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.25 tool. `city` checks one district. `catalog` checks the
+Use the local dev.26 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -166,6 +166,16 @@ mapped outlines. A plain street city can use it without a layout:
   crossing. It is not the soffit height or a grant of upper-deck travel.
   Review underside, camera bounds and the walk beneath both carriageways
   together. Use the matching compiler and client for older layouts.
+
+- dev.26 adds [profiled runs](../src/city-parkway.ts) for the East Coast
+  Parkway, Ophir approaches and Merdeka crossing. Supply the street
+  class, flags, grade, lanes, half-width and ordered `[x,z]` pairs for each
+  way. The target checks every point and retains atlas drawing order.
+- Select the grade by route. Map layers are not heights. Keep main ramps,
+  links and flanking paths distinct. Sample at most 2,048 intervals
+  across the network. Bearing rows are explicit: no automatic piers
+  on the shore walks. Camera boxes and solid approaches follow the same
+  profile as the road visible from across the water.
 
 ### Site layouts
 

@@ -54,6 +54,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   [Ribbon 1](docs/CITIES.md#elevated-ribbons). Local dev.25: 18 Earth and
   five core tests, browser core and both regional compiles passed.
   All nine link bindings and the standalone catalog matched.
+- [x] Extend Ribbon 1 to turning profiles, clipped approaches and fixed
+  bearing rows. Local dev.26: 18 Earth and six core tests, browser core
+  and both regional compiles passed. The client matched all 188 directed
+  links and 82 scene comparisons. No release.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's
