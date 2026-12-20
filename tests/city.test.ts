@@ -35,9 +35,10 @@ test('a boat circuit closes implicitly with a bounded last leg', () => {
 
 test('the indoor bridge gap joins a level roof to a descending walk and level landing', () => {
   const path = [16.5,16.5,16.5,16.5,12,9,6,3,0,0].map((y,x) => ({x,y,z:0}));
-  const bridge = {hall:{x:2,z:0,count:6}, path, legs:[1,1,null,2,3,4,4,5,6],
+  const bridge = {hall:{x:2,z:0,count:6}, groundFrom:6, path, legs:[1,1,null,2,3,4,4,5,6],
     approach:[{x:10,z:0},{x:11,z:1}], labels:[1,2,3]};
   expect(gardenBridge.parse(bridge).path).toEqual(path);
+  expect(gardenBridge.safeParse({...bridge,groundFrom:8}).success).toBe(false);
   expect(gardenBridge.safeParse({...bridge,legs:bridge.legs.toReversed()}).success).toBe(false);
   expect(gardenBridge.safeParse({...bridge,path:path.with(8,{x:8,y:1,z:0})}).success).toBe(false);
 });
@@ -71,6 +72,10 @@ test('a city resolves local starts but cannot grant authority or address another
   const select = (change = {}) => compileCity(region,'sample',{...map,layout:'layout.json',ways:{pierWays:[51,52]}},
     [home,pier],{...layout,...change});
   expect(select().layout?.trails?.shore?.paths).toEqual([[51,52]]);
+  const ends = {from:0,to:3};
+  expect(select({trails:{shore:{...paths,ends}}}).layout?.trails?.shore?.ends).toEqual(ends);
+  expect(() => select({trails:{shore:{...paths,ends,closed:true}}})).toThrow(/endpoints/);
+  expect(() => select({groups:{promenade:[51],coastTrack:[51]}})).toThrow(/Overlapping waterfront/);
   expect(() => select({frame:'another'})).toThrow(/frame/);
   expect(() => select({trails:{shore:{...paths,paths:['unknown']}}})).toThrow(/Unknown trail/);
   expect(() => select({bus:{dwell:10,headway:180,cruise:10}})).toThrow(/pack/);

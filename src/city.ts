@@ -57,7 +57,6 @@ const city = z.strictObject({
   landings: z.record(group,
     z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
   deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
-  promenades: z.array(text).max(100).optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({skypark: skypark.optional(), suspension: suspension.optional()}),
 });

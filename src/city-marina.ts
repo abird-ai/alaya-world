@@ -68,10 +68,10 @@ function spans(pairs: z.infer<typeof vault>, n: number) {
 }
 // Four roof points, a descending walk, stairs and a level landing. Only the indoor crossing is unmapped.
 export const gardenBridge = z.strictObject({
-  hall: ring(6), path: z.array(elevated).length(10), legs: z.array(way.nullable()).length(9),
+  hall: ring(6), groundFrom: coordinate, path: z.array(elevated).length(10), legs: z.array(way.nullable()).length(9),
   approach: z.array(point).min(2).max(64), labels: z.tuple([coordinate,coordinate,coordinate]),
-}).refine(({path,legs,approach,labels}) => {
-  if (path.length !== 10) return false;
+}).refine(({path,groundFrom,legs,approach,labels}) => {
+  if (path.length !== 10 || groundFrom < path[5]!.x || groundFrom >= path[8]!.x) return false;
   return path.every(({x,y},i) => (!i || x > path[i-1]!.x && validSegment(path[i-1]!,path[i]!)) &&
     (i < 4 ? y === 16.5 : i < 8 ? y > 0 && y < path[i-1]!.y : y === 0)) &&
     legs.every((way,i) => (way === null) === (i === 2)) &&

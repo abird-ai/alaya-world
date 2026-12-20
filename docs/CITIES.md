@@ -25,7 +25,14 @@ No application checkout, network, regional scripts or account required.
   z south in metres. Ways use map IDs; node offsets use the selected road
   pack's local node indices. A trail path is an ordered list of ways or a
   reference to a reviewed way group in the city. Only the first path of
-  a closed set loops. Check junctions against the actual pack.
+  a closed set loops. For an open set, `ends` trims only the first path:
+  `from` and `to` must be nodes on its first and last ways respectively.
+  Check junctions and endpoint order against the actual pack.
+- Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
+  way IDs, not display names. A cycleway may also have a deck role.
+- `airport.aisle` measures setbacks from the front and rear of east- and
+  west-facing halls. After projection the north line must increase in z,
+  the south line in x.
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.
@@ -81,7 +88,9 @@ No application checkout, network, regional scripts or account required.
   Bayfront crossings use map z coordinates. Parkway bearings follow the
   channel on z, the basin and river on x. Grade endpoints use the same axes.
 - The bridge path runs east from the roof to the gardens. Supply one
-  street way per leg, except the indoor crossing (`null`). Group concentric
+  street way per leg, except the indoor crossing (`null`). Set `groundFrom`
+  to the x where ground-level walkers can join the garden steps, between
+  path points 5 and 8 (zero-based, end excluded). Group concentric
   Supertree rings by tree. Terrace stations use metres along the promenade.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within

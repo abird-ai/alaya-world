@@ -9,16 +9,28 @@ import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
 const opening = foot.extend({first: index, last: index})
   .refine(c => c.first + 1 < c.last && c.last < c.count, 'Invalid frontage cut');
 const line = z.array(z.tuple([coordinate,coordinate])).min(2).max(64);
+const node = z.int().min(0).max(0xffffffff);
 const offset = z.number().min(-4).max(4);
 const trail = z.strictObject({
   center: point, range: z.number().positive().max(5000), closed: z.boolean(),
   paths: z.array(z.union([ways,group])).min(1).max(16),
-  offsets: z.array(z.strictObject({node: z.int().min(0).max(0xffffffff), x: offset, z: offset})).max(128),
-});
+  ends: z.strictObject({from: node, to: node}).optional(),
+  offsets: z.array(z.strictObject({node, x: offset, z: offset})).max(128),
+}).refine(({closed,ends}) => !ends || !closed && ends.from !== ends.to, 'Invalid open trail endpoints');
 const hall = z.strictObject({
   id: z.int().min(1).max(4), place: slug, u: coordinate, v: coordinate, facing: z.enum(['north','east','west']),
   width: size, depth: size.min(20), height: size, openings: z.array(opening).min(1).max(8),
 });
+// The two Jewel walks advance along different axes in the city frame.
+function increasing(points: z.infer<typeof line>, u: number, v: number) {
+  return points.every(([x,z],i) => !i || (x-points[i-1]![0])*u+(z-points[i-1]![1])*v > 0);
+}
+const airport = z.strictObject({
+  origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
+  overlaps: z.array(foot).max(32), north: line, south: line, aisle: z.strictObject({front: size, rear: size}),
+}).refine(({east:{x,z},north,south,aisle,halls}) =>
+  x > 0 && Math.abs(Math.hypot(x,z)-1) <= .00001 && increasing(north,z,x) && increasing(south,x,-z) &&
+  halls.every(h => h.facing === 'north' || h.depth > aisle.front + aisle.rear), 'Invalid airport axis or aisle');
 const frontage = z.discriminatedUnion('form', [
   z.strictObject({foot, form: z.enum(['arcade','overlap'])}),
   z.strictObject({foot, form: z.literal('podium'), height: size.min(9), tint: color}),
@@ -125,8 +137,7 @@ const layout = z.strictObject({
   trails: z.record(group,trail).optional(), frontages: z.array(frontage).max(128).optional(),
   stations: z.array(exit).max(128).optional(), marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
-  airport: z.strictObject({origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
-    overlaps: z.array(foot).max(32), north: line, south: line}).optional(),
+  airport: airport.optional(),
   downtown: downtown.optional(), coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
@@ -144,8 +155,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const {bus,airport,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
-  if (airport && (Math.abs(Math.hypot(airport.east.x,airport.east.z)-1) > .00001 ||
-    airport.halls.some((h,i) => h.id !== i+1 || !places.has(h.place)))) throw new CourtError('Invalid terminal or axis');
+  if (airport?.halls.some((h,i) => h.id !== i+1 || !places.has(h.place))) throw new CourtError('Invalid terminal');
+  const {scenic,promenade,coastTrack} = data.groups;
+  if (data.marina && (!scenic || !promenade) || coast && (!coastTrack || !data.trails?.coast?.ends || data.trails.coast.paths.length !== 2))
+    throw new CourtError('Missing waterfront ways or coastal walk');
+  const routes = [...(scenic ?? []),...(promenade ?? []),...(coastTrack ?? [])];
+  if (new Set(routes).size !== routes.length) throw new CourtError('Overlapping waterfront ways');
   if (data.stations?.some(s => s.side >= s.foot.count) ||
     data.frontages?.some(f => 'height' in f && 'base' in f && f.height <= f.base+f.crown))
     throw new CourtError('Invalid frontage');
