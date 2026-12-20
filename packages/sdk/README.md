@@ -38,3 +38,11 @@ Private source package, not a published dependency. Import from
   The mouth spans twice the half-width. Keep mouths apart and inside
   the rails. The inset stops contact short of the rounded rim.
   See [a gallery without an atlas](tests/sweep.test.ts).
+- [`compileRibbon`](src/ribbon.ts) cuts an elevated run into transverse
+  sections. Project the start and up to 64 leg ends onto one unit axis.
+  Either direction works; the end stations must be within 1 m of the
+  grade limits. Specify a taper on the leg **before** a width change.
+  Station shoulders and bearings between the two clearance cuts.
+  The lower-station row owns each interval, including its solid flag
+  and post count (≤4,096 per side per run). No upper walk is implied.
+  See [a descending viaduct](tests/ribbon.test.ts).
