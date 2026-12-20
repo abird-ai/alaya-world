@@ -1,8 +1,9 @@
 # Ālaya World architecture
 
-Status: [local reader-1 tooling](COURTS.md) works for original fictional
-courts. City compilation, hosted preview, publication and Earth entry remain
-design. The first implementation target is Singapore, followed by India. United Kingdom and United States repositories are seeded for later development.
+Status: [local previews](COURTS.md) support original courts and two
+Singapore walks. The [city compiler](CITIES.md) produces Singapore and San
+Francisco selections. Hosted contributor previews, trusted publication
+and automatic arrival remain design targets.
 
 ## 1. One application, independently authored places
 
@@ -12,12 +13,19 @@ sanctuary using one repository. No regional checkout, Blender installation or
 remote Earth catalog is required for ordinary sanctuary development.
 
 Public world repositories describe real places and the tools used to author them.
-The application consumes compiled, published content through a versioned contract.
+The application consumes compiled official content and explicitly selected draft
+previews through a versioned contract.
 It does not clone GitHub repositories or run contributor source code.
 
-The fictional sanctuary retains its own coordinate space and existing identity.
-It appears beside Earth destinations in the atlas without claiming a location on
-Earth. Its assets are not made public by creating these repositories.
+The fictional sanctuary retains its own coordinate space and physical identity
+when its physical facts are unchanged. It appears beside Earth destinations in
+the atlas without claiming a location on Earth. Its assets are not made public
+by creating these repositories.
+
+The first foundation may make a clean break with previous application clients:
+one canonical sanctuary package, one current destination/scope-aware save schema
+and no legacy path/save adapters. Exact content verification, coherent workers,
+new-baseline offline recovery and publication ordering remain required.
 
 ## 2. Repository responsibilities
 
@@ -27,7 +35,7 @@ Earth. Its assets are not made public by creating these repositories.
 | `alaya-world-sg` | Singapore source, regional architecture and local corrections |
 | `alaya-world-in` | Indian places, starting with selected Tamil Nadu temple sites |
 | `alaya-world-uk` | United Kingdom authoring seed; first pilot remains to be selected |
-| `alaya-world-us` | United States authoring seed; first pilot remains to be selected |
+| `alaya-world-us` | San Francisco street and terrain source, local corrections |
 
 Repository boundaries follow practical ownership and source size. They need not
 match countries, cities, districts or runtime streaming cells. A large region can
@@ -113,9 +121,18 @@ Derive compact support, collision, navigation and visual association from one
 consistent authored description. Render detail must not decide whether a wall,
 stair or interaction exists.
 
-The public preview consumes the same compiled physical facts and exposes useful
-inspection and comparison tools. It need not contain the private production
-engine. Passing a preview is not proof of production performance or admission.
+The public SDK builds, validates and inspects content. The goal is to use
+the official hosted application for preview. A contributor will need only the
+regional source and pinned public tools to experience an uncommitted build,
+without private application source, required sign-in, push or PR. An optional
+public inspector supplements that real application experience.
+
+Expose the same operations through SDK, CLI and a thin MCP adapter. The user's
+AI, preferably in Histate/aw, can drive scoped app-owned preview controls using
+one qualified browser adapter. Own-browser use and an optional paid managed
+browser share the contract. The harness owns model credentials and tool policy;
+world tools do not introduce a new agent loop. See [preview](PREVIEW.md) and
+[SDK/MCP](SDK_MCP.md). Passing a preview is not production release approval.
 
 Begin with the physical capabilities actually implemented and qualified. Full
 urban multilevel navigation, bridges, overpasses, lifts and interiors are later
@@ -175,8 +192,20 @@ only through the configured trusted publication channel. Runtime manifests must
 not grant permission to fetch arbitrary URLs or execute embedded content.
 
 Built-in, local draft and published content should meet one consumer contract.
-Local draft endpoints are explicit development inputs; they do not become public
-release authority or gain access to production multiplayer state.
+A user-selected bundle uses a distinct local acquisition source; it does not
+weaken existing HTTP-origin checks. A [local companion](COURTS.md#watch-one-district)
+can supply new court snapshots after explicit pairing and approval.
+
+Preview scope remains separate even when a draft declares the same place as an
+official world. Keep selection, saves, onboarding/journal, arrival preferences
+and presence isolated. Reuse verified immutable bytes with separate ownership;
+draft input never gains publication authority or production multiplayer access.
+
+The [hosting design](HOSTING.md) defines complete Cloudflare-only and self-hosted
+runtime targets behind these same contracts. Keep deployment choice separate
+from visitor presence capability. R2 conditional updates or native durable/SQL
+publication can protect heads without a new general state service. Provider
+migration preserves immutable identity and fences the old writer.
 
 ## 9. Live physical changes and multiplayer
 
@@ -226,8 +255,8 @@ source-specific terms; no blanket license grants rights to unreviewed material.
 Implement in this order: preserve standalone sanctuary boundaries; introduce
 optional destination/contract seams; qualify one Singapore slice; establish a
 real authoring/export/preview pipeline; add controlled publication and arrival;
-then expand Singapore and begin Indian temple sites. UK and US remain planned
-until a pilot is selected.
+then expand Singapore and begin Indian temple sites. San Francisco is a
+local selection, not a public release. A UK pilot remains to be selected.
 
 Automatic publication, public physical updates and location-based arrival are
 future implementation milestones. Repository creation enables collaboration;

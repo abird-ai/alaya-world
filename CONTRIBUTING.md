@@ -1,8 +1,9 @@
 # Contributing
 
 Start with the [roadmap](ROADMAP.md) and [architecture](docs/ARCHITECTURE.md).
-This seed accepts design and source-metadata improvements; it does not yet
-offer a functioning city compiler or game preview.
+Use the [city compiler](docs/CITIES.md) for regional selections and
+[local court previews](docs/COURTS.md) to try a supported layout in Solo.
+The city command does not load a draft into the application.
 
 ## Where to contribute
 
@@ -28,6 +29,20 @@ binary file. Prefer small independent assets and text scene composition.
 Use your own AI agent, local model or modeling tools. API keys and subscription
 credentials stay with you. Public references are evidence, not automatic
 permission to copy photographs, scans or models.
+
+## Preview before a PR
+
+The planned workflow lets you build uncommitted local source and open the result
+in the official hosted application using only this public tooling and your
+regional checkout. You do not need private application source, an account, a
+commit or a push to experience a local build.
+
+The SDK/CLI/MCP surface will let your AI use the same build and preview controls,
+preferably through Histate/aw or another supported MCP host. Use your own browser
+for the local path; a managed browser is an optional paid capability. Account
+creation becomes useful for hosted drafts, sharing and contribution identity.
+
+See [preview](docs/PREVIEW.md) and [SDK/MCP](docs/SDK_MCP.md).
 
 The [local court tools](docs/COURTS.md) compile and inspect original layouts.
 [Browser control](docs/COURTS.md#connect-your-own-browser) requires a separate

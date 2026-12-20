@@ -1,0 +1,134 @@
+# Experience your world in Ālaya
+
+Status: [local court compilation and paired control](COURTS.md) work with
+a matching loopback application. The hosted workflow, draft sharing and
+managed browsers described below are planned, not available services.
+
+## The contributor contract
+
+Use one regional world repository and its pinned public build tools to create
+content. Experience the result in the official hosted Ālaya application, with
+its actual characters, movement, camera and supported interactions. You do not
+need access to the private application source or a checkout of the central
+tooling repository once the public SDK has been released.
+
+The SDK owns authoring, compilation, validation and inspection. The official
+application is the primary experiential preview. An optional public inspector
+can supplement it without creating a second gameplay implementation.
+
+The application's normal browser build is delivered as it is to other visitors.
+Its private source repository and operational services remain separate from
+the open authoring workflow.
+
+## Build before you submit
+
+1. Edit a model, layout, path or other supported source in your regional checkout.
+2. Use your own modeling tools or AI agent and account.
+3. Compile a bounded playable build and its required dependencies.
+4. Open Contributor preview in the hosted application and choose your build.
+5. Walk through it, try supported interactions and inspect the change in context.
+6. Rebuild and repeat until ready to share or submit.
+
+This local path requires no account, Git commit, push or PR. Uncommitted work
+is a valid preview input. Its compiled content root identifies what you visited;
+a Git branch name alone cannot identify an exact build.
+
+Source files remain editable in the repository. The application reads compiled
+world data; it does not run your Blender file, generator scripts or repository
+code. A new kind of interaction requires a supported application capability.
+
+## Three ways to open a preview
+
+| Method | What opens | Requirements |
+| --- | --- | --- |
+| Open local world | A compiled bundle selected from your device | First implementation; no account, push or upload |
+| Connect local build | Successive builds from an explicitly paired local tool | [Local court watch](COURTS.md#watch-one-district) today; hosted pairing planned |
+| Open draft or fork build | An immutable hosted preview artifact | Optional hosting/account; no PR required |
+
+Local file selection reads the selected bytes in the browser. Uploading is a
+separate explicit action. The first bundle contains a small complete playable
+area; it must not require downloading an entire country.
+
+A future Connect fork action resolves a repository and revision to a compiled
+preview build. It cannot see changes you have not pushed. Use local preview or
+explicitly upload a compiled draft to review those changes before a push.
+
+Directory access and automatic local rebuilds are optional conveniences, with
+manual bundle import as the fallback. The local tool must expose only compiled
+outputs after pairing. No browser-security flags or certificate-trust changes
+should be required.
+
+## One application, separate draft state
+
+A draft can model the same place as the official world without replacing it.
+
+- Preview selections and saved positions belong to the draft.
+- Official arrival preferences, journal and onboarding progress stay separate.
+- Start in Solo. Shared draft visits later use their own access and room scope.
+- Keep a visible Preview indicator, build state and Return to Ālaya action.
+- Preserve the previous valid build if a replacement is invalid or unsupported.
+- Apply physical changes only when support, navigation and interactions are
+  coherent and the visitor can move safely.
+- Retain ordinary resource limits; large changes may need a controlled restart.
+
+The application validates schema, capabilities, formats, sizes, digests and
+dependencies before selecting a build. World content cannot install application
+scripts, change trusted publication heads or introduce arbitrary external URLs.
+
+The same verified immutable objects may be reused across builds. Sharing bytes
+does not grant a draft official-world authority.
+
+## Let your AI drive the same preview
+
+The public SDK, CLI and MCP adapter share the same authoring/build/preview
+operations. Your existing AI harness can build, open the website, observe the
+active scene, walk a route, use supported interactions and capture a view.
+Histate/aw is the preferred integration; other compatible MCP hosts remain
+possible. You can take over the preview yourself at any point.
+
+Use an explicitly connected browser on your own computer for the local path,
+or, in the proposed paid service, choose a managed browser. The browser choice is
+separate from who supplies AI tokens and where the build runs. Local preview
+must never silently start a paid session. See [SDK/MCP](SDK_MCP.md) for the
+public contract, browser adapters and managed-session responsibilities.
+
+## Optional sign-in when collaboration becomes useful
+
+Local editing and preview remain available to guests. Offer an account when
+someone wants to save a hosted draft, share a durable link, invite collaborators,
+associate authorship, connect a selected repository or track their contribution.
+
+Signing in does not upload a local build. The user chooses whether to share it.
+Keep local-only, private hosted, unlisted and public visibility distinct:
+an unlisted link is accessible to whoever receives it and is not private access
+control. Another visitor needs hosted content; a localhost URL is not a
+shareable world. Opening a shared draft normally renders its retained data in
+that visitor's own browser, without allocating paid browser compute. The
+[hosting design](HOSTING.md) supports both deployment targets.
+
+Private-repository access should be narrowly scoped to the chosen operation.
+Do not include GitHub credentials or AI keys in content, preview links or source
+commits. Hosting limits and draft expiry must be clear before hosted builds
+are offered.
+
+## From preview to the shared world
+
+A preview helps authors and reviewers experience a proposal before it becomes
+official. The final merged source is independently compiled or proven equivalent
+and qualified by the trusted publication process.
+
+Only an eligible published build advances the official regional selection.
+Clients acquire its complete required content and switch at a safe boundary.
+A successful draft preview does not itself approve production performance,
+rights, public multiplayer or automatic arrivals.
+
+The [roadmap](../ROADMAP.md) begins with local bundle preview and the real
+application boundary. Hosted drafts, PR previews and collaborative draft
+visits follow. See
+[architecture](ARCHITECTURE.md) for content and publication responsibilities.
+
+## Browser references
+
+- [Read user-selected files in a web application](https://developer.mozilla.org/en-US/docs/Web/API/File_API/Using_files_from_web_applications)
+- [Directory picker support and user activation](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)
+- [Chrome Local Network Access](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access)

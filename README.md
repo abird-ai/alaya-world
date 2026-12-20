@@ -1,14 +1,12 @@
 # Ālaya World
 
 The public authoring home for a collaboratively built world of real places.
-Start with Singapore, then Indian temple sites and towns; United Kingdom and
-United States repositories are seeded for later community development.
-
-**Status: local court authoring.** The [SDK, CLI and MCP tools](docs/COURTS.md)
-compile original fictional layouts to reader-1 previews. A matching local
-Solo app supports [opt-in browser control](docs/COURTS.md#connect-your-own-browser).
-The Singapore source studies are separate from court compilation. No SDK
-publication, hosted preview, geographic activation or automatic arrival.
+**Status: local authoring.** The SDK and CLI compile [city selections](docs/CITIES.md)
+for Singapore and San Francisco. The [court tools](docs/COURTS.md) support
+original layouts and two Singapore walks. A matching local Solo app supports
+[paired browser control](docs/COURTS.md#connect-your-own-browser) and
+[watching one district](docs/COURTS.md#watch-one-district).
+No SDK release, hosted contributor preview or automatic arrival.
 
 ## What belongs here
 
@@ -24,10 +22,10 @@ needs to clone this repository or a country repository to start.
 
 | Source | Region | Status |
 | --- | --- | --- |
-| [alaya-world-sg](https://github.com/abird-ai/alaya-world-sg) | Singapore | Planned; first implementation |
+| [alaya-world-sg](https://github.com/abird-ai/alaya-world-sg) | Singapore | Local city selection and two walks |
 | [alaya-world-in](https://github.com/abird-ai/alaya-world-in) | India | Planned; temple sites follow Singapore |
 | [alaya-world-uk](https://github.com/abird-ai/alaya-world-uk) | United Kingdom | Seed only; first pilot unselected |
-| [alaya-world-us](https://github.com/abird-ai/alaya-world-us) | United States | Seed only; first pilot unselected |
+| [alaya-world-us](https://github.com/abird-ai/alaya-world-us) | United States | Local San Francisco selection |
 
 The registry is an authoring index. It grants no runtime trust, published
 coverage, or automatic-arrival eligibility. Repository URLs identify intended
@@ -39,6 +37,10 @@ remotes; check the repository service for their actual provisioning state.
 - [Roadmap](ROADMAP.md)
 - [Source metadata](docs/SOURCE_FORMAT.md)
 - [Asset authoring](docs/ASSETS.md)
+- [City selections](docs/CITIES.md) and [local previews](docs/COURTS.md)
+- [Contributor preview](docs/PREVIEW.md)
+- [Public SDK and MCP](docs/SDK_MCP.md)
+- [Hosting and cost](docs/HOSTING.md)
 - [License boundaries](docs/LICENSING.md)
 - [Contributing](CONTRIBUTING.md)
 
@@ -63,6 +65,20 @@ workspace. Metadata checks do not import datasets or activate worlds.
 
 World source → isolated compilation and review → trusted publication →
 immutable packs → optional streaming into Ālaya.
+
+The plan calls for GitHub-hosted CI first. Owned CI workers can
+follow through the same pinned build entrypoint and artifact contract, independently
+of whether the runtime is deployed on Cloudflare or self-hosted.
+
+A contributor will need only a regional checkout and the pinned public tools.
+They will be able to try uncommitted builds in the hosted application before
+commit/push/PR, without private app source or required sign-in. The SDK, CLI and
+MCP adapter share authoring/build/preview operations. Their own AI can drive the
+website in their own browser. A paid managed browser is a proposed option.
+Histate/aw is the preferred harness integration; no separate agent loop is needed.
+Cloudflare-only and self-hosted deployments should implement the same contracts.
+Ordinary visits and shared drafts render on the visitor's device; managed
+browsers and native builds are explicitly selected optional compute.
 
 Place IDs and geographic frames survive repository moves. Source revisions,
 physical roots, publication sequences and visit generations have distinct

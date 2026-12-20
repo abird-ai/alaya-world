@@ -6,16 +6,24 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 
 - [x] Define public/private boundaries and seed regional source records.
 - [x] Add small source-metadata validation.
-- [ ] Refine the application destination context while preserving the built-in
-  sanctuary's identity, saves, assets and one-repository startup.
+- [ ] Establish one canonical built-in sanctuary package/source owner and a
+  clean application baseline, then one visit-selection/current-save boundary.
+  Keep standalone startup and exact physical meaning; no old-path aliases or
+  legacy client/save migration is required.
 - [ ] Define and qualify one optional local regional pack through the existing
-  content lifecycle, with exact physical identity and same-origin delivery.
-- [ ] Add safe destination entry, saved selection and offline recovery.
+  content lifecycle, with exact physical identity, approved same-origin delivery
+  and a separately admitted user-selected local bundle.
+- [ ] Qualify the same content/publication contracts on Cloudflare-only and
+  self-hosted-only targets, with one active writer and independent operation.
+- [ ] Add safe destination entry, saved selection and offline recovery; isolate
+  preview state from official visits even for the same place.
 - [ ] Add a lazy global atlas with manual entry into qualified places only.
 - [x] [Local SDK, CLI and MCP](docs/COURTS.md): original outdoor courts.
   Frozen install, type check, eight tests, installed tarball and standalone
   Bun command passed. Local application preview exercised the compiled
   Singapore workspace example, including an edit and replacement.
+- [x] Compile [Singapore and San Francisco city selections](docs/CITIES.md)
+  locally with the SDK and standalone CLI. Application selection is separate.
 - [ ] Release a pinned public tool and open the official hosted application's
   preview from one regional checkout. No release or hosted preview yet.
 - [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):
@@ -25,18 +33,32 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [ ] Qualify hosted-app access and authorized model-visible captures.
 - [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.
 - [ ] Compile and qualify one outdoor pedestrian pilot.
-- [ ] Add isolated playable PR previews and trusted incremental publication.
+- [ ] Add optional hosted drafts, exact fork/PR previews and trusted publication;
+  ordinary review links serve artifacts to the reviewer's own browser.
+- [ ] Qualify GitHub-hosted CI builds and separately privileged publication;
+  support owned CI workers later through the same build/artifact contract.
+- [ ] Qualify bounded retention and provider migration; keep managed compute
+  optional and stop it when unused.
+- [ ] Qualify an optional paid managed-browser service with the same public
+  operations, explicit entitlement, isolation, resource limits and expiry.
+- [x] [Watch one district](docs/COURTS.md#watch-one-district) after explicit
+  local pairing. No automatic reconnect.
+- [ ] Qualify shared draft visits.
 - [ ] Qualify regional multiplayer and independently authorize public rollout.
 - [ ] Enable Singapore automatic arrivals after its public entry gate passes.
 - [ ] Develop Darasuram, Swamimalai and Kumbakonam in India.
-- [ ] Select United Kingdom and United States pilots with local contributors.
+- [ ] Select a United Kingdom pilot and qualify San Francisco with local contributors.
 
-## First complete contribution
+## Target for the first complete contribution
 
-An author edits one original small model or text layout, runs the public
-compiler and preview, submits a reviewable change, and the accepted merged
-revision produces a new immutable region artifact. The application acquires
-and safely selects it through the same content owner used for local preview.
+An author edits one original small model or text layout in a regional checkout,
+compiles it with the public tools and experiences it in the official hosted
+application before any commit, push, PR or account. Their existing AI harness
+can perform that loop through the same SDK/MCP surface in their own browser.
+
+When ready, the author submits a reviewable change. The accepted merged revision
+produces a new immutable region artifact. The application acquires and safely
+selects it through the same content lifecycle used for isolated local preview.
 The predecessor remains available on failure and for active/saved visits.
 
 ## Keep the first implementation bounded
