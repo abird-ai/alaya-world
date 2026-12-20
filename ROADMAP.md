@@ -92,6 +92,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   trails. Coast 2 uses the same centimetre steps for long surveys.
   Local dev.34: 18 Earth and 16 core tests, browser core and both
   regional compiles passed. SG uses 382,624 of 393,216 bytes.
+- [x] Pack common indexed members as Structure 3 rows. Compile
+  [Airport 1](src/city-airport.ts) and [Downtown 1](src/city-downtown.ts)
+  with complete directed walls and heights. Local dev.35: 18 Earth and
+  16 core tests, browser core and both regional compiles passed. SG uses
+  376,429 of 393,216 bytes. No city directory or SF body change.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

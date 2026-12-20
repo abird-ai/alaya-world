@@ -44,6 +44,7 @@ export function trace(line:z.output<typeof point>[]) {
   for (let i=steps.length-1;i>=2;i--) steps[i]-=steps[i-2];
   return {foot:footprint(line),steps};
 }
+export const wall = z.strictObject({outline:survey(3,512),sourceHeight:z.number().min(0).max(500)});
 export const outline = z.array(point).min(3).max(256);
 export const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
 export const anchored = z.strictObject({foot, center: point});

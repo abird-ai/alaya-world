@@ -35,9 +35,10 @@ Private source package, not a published dependency. Import from
     bounded scatter. `ripple` tapers a series of lit strips along one
     path. All four count the expanded work against the same budget.
   - `indexStructure(model)` shares XZ pairs across checked parts and
-    storeys without rounding. Structure 2 uses a zero-based index or
-    `[index,y]` in direct vertex fields and contour arrays; other
-    fields stay inline. No table needed for unindexed Structure 1.
+    storeys without rounding. Structure 3 keeps Structure 2’s zero-based
+    index or `[index,y]` for direct vertices and contours. Frequent forms
+    use fixed rows starting with the kind; `null` marks absent `rows` or `glow`.
+    Richer forms keep named fields. Use Structure 1 without a point table.
 - [`compileFrontage`](src/frontage.ts) divides a directed outline (3–64
   vertices, perimeter ≤2,048 m) for a screened crown, retail canopy,
   recessed entry, colonnade, loggia, wheel, pleated shell or

@@ -1,5 +1,5 @@
 import type {z} from 'zod';
-import type {downtown} from './city-layout.ts';
+import type {downtown} from './city-downtown.ts';
 import {along, assembly, at, circle} from './city-structures.ts';
 
 type District = z.output<typeof downtown>;

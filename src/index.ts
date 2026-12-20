@@ -124,6 +124,7 @@ export function workspace(path: string) {
     let layout = source && typeof source === 'object' && 'layout' in source ? json(dir, 'layout.json') : undefined;
     // Explicit bounded survey companions. Never follow a supplied path.
     if (layout && typeof layout === 'object') {
+      if ('airport' in layout && layout.airport==='airport.json') layout.airport=json(dir,'airport.json');
       if ('coast' in layout && layout.coast==='coast.json') layout.coast=json(dir,'coast.json');
       if ('inland' in layout && layout.inland==='inland.json') layout.inland=json(dir,'inland.json');
     }

@@ -155,15 +155,15 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       throw new CourtError('Duplicate waterfront structure');
   }
   // Only contact, height and legacy frontage inputs survive lowering.
-  const s = peninsula?.skyline, market = downtown?.market;
+  const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
   const selected = site && {...site,marina,
     peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
       steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},
-    downtown: downtown && market && {ion:downtown.ion,chinatown:downtown.chinatown,
-      market:{way:market.way,foot:market.foot,center:market.center,ridge:market.ridge,finial:market.finial}},
+    downtown: downtown && {...downtown,market:{...downtown.market,spokes:undefined},
+      temple:{way:downtown.temple.way,foot:downtown.temple.foot,steps:downtown.temple.steps,sourceHeight:downtown.temple.sourceHeight}},
   };
   return {...map,art:{...art,suspension:crossings?.paint,structures:structures.length ? structures : undefined},layout:selected,places};
 }
@@ -193,7 +193,7 @@ export function cityCatalog(selections: City[]) {
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
     } else if (id !== scene || !layout || !art.palettes || (scene === 'singapore'
-      ? key !== 'sg' || !layout.marina || !layout.downtown || !layout.inland || !art.skypark || !packs.buses || !!packs.relief ||
+      ? key !== 'sg' || !layout.marina || !layout.downtown || !layout.airport || !layout.inland || !art.skypark || !packs.buses || !!packs.relief ||
         walks.join(',') !== 'promontory,apex'
       : key !== 'sf' || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length)) {
       throw new CourtError('Incompatible scene: '+id);

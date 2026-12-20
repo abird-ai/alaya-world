@@ -173,8 +173,24 @@ export function indexStructure({parts,floors,...model}:Structure) {
       const line = row[k];
       if (Array.isArray(line)) row[k] = line.map(ref);
     }
-    return row;
+    // Structure 3: common members have fixed columns. Keep named fields
+    // on richer variants; never drop an optional finish or inset.
+    const {kind,a,b,c,d,center,base,y,lo,hi,depth,radius,color,tint,count} = row;
+    switch (p.kind) {
+      case 'rim': return [kind,a,b,depth,color];
+      case 'rod': return [kind,a,b,radius,color];
+      case 'edge': return [kind,base,y,depth,color];
+      case 'fan': return [kind,center,y,radius,p.sides,color];
+      case 'courses': return [kind,base,lo,color,p.layers];
+      case 'face': return [kind,a,b,lo,hi,color,p.finish,p.bays,p.rows ?? null];
+      case 'slab': return p.inset ? row : [kind,base,y,color,p.glow ?? null];
+      case 'panel': return [kind,a,b,c,d,color,tint,p.glow ?? null];
+      case 'pickets': return [kind,a,b,lo,hi,count,radius,color];
+      case 'hedge': return [kind,a,b,y,count,radius,p.swing,p.sides,color,tint,p.every];
+      case 'fringe': return [kind,a,b,lo,hi,color,center,p.scale,tint,p.top,p.leaves];
+      default: return row;
+    }
   }
   const indexed = parts.map(member), levels = floors?.map(row => row.map(member));
-  return xz.length ? {...model,schema:2 as const,xz,parts:indexed,floors:levels} : {...model,parts,floors};
+  return xz.length ? {...model,schema:3 as const,xz,parts:indexed,floors:levels} : {...model,parts,floors};
 }

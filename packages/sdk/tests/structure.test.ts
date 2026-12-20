@@ -8,8 +8,9 @@ test('indexed storeys share plan vertices across contours, rods and floors witho
     {kind:'rod',a:{...b,y:.125},b:{...b,y:8},radius:.1,color:1},
     {kind:'stack',base:1,pitch:2,sequence:[0,0]},
   ],floors:[[{kind:'fan',center,y:0,radius:1,sides:8,color:1}]]});
-  expect(indexStructure(model)).toMatchObject({schema:2,xz:[1/3,-Math.PI,2,1,0,4],
-    parts:[{base:[0,1,2]},{a:[1,.125],b:[1,8]},{sequence:[0,0]}],floors:[[{center:0}]]});
+  expect(indexStructure(model)).toMatchObject({schema:3,xz:[1/3,-Math.PI,2,1,0,4],
+    parts:[['edge',[0,1,2],1,.3,1],['rod',[1,.125],[1,8],.1,1],{sequence:[0,0]}],
+    floors:[[['fan',0,0,1,8,1]]]});
   expect(model.parts[0]).toMatchObject({base:[center,b,c]});
 });
 

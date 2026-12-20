@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.34 tool. `city` checks one district. `catalog` checks the
+Use the local dev.35 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,14 +122,15 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.34 pairs `art.waterfront` and `art.skypark` with the `marina`
+- dev.35 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
   [Crossings and stadiums](../src/city-waterfront.ts) and the
   [Riverside frontage](../src/city-riverside.ts) use checked Structure 1
   forms. [Index](../packages/sdk/src/structure.ts) their shared plan
-  points for Structure 2 transport after checking palette and cost.
+  points and pack frequent members into Structure 3 rows after checking
+  palette and cost. Keep floor order, full precision and optional finishes.
   Keep earlier layouts paired with their own compiler and shell.
 - Match entire oriented SGC2 outlines. The folded roof also needs the
   upper outline and both measured heights. The residential frame follows
@@ -284,8 +285,9 @@ mapped outlines. A plain street city can use it without a layout:
 ### Site layouts
 
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
-  and add that file alongside it. Two adjacent surveys can be declared
-  by literal name: `"coast":"coast.json"`, `"inland":"inland.json"`
+  and add that file alongside it. Three adjacent surveys can be declared
+  by literal name: `"coast":"coast.json"`, `"inland":"inland.json"`,
+  `"airport":"airport.json"`
   (64 KiB per file). No other paths. Pass the resolved layout object,
   including the parsed selections, as the fifth argument to `compileCity`.
 - [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
@@ -297,15 +299,23 @@ mapped outlines. A plain street city can use it without a layout:
   Check junctions and endpoint order against the actual pack.
 - Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
   way IDs, not display names. A cycleway may also have a deck role.
-- `airport.aisle` measures setbacks from the front and rear of east- and
-  west-facing halls. After projection the north line must increase in z,
-  the south line in x.
+- [Airport 1](../src/city-airport.ts): give each hall’s complete directed
+  SGC2 outlines and source heights, including overlaps. Keep both jambs
+  outside the opening. The first cut supplies the walking floor; remaining
+  cuts retain walls only. `aisle` measures setbacks and furniture spacing.
+  The gallery backs onto a closed apron. After projection the north route
+  increases in z and the south route in x; stop on opposite sides of the pool.
+  Each roof course is [half width, half depth, offset, height]. The first
+  meets the falling water and the last defines the ground ellipse.
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.
-- `downtown` binds each way to its footprint. List the eight market
-  spokes in ring order. The temple starts on the edge from its first
-  vertex to `second`. ION uses the podium height, not the tower height.
+- [Downtown 1](../src/city-downtown.ts) binds the three ways, Customs
+  arcade and MRT stations to directed outlines and source heights. List
+  the eight market spoke indices in ring order. The first temple edge
+  gives the hall axis. ION’s upper volume is separate from the podium.
+  Project each exit node onto its side or use the midpoint. Both jambs
+  must fit. Only the arcade shortens a wall, never the station stairs.
 - [Coast 2](../src/city-coast.ts): give `shore.first` and a contiguous
   `shore.line`, the complete `park` ring and the trimmed `walk`. Supply
   ordered [x,z] pairs on the centimetre grid without repeating the first

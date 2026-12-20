@@ -1,16 +1,15 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
-import {pose, color, way, ways, group, coordinate, fade, point, size, index, foot, label, northSouth, axis,
-  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, validSegment} from './city-shapes.ts';
+import {pose, color, way, ways, group, coordinate, fade, point, size, foot, label, northSouth, axis,
+  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle} from './city-shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../packages/sdk/src/relief.ts';
 import {inland,matchSurveys} from './city-inland.ts';
 import {coast} from './city-coast.ts';
+import {airport} from './city-airport.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
 import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
+import {downtown} from './city-downtown.ts';
 
-const opening = foot.extend({first: index, last: index})
-  .refine(c => c.first + 1 < c.last && c.last < c.count, 'Invalid frontage cut');
-const line = z.array(z.tuple([coordinate,coordinate])).min(2).max(64);
 const node = z.int().min(0).max(0xffffffff);
 const offset = z.number().min(-4).max(4);
 const trail = z.strictObject({
@@ -19,36 +18,6 @@ const trail = z.strictObject({
   ends: z.strictObject({from: node, to: node}).optional(),
   offsets: z.array(z.strictObject({node, x: offset, z: offset})).max(128),
 }).refine(({closed,ends}) => !ends || !closed && ends.from !== ends.to, 'Invalid open trail endpoints');
-const hall = z.strictObject({
-  id: z.int().min(1).max(4), place: slug, u: coordinate, v: coordinate, facing: z.enum(['north','east','west']),
-  width: size, depth: size.min(20), height: size, openings: z.array(opening).min(1).max(8),
-});
-// The two Jewel walks advance along different axes in the city frame.
-function increasing(points: z.infer<typeof line>, u: number, v: number) {
-  return points.every(([x,z],i) => !i || (x-points[i-1]![0])*u+(z-points[i-1]![1])*v > 0);
-}
-const airport = z.strictObject({
-  origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
-  overlaps: z.array(foot).max(32), north: line, south: line, aisle: z.strictObject({front: size, rear: size}),
-}).refine(({east:{x,z},north,south,aisle,halls}) =>
-  x > 0 && Math.abs(Math.hypot(x,z)-1) <= .00001 && increasing(north,z,x) && increasing(south,x,-z) &&
-  halls.every(h => h.facing === 'north' || h.depth > aisle.front + aisle.rear), 'Invalid airport axis or aisle');
-const exit = z.strictObject({
-  foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
-  side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
-});
-export const downtown = z.strictObject({
-  market: anchored.extend({way, ridge: size.min(8.5).max(9.35), finial: size.min(23),
-    spokes: z.array(point.extend({index})).length(8)})
-    .refine(({foot,spokes,center}) => spokes.every((v,i) => validSegment(v,center) && v.index < foot.count &&
-      (!i || v.index > spokes[i-1].index)), 'Invalid market spokes'),
-  temple: z.strictObject({way, foot, second: point, depth: size, tiers: z.int().min(1).max(8),
-    step: size.min(5), inset: z.strictObject({x:size,z:size}), lift:size, height: size})
-    .refine(t => validSegment(t.foot,t.second) && Math.hypot(t.second.x-t.foot.x,t.second.z-t.foot.z) >
-      2*((t.tiers-1)*t.inset.x+7) && t.depth > 2*((t.tiers-1)*t.inset.z+1.4), 'Invalid temple edge'),
-  ion: anchored.extend({way, height: size}),
-  chinatown: bounds.safeExtend({below: size}),
-}).refine(({market,temple,ion}) => new Set([market.way,temple.way,ion.way]).size === 3, 'Duplicate downtown way');
 const bandstand = z.strictObject({center: point, spur: point})
   .refine(({center:a,spur:b}) => Math.hypot(a.x-b.x,a.z-b.z) >= 1, 'Invalid bandstand approach');
 const hill = hillGrid.extend({
@@ -104,10 +73,10 @@ const botanic = z.strictObject({
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
   trails: z.record(group,trail).optional(),
-  stations: z.array(exit).max(128).optional(), marina: marina.optional(),
+  marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: airport.optional(),
-  downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
+  downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
   peninsula: peninsula.optional(),
@@ -124,20 +93,19 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const {bus,airport,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
-  if (airport?.halls.some((h,i) => h.id !== i+1 || !places.has(h.place))) throw new CourtError('Invalid terminal');
+  if (airport && (!places.has(airport.atrium.place) || airport.halls.some(h => !places.has(h.place)))) throw new CourtError('Invalid terminal');
   const {scenic,promenade,coastTrack} = data.groups;
   if (data.marina && (!scenic || !promenade) || coast && (!coastTrack || !data.trails?.coast?.ends || data.trails.coast.paths.length !== 2))
     throw new CourtError('Missing waterfront ways or coastal walk');
   const routes = [...(scenic ?? []),...(promenade ?? []),...(coastTrack ?? [])];
   if (new Set(routes).size !== routes.length) throw new CourtError('Overlapping waterfront ways');
-  if (data.stations?.some(s => s.side >= s.foot.count)) throw new CourtError('Invalid frontage');
-  const footprints = [...surveyed,...(data.stations ?? []).map(f => f.foot)];
-  if (airport) footprints.push(airport.tower, airport.atrium, ...airport.overlaps, ...airport.halls.flatMap(h => h.openings));
-  if (data.customs) footprints.push(data.customs);
+  const footprints = [...surveyed];
+  if (airport) footprints.push(airport.tower.foot,airport.atrium.foot,...airport.overlaps.map(o=>o.foot),
+    ...airport.halls.flatMap(h=>h.openings.map(o=>o.foot)));
   if (coast) footprints.push(...[...coast.terraces,...coast.markets,...coast.shelters].map(s => s.foot));
   if (data.downtown) {
-    const {market,temple,ion} = data.downtown;
-    footprints.push(market.foot,temple.foot,ion.foot);
+    const {market,temple,ion,stations,customs} = data.downtown;
+    footprints.push(market.foot,temple.foot,ion.foot,customs.foot,...stations.map(s=>s.foot));
   }
   const parkBuildings:z.output<typeof foot>[] = data.hill ? [data.hill.gate] : [];
   if (data.lakeside) {
