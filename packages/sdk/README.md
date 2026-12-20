@@ -34,6 +34,10 @@ Private source package, not a published dependency. Import from
     plants fans at their centres. A `fringe` accepts explicit leaves or
     bounded scatter. `ripple` tapers a series of lit strips along one
     path. All four count the expanded work against the same budget.
+  - `indexStructure(model)` shares XZ pairs across checked parts and
+    storeys without rounding. Structure 2 uses a zero-based index or
+    `[index,y]` in direct vertex fields and contour arrays; other
+    fields stay inline. No table needed for unindexed Structure 1.
 - [`compileFrontage`](src/frontage.ts) divides a directed outline (3–64
   vertices, perimeter ≤2,048 m) for a screened crown, retail canopy,
   recessed entry, colonnade, loggia, wheel, pleated shell or
@@ -42,6 +46,11 @@ Private source package, not a published dependency. Import from
   distance, not vertex count. Vaults use explicit pairs. The `covered`
   profile emits nothing. Bind a base or covering volume separately.
   Visual height does not change occupancy.
+- [`compilePier`](src/pier.ts) fits a straight open-root fishing
+  deck to an ordered approach and three-point crossbar. The bar centre
+  must terminate the approach. Alternate lamps before the neck; keep
+  rod offsets inside the head. The [outline](tests/pier.test.ts)
+  supplies no travel rights.
 - [`compileQuay`](src/quay.ts) prepares a stepped walk with two ramps.
   Supply an axis in XZ metres. Positive offsets are to the left along
   that axis. The outside riser sits at `width + (steps - 1) * tread`.

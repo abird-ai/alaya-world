@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
 import {angle, pose, color, way, ways, group, coordinate, fade, point, size, index, foot, label, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, validSegment} from './city-shapes.ts';
-import {coast, coastFootprints} from './city-coast.ts';
+import {coast} from './city-coast.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
 import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
 
@@ -167,7 +167,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     checkHill(data.hill);
     footprints.push(data.hill.gate);
   }
-  if (coast) footprints.push(...coastFootprints(coast));
+  if (coast) footprints.push(...[...coast.terraces,...coast.markets,...coast.shelters].map(s => s.foot));
   if (data.downtown) {
     const {market,temple,ion} = data.downtown;
     footprints.push(market.foot,temple.foot,ion.foot);
@@ -228,5 +228,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     if (segments > 4096) throw new CourtError('Too many trail segments');
     return [key,{...route,paths}];
   }));
+  if (coast) {
+    const route=trails!.coast, stem=groups?.jetty, head=groups?.jettyHead, stub=data.ways.jettyStub;
+    if (route.closed || route.offsets.length || !stem || stem.length!==coast.joins.length+1 ||
+        route.paths[1].length!==stem.length || stem.some((w,i) => w!==route.paths[1][i]) ||
+        head?.length!==1 || !stub || new Set([...stem,...head,stub]).size!==stem.length+2)
+      throw new CourtError('Invalid coastal walk or jetty ways');
+  }
   return {...data,trails};
 }

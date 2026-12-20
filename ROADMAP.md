@@ -83,6 +83,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   joins, exhibition hall, lookout and eight shore paths. Local dev.32:
   18 Earth and 14 core tests, browser core and both regional compiles
   passed. SG uses 385,733 of 393,216 bytes.
+- [x] Index Structure 2 vertices and compile [Coast 1](src/city-coast.ts)
+  with the [Pier 1](packages/sdk/src/pier.ts) deck. Local dev.33:
+  18 Earth and 16 core tests, browser core and both regional compiles
+  passed. SG uses 366,417 of 393,216 bytes.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

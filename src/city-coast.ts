@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {CourtError} from './court.ts';
-import {axis, coordinate, foot, index, label, point, pose, size, vicinity} from './city-shapes.ts';
+import {pier} from '../packages/sdk/src/index.ts';
+import {axis, color, coordinate, footprint, index, label, offsetsCm, point, pose, size, survey, vicinity} from './city-shapes.ts';
 
 // Indices address the full SGC2 mainland ring, not a building or a clipped tile.
 const station = z.int().min(0).max(65534);
@@ -15,7 +16,7 @@ export const beach = z.strictObject({
 const anchorage = z.strictObject({
   frontage: z.array(station).min(2).max(128).refine(ordered, 'Unordered offshore stations'),
   channel: z.strictObject({start: mark, end: point, half: size}),
-  parkland: pose, east: coordinate, run: z.number().positive().max(20000),
+  sailboat: pose, east: coordinate, run: z.number().positive().max(20000),
   rows: z.array(z.strictObject({
     spacing: z.int().min(20).max(2000), depth: size, spread: size, sail: z.boolean(),
   })).max(12),
@@ -23,37 +24,73 @@ const anchorage = z.strictObject({
 }).refine(({run,rows}) => rows.reduce((n,row) => n+Math.ceil(run/row.spacing),0) <= 512, 'Too many moorings');
 
 const arcade = z.strictObject({
-  foot, open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
+  outline: survey(3,128), open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
 });
 const hip = z.strictObject({
   a: index, b: index, width: size, from: z.number().min(0).max(1).default(0),
   to: z.number().min(0).max(1).default(1), hall: z.boolean().default(false),
 });
-export const coast = z.strictObject({
-  start: point, end: point, land: point.extend({count: z.int().min(3).max(65535)}), park: foot,
-  beach, anchorage, name: label, axis, lawn: vicinity, playground: vicinity.extend({axis}), picnic: point,
-  signs: z.array(z.strictObject({at: point, title: label, sub: label})).max(32),
-  shelters: z.array(z.strictObject({foot, center: point})).max(32),
-  shade: z.array(point.extend({scale: size.min(.2).max(3)})).max(128),
-  jetty: z.strictObject({
-    half: size.min(2).max(8), head: size.min(3).max(12), reach: size.max(60),
-    rods: z.array(coordinate).max(32),
-  }).refine(j => j.reach > j.half && j.rods.every(z => Math.abs(z) < j.reach), 'Invalid fishing deck'),
-  terraces: z.array(arcade.extend({height: size.min(4.16), roofs: z.array(z.tuple([index,index,size.min(4.32)])).max(32)})).max(32),
-  markets: z.array(arcade.extend({roofs: z.array(hip).max(32)})).max(32),
-}).refine(({land, beach:{from,to,reaches}, anchorage:{channel,frontage}}) =>
-  from.index < land.count && to.index < land.count && channel.start.index < land.count &&
-  frontage.at(-1)! < land.count && reaches.every(row => row.at(-1)! < land.count),
-  'Shoreline station outside mainland ring');
+const menu = z.array(label).min(1).max(32);
+const source = z.strictObject({
+  start:point, end:point, land:point.extend({count:z.int().min(3).max(65535)}),
+  shore:z.strictObject({first:station,line:survey(3,2048)}), park:survey(3,2048), walk:survey(2,1024),
+  beach:beach.safeExtend({inland:size.max(100),step:size.min(1).max(10),granite:z.array(color).min(1).max(16)}),
+  anchorage, name:label, axis, lawn:vicinity, picnic:point,
+  playground:vicinity.extend({axis,reach:size,swing:size,slides:z.tuple([size.max(6),size.max(6)])}),
+  planting:z.strictObject({grid:size.min(10),interval:size.min(8),lamp:size,shade:size,picnic:size}),
+  signs:z.array(z.strictObject({at:point,title:label,sub:label})).max(32),
+  shelters:z.array(z.strictObject({outline:survey(3,128),center:point})).max(32),
+  shade:z.array(point.extend({scale:size.min(.2).max(3)})).max(128),
+  jetty:pier, joins:z.array(index).max(126).refine(ordered), rail:z.strictObject({end:point,half:size.max(4)}),
+  lettering:z.strictObject({terrace:label,market:label,sub:label,cafes:menu,dishes:menu}),
+  terraces:z.array(arcade.extend({height:size.min(4.16),roofs:z.array(z.tuple([index,index,size.min(4.32)])).max(32)})).max(32),
+  markets:z.array(arcade.extend({roofs:z.array(hip).max(32)})).max(32),
+});
 
-export function coastFootprints({terraces,markets,shelters}: z.infer<typeof coast>) {
-  const arcades = [...terraces,...markets];
-  for (const {foot,open,signs} of arcades) {
-    if (open.some(i => i >= foot.count) || signs.some(([i]) => i >= foot.count)) throw new CourtError('Invalid arcade edge');
-  }
-  if (terraces.some(t => t.roofs.some(([a,b,y]) => a === b || Math.max(a,b) >= t.foot.count || y > t.height)) ||
-    markets.some(m => m.roofs.length === 0 ? m.foot.count !== 4 :
-      m.roofs.some(({a,b,from,to,hall,width}) => a === b || Math.max(a,b) >= m.foot.count || from >= to || hall && width <= 8.9)))
-    throw new CourtError('Invalid arcade roof');
-  return [...arcades,...shelters].map(s => s.foot);
+type P = z.output<typeof point>;
+const distance = (a:P,b:P) => Math.hypot(a.x-b.x,a.z-b.z);
+const measured = (r:P[]) => ({foot:footprint(r),cm:offsetsCm(r)});
+
+// Partition the measured fronts here. No window can re-tile an arcade
+// from a shortened edge or move a nameboard to a neighbouring stall.
+function frontage<T extends z.output<typeof arcade>>({outline:r,open,signs,...site}:T,terrace:boolean) {
+  const length = (i:number) => distance(r[i],r[(i+1)%r.length]);
+  const half = terrace ? 3.4 : 4.35;
+  if (new Set(open).size!==open.length || open.some(i => i>=r.length) ||
+      signs.some(([i,x]) => i>=r.length || x<half || x+half>length(i))) throw new CourtError('Invalid arcade edge');
+  const bays = r.map((_,i) => {
+    const len=length(i), dining=open.includes(i);
+    if (!dining && (!terrace || len<=9)) return 0;
+    const jamb=(dining ? terrace ? 2.6 : 1.25 : .78)+.1;
+    const n=Math.max(1,Math.round((len-2*jamb)/(terrace && dining ? 10 : 3.7)));
+    if (n>64 || len-2*jamb<n) throw new CourtError('Invalid arcade width');
+    return dining ? n : -n; // Recessed shop windows on the landward side.
+  });
+  return {...site,...measured(r),bays,signs};
 }
+
+export const coast = source.transform(({shore:{first,line},park,walk,terraces,markets,shelters,...data}) => {
+  const {land,beach:{from,to,reaches,step},anchorage:{channel,frontage:stations},jetty,joins,playground:g,lawn}=data;
+  const last=first+line.length-1, at=(i:number) => line[i-first];
+  if (last>=land.count || [from,to,channel.start].some(p => !at(p.index) || distance(p,at(p.index))!==0) ||
+      reaches.some(row => row[0]<first || row.at(-1)!>last) ||
+      stations.some((i,j) => !at(i) || j>0 && at(i).x>=at(stations[j-1]).x) ||
+      line.reduce((n,p,i) => n+(i ? Math.ceil(distance(p,line[i-1])/step) : 0),0)>8192)
+    throw new CourtError('Invalid directed shoreline');
+  if (joins.some(i => !i || i>=jetty.line.length-1) || distance(channel.end,jetty.cross[1])>1 ||
+      distance(data.rail.end,jetty.cross[0])>3 || distance(jetty.line[0],channel.start)>channel.half)
+    throw new CourtError('Invalid pier landing or channel');
+  if (g.radius<Math.max(8.8,Math.hypot(g.reach+1.6,g.swing)+.62) ||
+      distance(lawn.center,g.center)<lawn.radius+g.radius ||
+      shelters.some(s => distance(s.center,lawn.center)<lawn.radius+5.2))
+    throw new CourtError('Invalid playground or lawn clearance');
+  if (terraces.some(t => t.roofs.some(([a,b,y]) => a===b || Math.max(a,b)>=t.outline.length || y>t.height)) ||
+      markets.some(m => !m.roofs.length ? m.outline.length!==4 :
+        m.roofs.some(({a,b,from,to,hall,width}) => a===b || Math.max(a,b)>=m.outline.length ||
+          from>=to || hall && (width<=8.9 || distance(m.outline[a],m.outline[b])*(to-from)<=8.9))))
+    throw new CourtError('Invalid arcade roof');
+  return {schema:1 as const,...data,jetty:{...jetty,walkHalf:jetty.half-.05,barHalf:jetty.head-.2},
+    shore:{first,...measured(line)},walk:measured(walk),park:footprint(park),parkCm:offsetsCm(park),
+    shelters:shelters.map(({outline,center}) => ({center,...measured(outline)})),
+    terraces:terraces.map(t => frontage(t,true)),markets:markets.map(m => frontage(m,false))};
+});

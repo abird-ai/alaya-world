@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export {compilePier, pier, type Pier} from './pier.ts';
 export {compileQuay, quay, type Quay} from './quay.ts';
 export {compileGallery, gallery, type Gallery} from './gallery.ts';
 export {compileTerrace, terrace, type Terrace} from './terrace.ts';
@@ -7,6 +8,6 @@ export {compileCanopy, canopy, type Canopy} from './canopy.ts';
 export {compileRibbon, ribbon, type Ribbon, compileProfiledRibbon, profiledRibbon, type ProfiledRibbon} from './ribbon.ts';
 export {compileSweep, sweep, type Sweep} from './sweep.ts';
 export {compileSpan, span, type Span} from './span.ts';
-export {compileStructure, structure, type Structure} from './structure.ts';
+export {compileStructure, indexStructure, structure, type Structure} from './structure.ts';
 export {tiers} from './tiers.ts';
 export {compileDeck, deck, type Deck} from './deck.ts';

@@ -1,5 +1,17 @@
 import {expect,test} from 'bun:test';
-import {compileFrontage,compileStructure} from '../src/index.ts';
+import {compileFrontage,compileStructure,indexStructure} from '../src/index.ts';
+
+test('indexed storeys share plan vertices across contours, rods and floors without rounding', () => {
+  const center = {x:1/3,z:-Math.PI}, b = {x:2,z:1}, c = {x:0,z:4};
+  const model = compileStructure({id:'spire',center,parts:[
+    {kind:'edge',base:[center,b,c],y:1,depth:.3,color:1},
+    {kind:'rod',a:{...b,y:.125},b:{...b,y:8},radius:.1,color:1},
+    {kind:'stack',base:1,pitch:2,sequence:[0,0]},
+  ],floors:[[{kind:'fan',center,y:0,radius:1,sides:8,color:1}]]});
+  expect(indexStructure(model)).toMatchObject({schema:2,xz:[1/3,-Math.PI,2,1,0,4],
+    parts:[{base:[0,1,2]},{a:[1,.125],b:[1,8]},{sequence:[0,0]}],floors:[[{center:0}]]});
+  expect(model.parts[0]).toMatchObject({base:[center,b,c]});
+});
 
 test('a terrace shares floor variants but accounts for each occupied level', () => {
   const center = {x:0,z:0};

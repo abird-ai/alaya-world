@@ -1,3 +1,4 @@
+import {indexStructure} from '../packages/sdk/src/index.ts';
 import {banks,quayModel} from './city-quay.ts';
 import {z} from 'zod';
 import {CourtError} from './court.ts';
@@ -180,7 +181,9 @@ export function waterfrontModels(data:Marina,design:Art,ways:Record<string,numbe
   for (const m of [lamp,...buildings.map(b => b.model),...runs.flatMap(r => r.models)]) checkPaint(m,paint.marina);
   for (const {model} of court.sections) checkPaint(model,paint.kallang);
   const sites = [...buildings.map(({model,...site}) => ({...site,foot:model.foot!,palette:'marina',sections:[{model}]})),court]
-    .map(({outline,...site}) => ({...site,cm:offsetsCm(outline)}));
-  return {...rest,quay,riverfront,shore:banks(data.shore,design.survey.basin),barrage:{roofs,deck:b.deck},sites,runs,fronts,grove,
+    .map(({outline,sections,...site}) => ({...site,cm:offsetsCm(outline),
+      sections:sections.map(s => ({...s,model:indexStructure(s.model)}))}));
+  return {...rest,quay,riverfront,shore:banks(data.shore,design.survey.basin),barrage:{roofs,deck:b.deck},sites,
+    runs:runs.map(r => ({...r,models:r.models.map(indexStructure)})),fronts,grove,
     promenade:{...path,pole:{radius:pole,sides:10},lamp},boards:{...board,items:boards}};
 }

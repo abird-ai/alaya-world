@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.32 tool. `city` checks one district. `catalog` checks the
+Use the local dev.33 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,12 +122,14 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.32 pairs `art.waterfront` and `art.skypark` with the `marina`
+- dev.33 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
   [Crossings and stadiums](../src/city-waterfront.ts) and the
-  [Riverside frontage](../src/city-riverside.ts) use Structure 1.
+  [Riverside frontage](../src/city-riverside.ts) use checked Structure 1
+  forms. [Index](../packages/sdk/src/structure.ts) their shared plan
+  points for Structure 2 transport after checking palette and cost.
   Keep earlier layouts paired with their own compiler and shell.
 - Match entire oriented SGC2 outlines. The folded roof also needs the
   upper outline and both measured heights. The residential frame follows
@@ -282,8 +284,10 @@ mapped outlines. A plain street city can use it without a layout:
 ### Site layouts
 
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
-  and add that file alongside it (64 KiB). The SDK equivalent passes the
-  parsed layout as the fifth argument to `compileCity`. No other paths.
+  and add that file alongside it (64 KiB). A layout may declare one
+  adjacent survey with `"coast":"coast.json"` (also 64 KiB). No other
+  paths. Pass the resolved layout object, including the parsed coast
+  selection, as the fifth argument to `compileCity`.
 - [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
   z south in metres. Ways use map IDs; node offsets use the selected road
   pack's local node indices. A trail path is an ordered list of ways or a
@@ -302,15 +306,23 @@ mapped outlines. A plain street city can use it without a layout:
 - `downtown` binds each way to its footprint. List the eight market
   spokes in ring order. The temple starts on the edge from its first
   vertex to `second`. ION uses the podium height, not the tower height.
-- [Beach and anchorage](../src/city-coast.ts) indices use the full
+- [Coast 1](../src/city-coast.ts): give `shore.first` and a contiguous
+  `shore.line`, the complete `park` ring and the trimmed `walk`. Supply
+  ordered [x,z] pairs on the centimetre grid without repeating the first
+  point. The worker compares every position before rendering.
+- Beach and anchorage indices use the full
   mainland ring, increasing east to west. Each reach is [start, end]
   or [start, end, rock tip]. Leave gaps for piers and inlets. Verify
   both axis marks and the jetty channel against the selected pack.
   Offshore stations must decrease in x. Rows run west for `run` metres;
   `depth` and `spread` measure seaward distance, not water depth.
-- In `coast`, match park and mainland separately. Pair each open shelter
-  with its replaced footprint. Jetty half-width, head half-depth and
-  transverse reach share one centreline. Rod offsets must fit the head.
+- [Pier 1](../packages/sdk/src/pier.ts): give the entire second trail
+  as `jetty.line` and its internal way breaks as vertex indices in
+  `joins`. Check every way in order. The middle of `jetty.cross` shares
+  the last node, its first node meets the short survey stub. Match the
+  stub end and width without extending pedestrian access.
+- Provide full `outline` rings for shelters and arcades. Only shelter
+  roofs are replaced; columns, tables and the playground stay solid.
   Arcade `open` lists serving edges; signs use [edge, metres along].
   Terrace roofs use [first vertex, last vertex, high edge in metres].
   Market hips span vertices a to b with optional fractional cuts (0 to 1).

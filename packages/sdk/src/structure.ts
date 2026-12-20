@@ -150,3 +150,31 @@ export type Structure = z.output<typeof structure>;
 export function compileStructure(source: unknown): Structure {
   return structure.parse(source);
 }
+
+// Transport for checked models. Share horizontal positions across storeys,
+// keeping each elevation and every authored double. No indexing of paint,
+// scales, nested trim, floor sequences or the identifying footprint.
+export function indexStructure({parts,floors,...model}:Structure) {
+  const xz:number[] = [], ids = new Map<string,number>();
+  function ref(p:z.output<typeof point> & {y?:number}) {
+    const key = p.x+','+p.z;
+    let i = ids.get(key);
+    if (i===undefined) {
+      ids.set(key,i=ids.size);
+      xz.push(p.x,p.z);
+    }
+    return p.y===undefined ? i : [i,p.y];
+  }
+  function member(p:Structure['parts'][number]) {
+    const row:Record<string,unknown> = {...p};
+    for (const k of ['a','b','c','d','center','peak','origin'] as const)
+      if (k in p) row[k] = ref(row[k] as z.output<typeof point>);
+    for (const k of ['base','top','path','front','back']) {
+      const line = row[k];
+      if (Array.isArray(line)) row[k] = line.map(ref);
+    }
+    return row;
+  }
+  const indexed = parts.map(member), levels = floors?.map(row => row.map(member));
+  return xz.length ? {...model,schema:2 as const,xz,parts:indexed,floors:levels} : {...model,parts,floors};
+}
