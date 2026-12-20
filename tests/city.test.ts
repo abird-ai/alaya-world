@@ -1,6 +1,7 @@
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {compileCity} from '../src/index.ts';
+import {beach} from '../src/city-coast.ts';
 import {circuit, gardenBridge} from '../src/city-marina.ts';
 import {terrain} from '../src/city-peninsula.ts';
 
@@ -15,6 +16,14 @@ test('portal corrections identify distinct samples on the selected relief grid',
   expect(valid([[0,-5,5]])).toBe(false);
   expect(valid([[20,-20,5]])).toBe(false);
   expect(valid([[0,0,1],[0,0,2]])).toBe(false);
+});
+
+test('sand and rock spans may share a tip but cannot overlap or run backwards', () => {
+  const from = {x:50,z:0,index:2}, to = {x:0,z:10,index:12};
+  const valid = (reaches: number[][]) => beach.safeParse({from,to,reaches}).success;
+  expect(valid([[2,4,6],[6,8],[10,12]])).toBe(true);
+  expect(valid([[2,4,6],[5,8]])).toBe(false);
+  expect(valid([[2,4,3]])).toBe(false);
 });
 
 test('a boat circuit closes implicitly with a bounded last leg', () => {

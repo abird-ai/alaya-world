@@ -1,7 +1,8 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
 import {angle, pose, color, way, ways, group, coordinate, fade, point, size, index, foot, label, northSouth, axis,
-  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle} from './city-shapes.ts';
+  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, validSegment} from './city-shapes.ts';
+import {coast, coastFootprints} from './city-coast.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
 import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
 
@@ -28,26 +29,14 @@ const exit = z.strictObject({
   foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
   side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
 });
-const arcade = z.strictObject({
-  foot, open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
-});
-const hip = z.strictObject({
-  a: index, b: index, width: size, from: z.number().min(0).max(1).default(0),
-  to: z.number().min(0).max(1).default(1), hall: z.boolean().default(false),
-});
-const coast = z.strictObject({
-  start: point, end: point, land: point.extend({count: z.int().min(3).max(65535)}), park: foot,
-  name: label, axis, lawn: vicinity, playground: vicinity.extend({axis}), picnic: point,
-  signs: z.array(z.strictObject({at: point, title: label, sub: label})).max(32),
-  shelters: z.array(z.strictObject({foot, center: point})).max(32),
-  shade: z.array(point.extend({scale: size.min(.2).max(3)})).max(128),
-  jetty: z.strictObject({
-    half: size.min(2).max(8), head: size.min(3).max(12), reach: size.max(60),
-    rods: z.array(coordinate).max(32),
-  }).refine(j => j.reach > j.half && j.rods.every(z => Math.abs(z) < j.reach), 'Invalid fishing deck'),
-  terraces: z.array(arcade.extend({height: size.min(4.16), roofs: z.array(z.tuple([index,index,size.min(4.32)])).max(32)})).max(32),
-  markets: z.array(arcade.extend({roofs: z.array(hip).max(32)})).max(32),
-});
+const downtown = z.strictObject({
+  market: anchored.extend({way, spokes: z.array(index).length(8)})
+    .refine(({foot,spokes}) => spokes.every((v,i) => v < foot.count && (!i || v > spokes[i-1]!)), 'Invalid market spokes'),
+  temple: z.strictObject({way, foot, second: point})
+    .refine(t => validSegment(t.foot,t.second), 'Invalid temple edge'),
+  ion: anchored.extend({way, height: size}),
+  chinatown: bounds.safeExtend({below: size}),
+}).refine(({market,temple,ion}) => new Set([market.way,temple.way,ion.way]).size === 3, 'Duplicate downtown way');
 const bandstand = z.strictObject({center: point, spur: point})
   .refine(({center:a,spur:b}) => Math.hypot(a.x-b.x,a.z-b.z) >= 1, 'Invalid bandstand approach');
 const hill = z.strictObject({
@@ -138,7 +127,7 @@ const layout = z.strictObject({
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: z.strictObject({origin: point, east: point, halls: z.array(hall).length(4), tower: foot, atrium: foot,
     overlaps: z.array(foot).max(32), north: line, south: line}).optional(),
-  coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
+  downtown: downtown.optional(), coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
   peninsula: peninsula.optional(),
@@ -167,16 +156,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     checkHill(data.hill);
     footprints.push(data.hill.gate);
   }
-  if (coast) {
-    for (const {foot,open,signs} of [...coast.terraces, ...coast.markets]) {
-      if (open.some(i => i >= foot.count) || signs.some(([i]) => i >= foot.count)) throw new CourtError('Invalid arcade edge');
-      footprints.push(foot);
-    }
-    footprints.push(...coast.shelters.map(s => s.foot));
-    if (coast.terraces.some(t => t.roofs.some(([a,b,y]) => a === b || Math.max(a,b) >= t.foot.count || y > t.height)) ||
-      coast.markets.some(m => m.roofs.length === 0 ? m.foot.count !== 4 :
-        m.roofs.some(({a,b,from,to,hall,width}) => a === b || Math.max(a,b) >= m.foot.count || from >= to || hall && width <= 8.9)))
-      throw new CourtError('Invalid arcade roof');
+  if (coast) footprints.push(...coastFootprints(coast));
+  if (data.downtown) {
+    const {market,temple,ion} = data.downtown;
+    footprints.push(market.foot,temple.foot,ion.foot);
   }
   if (data.lakeside) {
     const {crestBoards,drawOff,lodge,sheds,shelter} = data.lakeside;

@@ -29,6 +29,15 @@ No application checkout, network, regional scripts or account required.
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.
+- `downtown` binds each way to its footprint. List the eight market
+  spokes in ring order. The temple starts on the edge from its first
+  vertex to `second`. ION uses the podium height, not the tower height.
+- [Beach and anchorage](../src/city-coast.ts) indices use the full
+  mainland ring, increasing east to west. Each reach is [start, end]
+  or [start, end, rock tip]. Leave gaps for piers and inlets. Verify
+  both axis marks and the jetty channel against the selected pack.
+  Offshore stations must decrease in x. Rows run west for `run` metres;
+  `depth` and `spread` measure seaward distance, not water depth.
 - In `coast`, match park and mainland separately. Pair each open shelter
   with its replaced footprint. Jetty half-width, head half-depth and
   transverse reach share one centreline. Rod offsets must fit the head.
