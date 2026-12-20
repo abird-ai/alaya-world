@@ -31,3 +31,10 @@ Private source package, not a published dependency. Import from
   Runs repeat at explicit stations; the 65,536-unit surface budget counts
   every placement, including close details and paired suspension cables.
   See [a local trestle](tests/span.test.ts).
+- [`compileSweep`](src/sweep.ts) stations a curved path (≤500 m, 2–256
+  points) for a named deck. Rail limits and cuts use distance along the
+  polyline, not grade stations. At up to 32 ordered interior joints,
+  specify a platform depth along the normal (side +1 uses `(uz,-ux)`).
+  The mouth spans twice the half-width. Keep mouths apart and inside
+  the rails. The inset stops contact short of the rounded rim.
+  See [a gallery without an atlas](tests/sweep.test.ts).
