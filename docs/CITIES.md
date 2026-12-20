@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.20 tool. `city` checks one district. `catalog` checks the
+Use the local dev.21 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -53,6 +53,19 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
 - Use a local place ID for an area or guide reference. Use aliases for
   durable old links. Optional `search` strings are local spellings or
   abbreviations, never routes. Labels and camera presets are data, not scripts.
+
+### Visit options
+
+- `visit` selects a view range in metres (500–12,000), panorama
+  (`none`, `open`, `basin`), trails (`none`, `follow`, `promenade`) and
+  waters (`none`, `ocean`, `basin`). Plain streets can select open views
+  and follow existing trails without a site layout.
+- `arrivalCaption`, `coast`, `crossing`, `levels` and the promenade's
+  `guide` and `circuit` are local place IDs. Check the corresponding
+  layout and walk inputs together. The gallery owns its title, level
+  names, descriptions, arrival cue and bridge captions.
+- A selection can request only supported behavior. It cannot name a
+  provider, load code, grant a Live room or waive a physical review.
 
 ### Reusable facades
 

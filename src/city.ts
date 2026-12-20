@@ -48,6 +48,14 @@ const suspension = z.strictObject({
 const ids = z.array(slug).max(256);
 const extent = z.number().min(100).max(200000);
 const chart = z.strictObject({x: z.number(), z: z.number(), width: extent, height: extent, shore: slug.optional()});
+// Independent options, not a scene preset. References resolve in this city.
+const visit = z.strictObject({
+  range: z.number().min(500).max(12000), panorama: z.enum(['none','open','basin']),
+  trails: z.enum(['none','follow','promenade']), waters: z.enum(['none','ocean','basin']),
+  coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
+  promenade: z.strictObject({guide: slug, circuit: slug}).optional(),
+  levels: slug.optional(),
+});
 const city = z.strictObject({
   schema: z.literal(1), region: text, id: slug, key: slug, canonical: path, center: point,
   bounds: z.strictObject({south: lat, north: lat, west: lon, east: lon}), grid, chart,
@@ -61,6 +69,7 @@ const city = z.strictObject({
     z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
   deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
   scene: z.enum(['singapore','san-francisco','streets']).default('streets'),
+  visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -120,6 +129,16 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     throw new CourtError('Invalid bridge section');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses);
+  if (data.visit) {
+    const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
+    for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
+      if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
+    if ((promenade && !data.walks.includes(promenade.guide)) ||
+      (waters === 'ocean' && !site?.peninsula) || (panorama === 'basin' && waters !== 'basin') ||
+      (waters === 'basin' && !promenade) ||
+      ((levels || promenade || crossing || trails === 'promenade') && !site?.marina) ||
+      (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
+  }
   if (site?.peninsula) {
     const reserved = new Set(Object.values(site.peninsula.skyline).flatMap(s => 'way' in s ? [s.way] : []));
     if (data.art.facades.some(m => reserved.has(m.way))) throw new CourtError('Duplicate skyline facade');

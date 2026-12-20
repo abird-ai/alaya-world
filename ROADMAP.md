@@ -35,6 +35,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   18 Earth tests, one independent ramp test, browser bundle and standalone
   compiles passed. Two different regional recipes emit Deck 1; the client
   matched meshes and sampled contact at 118 directory entries.
+- [x] Validate visit options and local bindings independently of scene
+  names. dev.21: both reviewed regional compiles and 18 Earth tests passed.
+  Tuned site and terrain models still require matching target support.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

@@ -81,6 +81,10 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => cityCatalog([source,{...source, key:'other', places:places.map(p=>({...p,id:'other-'+p.id}))}]))
     .toThrow(/Duplicate route/);
   expect(() => cityCatalog([build({}, {scene:'singapore'})])).toThrow(/Incompatible scene/);
+  const visit = {range:1800,panorama:'open',trails:'follow',waters:'none'} as const;
+  expect(build({}, {visit}).visit).toEqual(visit);
+  expect(() => build({}, {visit:{...visit,levels:'absent'}})).toThrow(/Unknown visit/);
+  expect(() => build({}, {visit:{...visit,panorama:'basin'}})).toThrow(/dependency/);
   expect(() => build({}, {scene:'./plugin.js'})).toThrow(/city.json/);
   expect(() => cityCatalog([build({}, {packs:{...map.packs,relief:pack}})])).toThrow(/Unsupported street/);
   expect(places[0]!.start).toEqual(pier.start);

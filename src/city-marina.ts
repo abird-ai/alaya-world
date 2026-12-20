@@ -100,7 +100,7 @@ function spans(pairs: z.infer<typeof vault>, n: number) {
 // Four roof points, a descending walk, stairs and a level landing. Only the indoor crossing is unmapped.
 export const gardenBridge = z.strictObject({
   hall: ring(6), groundFrom: coordinate, path: z.array(elevated).length(10), legs: z.array(way.nullable()).length(9),
-  approach: z.array(point).min(2).max(64), labels: z.tuple([coordinate,coordinate,coordinate]),
+  approach: z.array(point).min(2).max(64), labels: z.tuple([coordinate,coordinate,coordinate]), captions: z.tuple([label,label,label]).optional(),
 }).refine(({path,groundFrom,legs,approach,labels}) => {
   if (path.length !== 10 || groundFrom < path[5]!.x || groundFrom >= path[8]!.x) return false;
   return path.every(({x,y},i) => (!i || x > path[i-1]!.x && validSegment(path[i-1]!,path[i]!)) &&
@@ -114,8 +114,9 @@ export const gardenBridge = z.strictObject({
 const pair = z.tuple([coordinate,coordinate]);
 const sections = z.array(pair).min(2).max(64)
   .refine(a => a.every(([l,r],i) => l < r && (!i || a[i-1]![1] < l)), 'Overlapping gallery spans');
-const level = (height: number) => z.strictObject({height: z.literal(height), name: label});
+const level = (height: number) => z.strictObject({height: z.literal(height), name: label, detail: label.optional(), arrival: label.optional()});
 export const gallery = z.strictObject({
+  title: label.optional(),
   levels: z.tuple([level(-11),level(-5.5),level(0),level(16.5)]),
   spine: z.array(pair).min(8).max(64), portals: sections.length(3), branches: sections.length(3),
   crossings: sections, escalators: z.array(coordinate).min(1).max(12), halls: z.tuple([pair,pair,pair]),
