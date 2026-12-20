@@ -75,6 +75,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   and glazed frontage profiles. Local dev.30: 18 Earth and 12 core tests,
   browser core and both regional compiles passed. Exact centimetre
   offsets saved 18,643 bytes; SG uses 361,951 of 393,216 bytes.
+- [x] Compile [Gallery 1](docs/CITIES.md#connected-galleries) and
+  the four-level Earth binding with a roof-to-street crossing.
+  Local dev.31: 18 Earth and 13 core tests, browser core and both
+  regional compiles passed. SG uses 374,928 of 393,216 bytes.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

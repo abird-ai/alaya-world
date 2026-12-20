@@ -4,7 +4,6 @@ import {angle,color,foot,index,size} from './city-shapes.ts';
 
 const anchor = (count:number) => foot.extend({count:z.literal(count),first:index.max(count-1)});
 const steps = z.int().min(2).max(32);
-const gallery = z.strictObject({base:z.literal(15),rise:size,steps,bay:size.min(1)});
 const museum = z.strictObject({
   radius:size,sides:z.int().min(10).max(96),waist:size,angle,heights:z.array(size.min(28)).length(10),
   steps,half:steps.max(12),outer:color,inner:color,light:color,edge:color,
@@ -23,7 +22,7 @@ const section = z.strictObject({
 // selected street pack, including the elevated ring that has no floor.
 export const skypark = z.strictObject({
   palette:z.strictObject({pearl:color,steel:color,bronze:color,aluminium:color}),
-  joins:z.tuple([anchor(6),anchor(5),anchor(8),anchor(35)]),terrace:section,museum,gallery,
+  joins:z.tuple([anchor(6),anchor(5),anchor(8),anchor(35)]),terrace:section,museum,
 }).transform(({terrace:t,joins,palette,...rest},ctx) => {
   const model = terrace.safeParse({...t,count:joins[3].count,
     towers:t.towers.map((tower,i) => ({...tower,count:joins[i].count})),

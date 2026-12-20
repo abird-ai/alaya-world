@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.30 tool. `city` checks one district. `catalog` checks the
+Use the local dev.31 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,7 +122,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.30 pairs `art.waterfront` and `art.skypark` with the `marina`
+- dev.31 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
@@ -169,6 +169,25 @@ mapped outlines. A plain street city can use it without a layout:
   height. Keep every source contact. Three more stems use closed path
   outlines. Check the ordered loops and raised path against SGR1;
   the suspended deck is scenery, not a route.
+
+### Connected galleries
+
+- [Gallery 1](../packages/sdk/src/gallery.ts) cuts the floor at bends,
+  crossings and openings. Divide shops between jambs, not at each cut.
+  Keep the lower display beyond the final escalator and place each boat
+  inside a single straight wet span.
+- The [Earth binding](../src/city-gallery.ts) selects two basement
+  levels, street and roof. Use `marina.shoppes.design` for the vault,
+  entrances, gallery frame spacing, canal, transfer paths and signs.
+  Lift, upper flight and roof opening share the flat central landing.
+  Reserve the full apron on both ends of each straight belt.
+- Supply the shell, podium, water and atrium in SGC2 order. The reversed
+  shell edge fixes the local frame. The roof walk must reach the first
+  mapped node. Match each outdoor link by direction, grade, width, class,
+  flags and node continuity. The indoor gap alone has no street record.
+  Review the final stair and landing from both directions.
+- Keep earlier city layouts with their own compiler and shell.
+  Compiling a plan does not qualify a route for public access.
 
 ### Span assemblies
 
@@ -319,10 +338,9 @@ mapped outlines. A plain street city can use it without a layout:
   Supertree rings by tree. Terrace stations use metres along the promenade.
   Stage facings are unit vectors. Sculpture parts use local centres and
   radii ordered along the jet, across the face, then up.
-- `shoppes.gallery` uses stations along the frontage, offsets inland.
-  Order the spine, openings and crossing spans; reserve both ends of
-  each 14 m escalator. The lift needs a straight landing and clearance
-  for the standard car. Floor labels follow the supported level profile.
+- [`shoppes.gallery`](#connected-galleries) uses stations along the
+  frontage and offsets inland. Keep floor labels and lift clearance
+  aligned with the supported level profile.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.

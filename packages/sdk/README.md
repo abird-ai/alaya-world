@@ -42,6 +42,13 @@ Private source package, not a published dependency. Import from
   distance, not vertex count. Vaults use explicit pairs. The `covered`
   profile emits nothing. Bind a base or covering volume separately.
   Visual height does not change occupancy.
+- [`compileGallery`](src/gallery.ts) divides a curved arcade into
+  floor panels, storefront rows, roof frames and lower infill. Supply
+  increasing [station, depth] pairs in metres (≤1,000 m frontage).
+  Each escalator bed needs a crossing at both ends with room for its
+  apron. A bend splits the paving, not the belt or retail pitch.
+  See [the independent example](tests/gallery.test.ts). Storeys,
+  entrances, street joins and permission to walk stay with the host.
 - [`compileTerrace`](src/terrace.ts) groups up to 128 storeys on one to
   eight towers under a shared deck. Supply directed front indices, tower
   depths, bends and ascending cap layers from bearing to roof. Pool and

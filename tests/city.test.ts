@@ -2,7 +2,8 @@ import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {cityCatalog, cityPackage, compileCity} from '../src/index.ts';
 import {beach} from '../src/city-coast.ts';
-import {circuit, gallery, gardenBridge} from '../src/city-marina.ts';
+import {circuit} from '../src/city-marina.ts';
+import {gallery, gardenBridge} from '../src/city-gallery.ts';
 import {terrain} from '../src/city-peninsula.ts';
 
 test('portal corrections identify distinct samples on the selected relief grid', () => {
@@ -35,7 +36,7 @@ test('a boat circuit closes implicitly with a bounded last leg', () => {
 
 test('the indoor bridge gap joins a level roof to a descending walk and level landing', () => {
   const path = [16.5,16.5,16.5,16.5,12,9,6,3,0,0].map((y,x) => ({x,y,z:0}));
-  const bridge = {hall:{x:2,z:0,count:6}, groundFrom:6, path, legs:[1,1,null,2,3,4,4,5,6],
+  const bridge = {hall:[[2,-1],[3,-1],[4,0],[3,1],[2,1],[1,0]], groundFrom:6, path, legs:[1,1,null,2,3,4,4,5,6],
     approach:[{x:10,z:0},{x:11,z:1}], labels:[1,2,3]};
   expect(gardenBridge.parse(bridge).path).toEqual(path);
   expect(gardenBridge.safeParse({...bridge,groundFrom:8}).success).toBe(false);
