@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
-import {compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
+import {cityCatalog, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
 import type {PreviewTool} from './preview.ts';
 
 const args = process.argv.slice(2);
@@ -10,9 +10,22 @@ const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
   alaya-world [--workspace <region>] city <district>
+  alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
 const errorText = (error: unknown) => error instanceof CourtError ? error.message : 'Court operation failed';
+
+function cityJSON({places,layout,...map}: ReturnType<typeof compileCity>) {
+  // One row per stop keeps location edits reviewable in selected snapshots.
+  const fields = Object.entries(map).filter(([,v]) => v !== undefined).map(([key,value]) => '  '+JSON.stringify(key)+': '+JSON.stringify(value));
+  if (layout) {
+    const parts = Object.entries(layout).filter(([,v]) => v !== undefined)
+      .map(([key,value]) => '    '+JSON.stringify(key)+': '+JSON.stringify(value));
+    fields.push('  "layout": {\n'+parts.join(',\n')+'\n  }');
+  }
+  fields.push('  "places": [\n'+places.map(p => '    '+JSON.stringify(p)).join(',\n')+'\n  ]');
+  return '{\n'+fields.join(',\n')+'\n}';
+}
 
 async function interactive(preview: ReturnType<typeof createPreview>) {
   const lines = createInterface({input:process.stdin});
@@ -85,16 +98,14 @@ try {
   if (command === '--help' || !command) {
     console.log(usage);
   } else if (command === 'city' && district && !extra.length) {
-    const {places, layout, ...map} = workspace(root).city(district);
-    // One row per stop keeps location edits reviewable in selected snapshots.
-    const fields = Object.entries(map).map(([key,value]) => '  '+JSON.stringify(key)+': '+JSON.stringify(value));
-    if (layout) {
-      const parts = Object.entries(layout).filter(([,v]) => v !== undefined)
-        .map(([key,value]) => '    '+JSON.stringify(key)+': '+JSON.stringify(value));
-      fields.push('  "layout": {\n'+parts.join(',\n')+'\n  }');
-    }
-    fields.push('  "places": [\n'+places.map(p => '    '+JSON.stringify(p)).join(',\n')+'\n  ]');
-    console.log('{\n'+fields.join(',\n')+'\n}');
+    console.log(cityJSON(workspace(root).city(district)));
+  } else if (command === 'catalog' && args.length > 1 && args.length <= 65 && args.length % 2 === 1) {
+    const cities = [];
+    for (let i = 1; i < args.length; i += 2) cities.push(workspace(args[i]!).city(args[i+1]!));
+    const catalog = cityCatalog(cities);
+    const entries = Object.entries(catalog.cities).map(([id,c]) =>
+      '  '+JSON.stringify(id)+': '+cityJSON(c).replaceAll('\n','\n  '));
+    console.log('{"schema":'+catalog.schema+',"cities":{\n'+entries.join(',\n')+'\n}}');
   } else if (command === 'mcp' && (args.length === 1 || district === '--preview' && extra.length === 1)) {
     const {serve} = await import('./mcp.ts');
     const run = workspace(root);

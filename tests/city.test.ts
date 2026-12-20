@@ -1,8 +1,8 @@
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
-import {compileCity} from '../src/index.ts';
+import {cityCatalog, compileCity} from '../src/index.ts';
 import {beach} from '../src/city-coast.ts';
-import {circuit, gardenBridge} from '../src/city-marina.ts';
+import {circuit, gallery, gardenBridge} from '../src/city-marina.ts';
 import {terrain} from '../src/city-peninsula.ts';
 
 test('portal corrections identify distinct samples on the selected relief grid', () => {
@@ -43,6 +43,19 @@ test('the indoor bridge gap joins a level roof to a descending walk and level la
   expect(gardenBridge.safeParse({...bridge,path:path.with(8,{x:8,y:1,z:0})}).success).toBe(false);
 });
 
+test('a gallery must connect both escalator ends and fit the lift on a flat landing', () => {
+  const plan = {
+    levels:[-11,-5.5,0,16.5].map(height => ({height,name:String(height)})),
+    spine:[[-90,0],[-80,2],[-40,5],[-25,8],[25,8],[40,5],[80,2],[90,0]],
+    portals:[[-80,-70],[-35,35],[40,60]], branches:[[-60,-50],[-9,9],[50,65]],
+    crossings:[[-90,-80],[35,50],[64,90]], escalators:[50], halls:[[-50,30],[0,18],[60,40]],
+    lift:{station:-5.8,landing:14,shaft:18.7,left:-7.7,right:-3.9,front:16.9,back:20.6},
+  };
+  expect(gallery.safeParse(plan).success).toBe(true);
+  expect(gallery.safeParse({...plan,escalators:[49]}).success).toBe(false);
+  expect(gallery.safeParse({...plan,lift:{...plan.lift,right:-4.5}}).success).toBe(false);
+});
+
 test('a city resolves local starts but cannot grant authority or address another city', () => {
   const region = {...registry.regions.find(r => r.id === 'earth/us'), schema: 1,
     kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
@@ -57,7 +70,18 @@ test('a city resolves local starts but cannot grant authority or address another
   const home = {id: 'sample', name: 'Sample', path: '', entry: 'pier', icon: 'water'};
   const pier = {id: 'pier', name: 'Pier', path: '/pier', start: {view: center, heading: 12}, icon: 'bridge'};
   const build = (row = {}, change = {}) => compileCity(region,'sample',{...map,...change},[home,{...pier,...row}]);
-  const {places} = build();
+  const source = build({search:['The Jetty']});
+  const {places} = source;
+  const catalog = cityCatalog([source]);
+  expect(catalog.cities.sample?.scene).toBe('streets');
+  expect(catalog.cities.sample?.places[1]!.search).toEqual(['The Jetty']);
+  expect(() => cityCatalog([source,source])).toThrow(/Duplicate asset key/);
+  expect(() => cityCatalog([source,{...source, key:'other'}])).toThrow(/Duplicate place/);
+  expect(() => cityCatalog([source,{...source, key:'other', places:places.map(p=>({...p,id:'other-'+p.id}))}]))
+    .toThrow(/Duplicate route/);
+  expect(() => cityCatalog([build({}, {scene:'singapore'})])).toThrow(/Incompatible scene/);
+  expect(() => build({}, {scene:'./plugin.js'})).toThrow(/city.json/);
+  expect(() => cityCatalog([build({}, {packs:{...map.packs,relief:pack}})])).toThrow(/Unsupported street/);
   expect(places[0]!.start).toEqual(pier.start);
   expect(places[1]!.canonical).toBe('/us/sample/pier');
   expect(places[1]!.short).toBe('/sample/pier');
@@ -66,6 +90,16 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => build({center: {lat: 10,lon: 10}})).toThrow(/Outside city/);
   expect(() => build({}, {highlights: ['unknown']})).toThrow(/guide stop/);
   expect(() => build({}, {room: 'sample'})).toThrow(/city.json/);
+
+  const tier = {form:'box',width:20,depth:15,base:2,rise:4,count:3,widthStep:-2,turn:.25,
+    material:'weave',color:'#defabc'};
+  const facade = {way:123,center:{x:1,z:2},tiers:[tier]};
+  const art = (...facades:unknown[]) => build({}, {art:{facades}});
+  const layers = art(facade).art.facades[0]!.layers;
+  expect(layers.map(l => [l.width,l.lo,l.hi,l.angle])).toEqual([[20,2,6,0],[18,6,10,.25],[16,10,14,.5]]);
+  expect(() => art(facade,facade)).toThrow(/city.json/);
+  expect(() => art({...facade,tiers:[{...tier,widthStep:-11}]})).toThrow(/city.json/);
+  expect(() => art({...facade,tiers:[tier,tier]})).toThrow(/city.json/);
 
   const paths = {center:{x:1,z:2}, range:500, closed:false, paths:['pierWays'], offsets:[]};
   const layout = {schema:1, frame:map.grid.frame, ways:{}, groups:{}, trails:{shore:paths}};

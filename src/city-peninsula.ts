@@ -82,9 +82,28 @@ const frontages = z.strictObject({
 });
 const model = z.strictObject({way, center: point});
 const rotated = model.extend({angle});
+const pyramid = rotated.extend({
+  base: size, shoulder: size, tip: size, arcade: size, crown: size, height: size,
+  levels: z.int().min(1).max(120), bays: z.int().min(1).max(48),
+  wings: z.strictObject({offset: size, width: size, depth: size, base: size, top: size}),
+  palette: z.strictObject({plinth: color, stone: color, wing: color, cap: color, rib: color}),
+}).refine(t => t.tip < t.shoulder && t.shoulder < t.base && t.arcade < t.wings.base &&
+  t.wings.base < t.wings.top && t.wings.top <= t.crown && t.crown < t.height, 'Invalid pyramid profile');
+const flute = z.strictObject({base: size, top: size, fromHeight: size, toHeight: size, radius: size, color})
+  .refine(f => f.fromHeight < f.toHeight, 'Inverted flute');
+const lookout = model.extend({
+  pedestal: z.strictObject({radius: size, height: size}), shaft: z.strictObject({base: size, top: size, height: size}),
+  flutes: z.tuple([flute,flute]),
+  cornice: z.strictObject({radius: size, depth: size, heights: z.array(size).min(1).max(16)}),
+  lantern: z.strictObject({radius: size, width: size, depth: size, base: size, top: size, spring: size, arch: size}),
+  cap: z.strictObject({radius: size, base: size, height: size}),
+}).refine(({pedestal,shaft,lantern:l,cap,cornice,flutes}) =>
+  pedestal.height < shaft.height && shaft.height === l.base && l.base < l.spring && l.spring < l.arch &&
+  l.arch < l.top && l.top <= cap.base && cap.base < cap.height && flutes.every(f => f.toHeight <= cap.height) &&
+  cornice.heights.every((y,i,a) => y <= cap.base && (!i || a[i-1]!+cornice.depth <= y)), 'Invalid lookout profile');
 const skyline = z.strictObject({
-  pyramid: rotated, lookout: model, rotunda: model, clock: rotated.extend({height: size}),
-  glasshouse: rotated, twisted: rotated, arena: model, steeple: rotated,
+  pyramid, lookout, rotunda: model, clock: rotated.extend({height: size}),
+  glasshouse: rotated, steeple: rotated,
   tapered: model.extend({sections: z.array(z.tuple([size, z.number().positive().max(2)])).min(1).max(32)}),
   hall: anchored.extend({angle, height: size}),
   radio: anchored.extend({shaft: z.array(z.tuple([z.number().min(0).max(500),size,size,size])).min(1).max(16)}),

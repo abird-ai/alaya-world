@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, registered, slug} from './court.ts';
+import {facades} from './city-facades.ts';
 import {compileLayout} from './city-layout.ts';
 import {color, group, way} from './city-shapes.ts';
 
@@ -18,6 +19,7 @@ const shot = z.strictObject({
 const place = z.strictObject({
   id: slug, name: text, path: z.union([z.literal(''), path]),
   start: z.union([slug, view, road]).optional(), entry: slug.optional(), center: point.optional(),
+  search: z.array(text).min(1).max(16).optional(),
   aliases: z.array(path).max(12).optional(), tags: z.array(slug).max(8).optional(), area: slug.optional(),
   icon: z.enum(['bridge','water','leaf','landmark']), caption: text.optional(),
   story: z.strictObject({image: z.union([slug,z.literal(true)]).optional(), caption: text.optional(), address: text.optional()}).optional(),
@@ -57,8 +59,9 @@ const city = z.strictObject({
   landings: z.record(group,
     z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
   deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
+  scene: z.enum(['singapore','san-francisco','streets']).default('streets'),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({skypark: skypark.optional(), suspension: suspension.optional()}),
+  art: z.strictObject({facades: facades.default([]), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
 function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z.output<T> {
@@ -113,5 +116,44 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     suspension.shaft.some(([lo,hi],i) => lo >= hi || i > 0 && lo !== suspension.shaft[i-1]![1])))
     throw new CourtError('Invalid bridge section');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
-  return {...data,places,layout: data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses)};
+  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses);
+  if (site?.peninsula) {
+    const reserved = new Set(Object.values(site.peninsula.skyline).flatMap(s => 'way' in s ? [s.way] : []));
+    if (data.art.facades.some(m => reserved.has(m.way))) throw new CourtError('Duplicate skyline facade');
+  }
+  return {...data,places,layout:site};
+}
+
+type City = ReturnType<typeof compileCity>;
+
+// One reviewed set. Directory, asset and route identities must agree before
+// any of the cities can be selected. No inference from geography or packs.
+export function cityCatalog(selections: City[]) {
+  if (!selections.length || selections.length > 32) throw new CourtError('Expected 1–32 cities');
+  const keys = new Set<string>(), places = new Set<string>(), routes = new Set<string>();
+  for (const city of selections) {
+    const {key,scene,id,layout,packs,walks,art} = city;
+    if (keys.has(key)) throw new CourtError('Duplicate asset key: '+key);
+    keys.add(key);
+    if (scene === 'streets') {
+      if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
+          layout || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||
+          city.ways || city.landings || city.deckCorrections)
+        throw new CourtError('Unsupported street capability: '+id);
+    } else if (id !== scene || !layout || (scene === 'singapore'
+      ? key !== 'sg' || !layout.marina || !art.skypark || !packs.buses || !!packs.relief ||
+        walks.join(',') !== 'promontory,apex'
+      : key !== 'sf' || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length)) {
+      throw new CourtError('Incompatible scene: '+id);
+    }
+    for (const place of city.places) {
+      if (places.has(place.id)) throw new CourtError('Duplicate place: '+place.id);
+      places.add(place.id);
+      for (const route of new Set([place.canonical,place.short,...place.aliases ?? []])) {
+        if (routes.has(route)) throw new CourtError('Duplicate route: '+route);
+        routes.add(route);
+      }
+    }
+  }
+  return {schema:1, cities:Object.fromEntries(selections.map(c => [c.id,c]))};
 }

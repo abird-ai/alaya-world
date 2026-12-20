@@ -3,7 +3,7 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
 import {join} from 'node:path';
 import {compileCourt, CourtError, slug} from './court.ts';
 import {compileCity} from './city.ts';
-export {compileCity};
+export {compileCity, cityCatalog} from './city.ts';
 import {compileWaterfront} from './waterfront.ts';
 import {compileResidential} from './residential.ts';
 export {compileResidential, residentialLayout, residentialFamily} from './residential.ts';

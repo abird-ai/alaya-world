@@ -24,6 +24,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Singapore workspace example, including an edit and replacement.
 - [x] Compile [Singapore and San Francisco city selections](docs/CITIES.md)
   locally with the SDK and standalone CLI. Application selection is separate.
+- [x] Compose a checked catalog in display order. Share bounded facade
+  tiers with plain street cities; keep site-specific layouts explicit.
+  Local dev.17: 18 SDK tests and both regional inputs passed.
 - [ ] Release a pinned public tool and open the official hosted application's
   preview from one regional checkout. No release or hosted preview yet.
 - [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):

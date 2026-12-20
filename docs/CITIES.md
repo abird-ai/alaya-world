@@ -5,6 +5,29 @@ to stdout. In the SDK checkout use `bun src/cli.ts` in place of
 `alaya-world`. The SDK equivalent is `workspace(root).city(district)`.
 No application checkout, network, regional scripts or account required.
 
+## Compose a selection
+
+Use the local dev.17 tool. `city` checks one district. `catalog` checks the
+set, including pack roles, duplicate asset keys, place IDs and routes:
+
+```sh
+alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
+```
+
+- The SDK equivalent is `cityCatalog([workspace(root).city(district), …])`.
+  Supply 1–32 selections in display order. The result is catalog schema 1,
+  keyed by city ID. Paths to workspaces never appear in it.
+- Omit `scene` or use `streets` for flat streets, buildings, trees and
+  street detail. Supply roads, context and detail packs in one frame;
+  no site layout, relief, walks or buses. Use `art: {}` if no facades.
+- `singapore` and `san-francisco` require their matching city, packs and
+  site layout. Recompile these local drafts together. Names are closed
+  capabilities, not module paths. No regional code runs.
+- Compilation never installs a city. Review physical compatibility,
+  database notices and art rights separately.
+
+## Author a city
+
 - Edit `districts/<district>/city.json` and `places.json` (64 KiB each).
   See [the reader](../src/city.ts) for the supported fields.
 - The city owns the WGS84 window, local grid, traffic side, speed units,
@@ -17,7 +40,32 @@ No application checkout, network, regional scripts or account required.
   Atlas centres are not starts. Bearings are degrees clockwise from north;
   camera pitch is radians, lift and distance are metres.
 - Use a local place ID for an area or guide reference. Use aliases for
-  durable old links. Labels and camera presets are data, not scripts.
+  durable old links. Optional `search` strings are local spellings or
+  abbreviations, never routes. Labels and camera presets are data, not scripts.
+
+### Reusable facades
+
+`art.facades` binds visual tiers to mapped building ways. For example:
+
+```json
+{"way":123,"center":{"x":20,"z":35},"tiers":[
+  {"form":"footprint","base":0,"rise":6,"material":"stone","color":"#b6aba1"},
+  {"form":"box","base":6,"rise":4,"count":3,"width":16,"depth":12,
+   "widthStep":-1,"turn":0.1,"material":"glass","color":"#afc6ce"}
+]}
+```
+
+- `footprint` follows the existing ring. `box` and `oval` take full width
+  and depth in metres about the local centre. Repeat with `count`, adding
+  `widthStep`, `depthStep` and `turn` to each section. Angles in radians.
+  Heights start at the level plinth. Join successive tiers without gaps.
+- Use `stone`, `glass`, `weave` or `arcade`; `rows` sets facade divisions.
+  The [compiler](../src/city-facades.ts) expands at most 32 sections per
+  building, 128 buildings and 512 sections per city. Check the fit against
+  the original footprint. Art never opens a door or changes the walk.
+
+### Site layouts
+
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
   and add that file alongside it (64 KiB). The SDK equivalent passes the
   parsed layout as the fifth argument to `compileCity`. No other paths.
@@ -92,6 +140,12 @@ No application checkout, network, regional scripts or account required.
   to the x where ground-level walkers can join the garden steps, between
   path points 5 and 8 (zero-based, end excluded). Group concentric
   Supertree rings by tree. Terrace stations use metres along the promenade.
+  Stage facings are unit vectors. Sculpture parts use local centres and
+  radii ordered along the jet, across the face, then up.
+- `shoppes.gallery` uses stations along the frontage, offsets inland.
+  Order the spine, openings and crossing spans; reserve both ends of
+  each 14 m escalator. The lift needs a straight landing and clearance
+  for the standard car. Floor labels follow the supported level profile.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
