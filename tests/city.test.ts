@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
-import {cityCatalog, compileCity} from '../src/index.ts';
+import {cityCatalog, cityPackage, compileCity} from '../src/index.ts';
 import {beach} from '../src/city-coast.ts';
 import {circuit, gallery, gardenBridge} from '../src/city-marina.ts';
 import {terrain} from '../src/city-peninsula.ts';
@@ -73,6 +73,7 @@ test('a city resolves local starts but cannot grant authority or address another
   const source = build({search:['The Jetty']});
   const {places} = source;
   const catalog = cityCatalog([source]);
+  expect(new TextDecoder().decode(cityPackage(source))).toBe(JSON.stringify(catalog.cities[source.id]));
   expect(catalog.cities.sample?.scene).toBe('streets');
   expect(catalog.cities.sample?.places[1]!.search).toEqual(['The Jetty']);
   expect(() => cityCatalog([source,source])).toThrow(/Duplicate asset key/);

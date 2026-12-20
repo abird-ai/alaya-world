@@ -121,10 +121,19 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const reserved = new Set(Object.values(site.peninsula.skyline).flatMap(s => 'way' in s ? [s.way] : []));
     if (data.art.facades.some(m => reserved.has(m.way))) throw new CourtError('Duplicate skyline facade');
   }
-  return {...data,places,layout:site};
+  const {layout:_file,...map} = data;
+  return {...map,layout:site,places};
 }
 
 type City = ReturnType<typeof compileCity>;
+
+// Compact form of one reviewed catalog entry; no newline, wrapper or URLs.
+export function cityPackage(city: City) {
+  cityCatalog([city]);
+  const bytes = new TextEncoder().encode(JSON.stringify(city));
+  if (bytes.length > 384*1024) throw new CourtError('City package exceeds 384 KiB');
+  return bytes;
+}
 
 // One reviewed set. Directory, asset and route identities must agree before
 // any of the cities can be selected. No inference from geography or packs.

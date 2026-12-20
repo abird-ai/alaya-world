@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
-import {cityCatalog, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
+import {cityCatalog, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
 import type {PreviewTool} from './preview.ts';
 
 const args = process.argv.slice(2);
@@ -9,7 +9,7 @@ const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
 const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
-  alaya-world [--workspace <region>] city <district>
+  alaya-world [--workspace <region>] city|package <district>
   alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
@@ -99,6 +99,8 @@ try {
     console.log(usage);
   } else if (command === 'city' && district && !extra.length) {
     console.log(cityJSON(workspace(root).city(district)));
+  } else if (command === 'package' && district && !extra.length) {
+    process.stdout.write(cityPackage(workspace(root).city(district)));
   } else if (command === 'catalog' && args.length > 1 && args.length <= 65 && args.length % 2 === 1) {
     const cities = [];
     for (let i = 1; i < args.length; i += 2) cities.push(workspace(args[i]!).city(args[i+1]!));

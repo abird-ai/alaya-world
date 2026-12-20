@@ -7,7 +7,7 @@ No application checkout, network, regional scripts or account required.
 
 ## Compose a selection
 
-Use the local dev.17 tool. `city` checks one district. `catalog` checks the
+Use the local dev.18 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -17,6 +17,11 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
 - The SDK equivalent is `cityCatalog([workspace(root).city(district), …])`.
   Supply 1–32 selections in display order. The result is catalog schema 1,
   keyed by city ID. Paths to workspaces never appear in it.
+- `alaya-world --workspace ../alaya-world-sg package singapore > sg.bin`
+  emits one City 1 body (`cityPackage(workspace(root).city(district))`):
+  compact UTF-8 JSON, no trailing newline, ≤384 KiB. Same bytes as
+  `JSON.stringify(catalog.cities.singapore)`. Review the body and its
+  SHA-256 together. The application selects the digest, never a regional URL.
 - Omit `scene` or use `streets` for flat streets, buildings, trees and
   street detail. Supply roads, context and detail packs in one frame;
   no site layout, relief, walks or buses. Use `art: {}` if no facades.
