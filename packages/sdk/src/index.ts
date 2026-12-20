@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export {compileQuay, quay, type Quay} from './quay.ts';
 export {compileGallery, gallery, type Gallery} from './gallery.ts';
 export {compileTerrace, terrace, type Terrace} from './terrace.ts';
 export {compileFrontage, frontage, type Frontage} from './frontage.ts';

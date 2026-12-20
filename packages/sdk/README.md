@@ -42,6 +42,12 @@ Private source package, not a published dependency. Import from
   distance, not vertex count. Vaults use explicit pairs. The `covered`
   profile emits nothing. Bind a base or covering volume separately.
   Visual height does not change occupancy.
+- [`compileQuay`](src/quay.ts) prepares a stepped walk with two ramps.
+  Supply an axis in XZ metres. Positive offsets are to the left along
+  that axis. The outside riser sits at `width + (steps - 1) * tread`.
+  Reserve the lower apron for fixtures and their approach points; keep
+  stations distinct within each activity. See [the ramp example](tests/quay.test.ts).
+  Selecting street links and granting water support are host decisions.
 - [`compileGallery`](src/gallery.ts) divides a curved arcade into
   floor panels, storefront rows, roof frames and lower infill. Supply
   increasing [station, depth] pairs in metres (≤1,000 m frontage).

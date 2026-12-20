@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.31 tool. `city` checks one district. `catalog` checks the
+Use the local dev.32 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,7 +122,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.31 pairs `art.waterfront` and `art.skypark` with the `marina`
+- dev.32 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
@@ -188,6 +188,25 @@ mapped outlines. A plain street city can use it without a layout:
   Review the final stair and landing from both directions.
 - Keep earlier city layouts with their own compiler and shell.
   Compiling a plan does not qualify a route for public access.
+
+### Quays and boardwalks
+
+- [Quay 1](../packages/sdk/src/quay.ts) supplies the lower walk, graded
+  ends, risers and fixtures. Align `marina.terrace.section` with the
+  entire boulevard link. Retain the activity prefix and stations.
+- The [Earth binding](../src/city-quay.ts) joins the paved approach,
+  boulevard and timber walk in order. Each `links` entry counts directed
+  segments of one way. Piers consume the ordered `bayPier` group.
+  `at` indexes the timber line, not the complete approach. Keep rails
+  back at a direct junction. A separate landing needs an explicit step
+  link in the selected street pack. Neither drawing opens a building.
+- Use the directed `art.waterfront.survey.basin` ring for the shoreline,
+  rail breaks, lookout and bank courses. The fountain jet must cross
+  its selected pier edge. `shore.paths` stations run from the way start;
+  signed shade offsets, roof style and planting rows survive streaming.
+- Museum bays, canopy braces and pillars use metres from the first
+  outline vertex towards the last. The plaza follows the adjacent walk
+  in the opposite direction to the reservoir ring. Preserve its precision.
 
 ### Span assemblies
 

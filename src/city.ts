@@ -135,7 +135,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (!!site?.marina !== !!waterfront || !!waterfront !== !!hotel || waterfront && !paint)
     throw new CourtError('Missing waterfront layout or design');
   const marina = site?.marina && waterfront && paint && hotel &&
-    waterfrontModels(site.marina,waterfront,site.ways,{...paint,skypark:hotel.palette});
+    waterfrontModels(site.marina,waterfront,site.ways,site.groups.timber ?? [],data.ways?.bayPier ?? [],
+      {...paint,skypark:hotel.palette});
   const structures = [...art.structures ?? []];
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);

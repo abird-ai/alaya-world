@@ -1,3 +1,4 @@
+import {banks,quayModel} from './city-quay.ts';
 import {z} from 'zod';
 import {CourtError} from './court.ts';
 import {color,footprint,offsetsCm,point,size,visibility} from './city-shapes.ts';
@@ -157,8 +158,10 @@ export function waterfrontFootprints({survey:{barrage,kallang:k},bay:b,pavilions
     ...grove.rings.map(r => r.foot)];
 }
 
-export function waterfrontModels(data:Marina,design:Art,ways:Record<string,number>,paint:Record<string,Record<string,unknown>>) {
-  const {boards,...rest} = data;
+export function waterfrontModels(data:Marina,design:Art,ways:Record<string,number>,timber:number[],piers:number[],
+  paint:Record<string,Record<string,unknown>>) {
+  const {boards,riverfront:{pier,...riverfront},...rest} = data;
+  const quay = quayModel(data,design.survey.basin,ways,timber,piers);
   const {barrage:{gates,roofs},kallang,crossings} = design.survey;
   const fronts = {...bayFronts(design.bay,paint),...pavilionModels(design.pavilions,paint)};
   const {paths,skyway,...plants} = design.grove;
@@ -178,6 +181,6 @@ export function waterfrontModels(data:Marina,design:Art,ways:Record<string,numbe
   for (const {model} of court.sections) checkPaint(model,paint.kallang);
   const sites = [...buildings.map(({model,...site}) => ({...site,foot:model.foot!,palette:'marina',sections:[{model}]})),court]
     .map(({outline,...site}) => ({...site,cm:offsetsCm(outline)}));
-  return {...rest,barrage:{roofs,deck:b.deck},sites,runs,fronts,grove,
+  return {...rest,quay,riverfront,shore:banks(data.shore,design.survey.basin),barrage:{roofs,deck:b.deck},sites,runs,fronts,grove,
     promenade:{...path,pole:{radius:pole,sides:10},lamp},boards:{...board,items:boards}};
 }

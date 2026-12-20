@@ -79,6 +79,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   the four-level Earth binding with a roof-to-street crossing.
   Local dev.31: 18 Earth and 13 core tests, browser core and both
   regional compiles passed. SG uses 374,928 of 393,216 bytes.
+- [x] Bind [Quay 1](docs/CITIES.md#quays-and-boardwalks), the two pier
+  joins, exhibition hall, lookout and eight shore paths. Local dev.32:
+  18 Earth and 14 core tests, browser core and both regional compiles
+  passed. SG uses 385,733 of 393,216 bytes.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's
