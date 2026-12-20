@@ -7,7 +7,13 @@ No application checkout, network, regional scripts or account required.
 
 ## Compose a selection
 
-Use the local dev.19 tool. `city` checks one district. `catalog` checks the
+The dev.20 layouts compile the Helix shore strip and the east span
+approaches into [Deck 1](../packages/sdk/README.md). Author the measured
+ends in path order, not north-to-south order. Review the corresponding
+road pack together with the layout; the count includes inserted joins.
+Earlier experimental layouts require their matching client and compiler.
+
+Use the local dev.20 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {deck} from '../packages/sdk/src/index.ts';
 import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, way, ways} from './city-shapes.ts';
 
 const slope = z.number().min(-1).max(1);
@@ -37,6 +38,10 @@ const roadway = z.strictObject({
 const toll = z.strictObject({plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64)})
   .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
 const span = z.strictObject({
+  walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
+  mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
+  carriageway: z.strictObject({offset: size, drop: size}),
+  labels: z.strictObject({start: label, end: label, plaza: label, trail: label}),
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways, vista: ways, vistaStop: way, portals: z.strictObject({south: portal, north: portal}),
@@ -50,7 +55,21 @@ const span = z.strictObject({
     Math.abs(ramp.height+(ramp.start-s.south.z)*ramp.slope-(s.crest-s.rise)) < .05 &&
     s.profile.north.bend > north.z && s.profile.north.bend < s.north.z &&
     s.eastWalk.indexOf(s.gap.before) >= 1 && s.vista.at(-1) === s.vistaStop;
-}, 'Invalid bridge alignment');
+}, 'Invalid bridge alignment')
+  .refine(s => s.walk.through >= s.walk.halfWidth+s.walk.margin &&
+    Math.abs(s.carriageway.offset+s.walk.halfWidth-s.mouth.offset)<.001 &&
+    s.mouth.width<s.carriageway.offset, 'Invalid deck clearance')
+  .transform(({profile,walk,crest,rise,...s},ctx) => {
+    const {through,...contact} = walk;
+    const ends = [s.portals.south,s.portals.north].map(({x,z}) => ({x,z}));
+    const result = deck.safeParse({...contact,id:'east-walk',contact:'span',axis:{x:0,z:1},ends,
+      profile:{kind:'crown',from:s.north.z,to:s.south.z,crest,rise,before:profile.north,after:profile.south}});
+    if (!result.success) {
+      ctx.addIssue({code:'custom',message:result.error.issues[0]!.message});
+      return z.NEVER;
+    }
+    return {...s,through,walk:result.data};
+  });
 // Two 1,400 m cable runs meet at the common anchorage.
 const bay = z.strictObject({start: point, end: point, length: z.int().min(2800).max(5000).multipleOf(20),
   anchor: z.number().min(1400)})

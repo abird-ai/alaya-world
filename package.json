@@ -1,6 +1,6 @@
 {
   "name": "@alaya/world",
-  "version": "0.1.0-dev.19",
+  "version": "0.1.0-dev.20",
   "private": true,
   "type": "module",
   "description": "Local authoring tools for Ālaya World cities and outdoor court previews",
@@ -19,6 +19,8 @@
   },
   "files": [
     "src",
+    "packages/sdk/src",
+    "packages/sdk/package.json",
     "atlas/sources.json",
     "docs/COURTS.md",
     "docs/CITIES.md"

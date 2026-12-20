@@ -50,8 +50,8 @@ implied by this seed; establish a real release before adding a dependency on it.
 
 ### Authoring packages and composition
 
-**Target, not a released dependency.** Separate the world-neutral SDK from
-the Earth kit as packages here first. Keep `@alaya/world` and its CLI as
+The [local SDK core](../packages/sdk/README.md) owns shapes, facade tiers
+and Deck 1. Other portable operations below remain targets. Keep `@alaya/world` and its CLI as
 Earth-facing entry points. An independent SDK repository is a later
 ownership and release decision, not a prerequisite for contributions.
 

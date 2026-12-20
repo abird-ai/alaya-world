@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {deck as surface} from '../packages/sdk/src/index.ts';
 import {anchored, axis, bounds, clearings, color, coordinate, eastWest, fade, foot, index, label, northSouth, outline, planting,
   point, rectangle, segment, size, validSegment, visibility, way} from './city-shapes.ts';
 
@@ -13,10 +14,25 @@ const parkway = z.strictObject({
 const spiral = z.strictObject({length: size, inner: size, outer: size, axis: size, north: size, south: size})
   .refine(s => s.inner < s.outer && s.axis+.2 < s.outer && s.north+15 < s.south && s.south <= s.length, 'Invalid spiral');
 const helix = z.strictObject({
+  walk: z.strictObject({ends: z.tuple([point,point]), count: z.int(), margin: size, lip: size}),
+  lookouts: z.strictObject({extend: size, inset: size}),
+  clearance: z.strictObject({entry: size, exit: size, lift: size, opening: size, outer: size, inner: size}),
   center: point, deckHalf: size, viewHalf: size, spurLimit: coordinate, spiral,
   deck: bounds.safeExtend({ramp: size, height: size}), camera: eastWest, quay: outline, green: point,
 }).refine(({deck,camera}) => deck.north+2*deck.ramp <= deck.south && camera.west <= deck.west && camera.east >= deck.east,
-  'Invalid bridge deck');
+  'Invalid bridge deck')
+  .refine(({spiral:s,clearance:c,lookouts:l}) => c.entry+c.exit < s.south-s.north &&
+    c.inner < s.inner && l.inset < l.extend, 'Invalid viewing aperture')
+  .transform(({walk,deck,deckHalf,...s},ctx) => {
+    const {west,east,north,south,ramp,height} = deck;
+    const result = surface.safeParse({...walk,id:'main-walk',contact:'shore',halfWidth:deckHalf,
+      axis:{x:0,z:1},landing:0,profile:{kind:'raised',from:north,to:south,ramp,height}});
+    if (!result.success) {
+      ctx.addIssue({code:'custom',message:result.error.issues[0]!.message});
+      return z.NEVER;
+    }
+    return {...s,west,east,walk:result.data};
+  });
 const bayfront = z.strictObject({road: northSouth, path: northSouth, crest: coordinate, bearings: marks, shoulders: marks})
   .refine(({road,path,crest,bearings,shoulders}) => {
     const cuts = [...bearings,...shoulders];
