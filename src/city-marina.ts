@@ -6,7 +6,7 @@ import {helix} from './city-sweep.ts';
 import {parkway} from './city-parkway.ts';
 import {bayfront} from './city-ribbons.ts';
 import {axis, bounds, clearings, color, coordinate, fade, foot, index, label, northSouth, outline, planting,
-  point, segment, size, survey, visibility, way} from './city-shapes.ts';
+  point, segment, size, survey, surveyedWay, visibility, way} from './city-shapes.ts';
 
 const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
 
@@ -54,14 +54,28 @@ const riverfront = z.strictObject({
   steps: segment, palms: row,
 });
 
+const chance = z.number().min(0).max(1);
+const spacing = size.min(2).max(40);
+const sign = z.strictObject({text:label,sub:label});
 const sands = z.strictObject({
   center: point, museum: point, apron: outline,
   planting: northSouth.safeExtend({east: coordinate, gap: northSouth, grove: coordinate})
     .refine(p => p.north < p.gap.north && p.gap.south < p.south, 'Invalid planting gap'),
+  rows:z.array(surveyedWay).length(2).refine(rows=>rows.every(r=>r.kind==='pedestrian' && !r.grade && !r.flags),
+    'Invalid pedestrian planting rows'),
+  spacing:z.strictObject({palm:spacing,broad:spacing,setback:size.max(16),clear:size.max(16),separation:spacing}),
+  boulevard:z.strictObject({count:z.int().min(2).max(64),start:size,pitch:spacing,inner:size,outer:size,
+    gap:z.int().min(1).max(32)}).refine(b=>b.gap+2<b.count,'Missing boulevard planting'),
   shade: z.array(row).max(64),
 });
 const gardens = z.strictObject({
-  center: point, grove: point, boundary: outline, court: point, sign: segment,
+  center: point, grove: point, boundary: outline, court: point, sign: segment.safeExtend({front:sign,back:sign}),
+  canopy:z.strictObject({range:visibility,radius:size,bed:size,spokes:z.int().min(12).max(60).multipleOf(3)})
+    .refine(c=>c.bed>=3.9 && c.bed<4.64 && c.radius>11.36,'Invalid annular canopy'),
+  plaza:z.strictObject({range:visibility,radius:size,inlays:z.array(size).min(1).max(12)})
+    .refine(p=>p.inlays.every((r,i,a)=>r+.42<p.radius && (!i || r>a[i-1]+.42)),'Invalid plaza inlays'),
+  beds:z.strictObject({open:size,low:size,thin:chance,palm:chance,broad:chance,border:spacing,
+    setback:size.max(10),detail:visibility,keepout:size}).refine(b=>b.keepout<b.open && b.open<b.low,'Invalid lawn'),
   planting, lowBefore: coordinate, clearings,
 });
 export const kallang = z.strictObject({

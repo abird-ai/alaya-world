@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.35 tool. `city` checks one district. `catalog` checks the
+Use the local dev.36 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,7 +122,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.35 pairs `art.waterfront` and `art.skypark` with the `marina`
+- dev.36 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
@@ -132,6 +132,13 @@ mapped outlines. A plain street city can use it without a layout:
   points and pack frequent members into Structure 3 rows after checking
   palette and cost. Keep floor order, full precision and optional finishes.
   Keep earlier layouts paired with their own compiler and shell.
+- [Planted waterfronts](../src/city-marina.ts): supply complete SGR1
+  rows for palms and the garden side in that order. The third row uses
+  the first checked timber run. Distances use station along the way,
+  not distance from the nearest window. Keep the boulevard gap open.
+  Garden beds use the site grid, ordered clearings and thinning chances.
+  Review the canopy, two-sided sign, event plaza and swept bridge pads
+  against the same footways; decorative rings never add walking support.
 - Match entire oriented SGC2 outlines. The folded roof also needs the
   upper outline and both measured heights. The residential frame follows
   the rear edge in reverse order; beds and trees use that local frame.
@@ -398,8 +405,17 @@ mapped outlines. A plain street city can use it without a layout:
   cuts, two crossings, harbor, frontage districts and skyline together.
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.
-  Beaches and Mission use x = origin.x + slope × (z − origin.z);
-  Haight swaps x and z. Widths are measured across the corresponding axis.
+  Keep distant block sizes and ranges in `mass`, not the foot grid.
+  Frontage corridors use an open interval on `axis` and a half-width
+  across it. For Z, x = origin.x + slope × (z − origin.z); for X swap
+  axes. First match selects murals and solid versus striped awnings.
+- `peninsula.survey`: one entire SGC2 outline with source height per
+  replacement or skyline selection; include the seven mapped way IDs.
+  Record whole SGR1 ways in east walk, plaza approach, vista, toll lanes,
+  then hairpin order, before reversing, bridging a gap or cutting a trail.
+  Pair the split half of the lane list with the merge half by booth.
+  Check class, width, flags, grade, every centimetre step and junction.
+  A compressed trace is an identity check, not a source of travel rights.
 - Keep the east walk separate from the other deck ways. Check portal
   nodes, rails and heights at both ends. The bay anchor is a distance
   from the start along the span. Boat rows advance by `step` per vessel;

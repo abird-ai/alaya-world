@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {deck} from '../packages/sdk/src/index.ts';
-import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways} from './city-shapes.ts';
+import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay} from './city-shapes.ts';
 
 const slope = z.number().min(-1).max(1);
 const edge = northSouth.safeExtend({origin: point, slope});
@@ -10,6 +10,12 @@ const grid = z.strictObject({west: coordinate, north: coordinate, pitch: z.liter
 const headlands = z.strictObject({corner: point, landTo: coordinate, west: point, east: point})
   .refine(({west,east,corner,landTo}) => west.x < east.x && east.x <= corner.x && corner.x <= landTo &&
     east.z < west.z && west.z <= corner.z, 'Invalid headland cut');
+const range = z.number().positive().max(10000);
+const mass = z.strictObject({
+  cell:size.min(30),half:size,growth:size,cap:size,high:size,low:size,
+  min:range,facade:range,middle:range,far:range,land:range,
+}).refine(m=>m.half<=m.cap && 2*m.cap<=m.cell && m.low<m.high && m.min<m.facade && m.facade<m.middle &&
+  m.middle<m.far && m.far<=m.land,'Invalid distant block profile');
 export const terrain = z.strictObject({
   grid, grade: z.array(z.tuple([coordinate,coordinate,z.int().min(-32768).max(32767)])).max(32),
   ocean: eastWest, beaches: z.array(edge).max(16), headlands, park: northSouth.safeExtend({east: coordinate}), presidio: point,
@@ -30,17 +36,27 @@ const profile = z.strictObject({
   south: z.strictObject({start: coordinate, height: size, slope: incline}),
   north: z.strictObject({slope: incline, bend: coordinate, extra: incline}),
 });
+const interval = size.min(3).max(50);
 const roadway = z.strictObject({
+  steps:z.strictObject({road:interval,walk:interval,return:interval}),
+  lamps:z.strictObject({first:size,pitch:size.min(10),detail:visibility}),
   joint: z.strictObject({p: point, r: point.refine(r => Math.abs(Math.hypot(r.x,r.z)-1) < .15)}),
   southRun: size, northEnd: coordinate, trestles: northSouth, fort: northSouth,
   arch: z.strictObject({station: coordinate, half: size}),
 });
-const toll = z.strictObject({plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64)})
+const sections = z.int().min(2).max(64);
+const toll = z.strictObject({
+  plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64),
+  apron:z.strictObject({entry:size,exit:size,before:sections,after:sections,hold:size,half:size.max(22),end:size,shift:size})
+    .refine(a=>a.hold<Math.min(a.entry,a.exit) && a.end+a.shift<a.half,'Invalid toll taper'),
+  booths:z.strictObject({pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size}),
+}).refine(({apron:a,booths:b})=>b.pairs*b.pitch+.55<=Math.min(20,a.half),'Booths outside canopy')
   .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
 export const span = z.strictObject({
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
   carriageway: z.strictObject({offset: size, drop: size}),
+  signs:z.strictObject({plaza:label,cafe:label,walk:label,north:label,south:label}),
   labels: z.strictObject({start: label, end: label, plaza: label, trail: label}),
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
@@ -87,21 +103,36 @@ const row = z.strictObject({
 }).refine(({step}) => Math.abs(step.x) >= 5 && Math.hypot(step.x,step.z) <= 500, 'Invalid mooring spacing');
 const fleet = z.strictObject({sail: z.boolean(), count: z.int().min(1).max(64), turn: angle, rows: z.array(row).min(1).max(8)});
 const harbor = z.strictObject({
+  range:visibility,
   fleets: z.array(fleet).max(8).refine(a => a.reduce((n,f) => n+f.count*f.rows.length,0) <= 256, 'Too many boats'),
-  floats: z.strictObject({start: point, interval: size.min(8), count: z.int().min(1).max(32), angle}),
+  floats: z.strictObject({range:visibility,sway:size.max(12),width:size.min(7),depth:size.min(5).max(16),
+    start: point, interval: size.min(8), count: z.int().min(1).max(32), angle})
+    .refine(f=>f.interval>=f.width,'Overlapping floats'),
 });
 const marquee = pose.extend({text: label, width: size.min(2).max(40), bottom: size.min(2).max(20)});
 const districts = z.strictObject({
+  range:visibility,
+  bunting:z.strictObject({count:sections,pitch:interval,half:size.max(20),pennants:sections}),
+  lanterns:z.strictObject({count:sections,pitch:interval,start:size,pairs:z.int().min(1).max(8),spacing:size.min(1)})
+    .refine(l=>l.pairs*l.spacing<6,'Lantern outside wire'),
+  border:z.strictObject({pitch:size.min(1),offset:size.max(12),clear:size,margin:size.max(4),tint:color})
+    .refine(b=>b.clear<b.offset,'Border inside road'),
   pier: marquee, wharf: marquee, gate: pose.extend({focus: point}),
-  tram: pose.extend({focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}),
+  tram: pose.extend({range:visibility,offset:size.max(4),gauge:size.max(1),focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}),
   column: pose, flags: z.strictObject({focus: point, poles: z.array(point).max(32)}),
   bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64),
-  forest: z.strictObject({westOf: coordinate, northOf: coordinate, belt: z.number().positive().max(2000)}),
+  forest: z.strictObject({westOf: coordinate, northOf: coordinate, belt: z.number().positive().max(2000),
+    step:z.int().min(10).max(50),jitter:size,range:size,threshold:slope})
+    .refine(f=>f.jitter*2<f.step,'Overlapping planting grid'),
 });
 const frontages = z.strictObject({
-  steiner: z.strictObject({angle, houses: z.array(anchored).length(7)}), alcatraz: bounds,
-  mission: edge.safeExtend({half: size}),
-  haight: eastWest.safeExtend({origin: point, slope, half: size}),
+  row:z.strictObject({min:size,max:size.max(60),floor:size.min(2),bay:size.min(2),base:size,
+    shop:size.min(2),detail:visibility,mural:size}).refine(r=>r.base<r.min && r.min<r.max,'Invalid shop band'),
+  gables:z.strictObject({angle,first:size.min(10),height:size.min(10),rise:size.min(2),depth:size.min(8),
+    houses:z.array(anchored).min(1).max(8)}),
+  compound:bounds,
+  corridors:z.array(z.strictObject({axis:z.enum(['x','z']),from:coordinate,to:coordinate,origin:point,slope,half:size,
+    murals:z.boolean(),solid:z.boolean()}).refine(c=>c.from<c.to,'Invalid frontage corridor')).max(16),
   shops: z.array(bounds).max(32),
 });
 const model = z.strictObject({way, center: point});
@@ -129,24 +160,31 @@ const lookout = mapped.extend({
 export const skyline = z.strictObject({
   pyramid, lookout, rotunda: mapped.extend({radius: size, columns: z.int().min(4).max(32)}),
   clock: rotated.extend({height: size.min(73), bays: odd, pitch: size, depth: size.min(8)}),
-  glasshouse: rotated.extend({bays: odd.max(13), pitch: size, rise: size}), steeple: model.extend({angle}),
+  glasshouse: rotated.extend({bays: odd.max(13), pitch: size, rise: size}), steeple: rotated,
   tapered: mapped.extend({fritAbove: size, ribRange: visibility,
     sections: z.array(z.tuple([size, z.number().positive().max(2)])).min(1).max(32)}),
   hall: anchored.extend({angle, height: size.min(93), portico:z.strictObject({columns:odd, pitch:size, offset:size})}),
   radio: anchored.extend({braces: z.int().min(1).max(12), antenna: z.strictObject({count:z.int().min(1).max(16),pitch:size}),
     shaft: z.array(z.tuple([z.number().min(0).max(500),size,size,size])).min(1).max(16)}),
-  lighthouse: anchored, stadium: foot, pagoda: anchored.extend({height: size}),
+  lighthouse: anchored, stadium: foot, pagoda: anchored.extend({height:size.min(28),tiers:z.int().min(1).max(8),
+    first:size.min(3),pitch:size.min(2.6),radius:size,taper:size})
+    .refine(p=>p.radius-(p.tiers-1)*p.taper>1.46 && p.first+(p.tiers-1)*p.pitch<23,'Invalid pagoda tiers'),
 }).refine(s => {
   const ids = Object.values(s).flatMap(m => 'way' in m ? [m.way] : []);
   return new Set(ids).size === ids.length && s.tapered.sections.every(([y],i,a) => !i || y > a[i-1]![0]) &&
     s.radio.shaft.every(([lo,hi],i,a) => lo < hi && (!i || lo === a[i-1]![1]));
 }, 'Invalid skyline');
 
-export const peninsula = z.strictObject({terrain, span, bay, harbor, districts, frontages, skyline,
+const survey = z.strictObject({
+  walls:z.array(wall.extend({way:way.optional()}).transform(({outline,...source})=>({...trace(outline),...source}))).max(128),
+  ways:z.array(surveyedWay).max(128),
+}).transform(rows=>({schema:1 as const,...rows}));
+
+export const peninsula = z.strictObject({survey,mass,terrain, span, bay, harbor, districts, frontages, skyline,
   stucco: z.array(color).min(1).max(32)});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
-  return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...frontages.steiner.houses.map(h => h.foot),
+  return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...frontages.gables.houses.map(h => h.foot),
     s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
-    s.hall.foot,s.radio.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot];
+    s.steeple.foot,s.hall.foot,s.radio.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot];
 }

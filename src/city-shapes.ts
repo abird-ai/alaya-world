@@ -55,3 +55,22 @@ export function validSegment(a: z.infer<typeof point>, b: z.infer<typeof point>)
 export const segment = z.strictObject({start: point, end: point})
   .refine(({start,end}) => validSegment(start,end), 'Invalid segment');
 export const rectangle = foot.extend({count: z.literal(4)});
+
+// A complete directed SGR1 way. Coordinates alone do not establish access.
+export const surveyedWay = z.strictObject({
+  way, kind:z.enum(['pedestrian','footway','steps','path','cycleway','residential','motorway','motorway_link']),
+  half:size.max(32), grade:z.int().min(-16).max(16), flags:z.int().min(0).max(255), line:survey(2,512),
+}).transform(({line,...road}) => ({...road,...trace(line)}));
+
+export function matchWays(rows:{way:number}[],expected:number[]) {
+  if (rows.length!==expected.length || new Set(expected).size!==rows.length || rows.some((r,i)=>r.way!==expected[i]))
+    throw new CourtError('Missing or misordered way survey');
+}
+
+type Foot=z.output<typeof foot>;
+export function matchSurveys(rows:{foot:Foot}[],expected:Foot[]) {
+  const key=(f:Foot)=>[f.x,f.z,f.count].join(':');
+  const wanted=new Set(expected.map(key));
+  if (wanted.size!==expected.length || rows.some(r=>!wanted.delete(key(r.foot))) || wanted.size)
+    throw new CourtError('Missing or unexpected footprint survey');
+}

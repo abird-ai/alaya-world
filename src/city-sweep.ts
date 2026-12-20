@@ -59,6 +59,10 @@ export const helix = z.strictObject({
   walk:z.strictObject({margin:size,lip:size}),spine:z.array(point).min(3).max(256),
   deck:bounds.safeExtend({ramp:size,height:size}),deckHalf:size,camera:eastWest,
   center:point,detail:visibility,quay:outline,green:point,
+  approach:z.strictObject({range:visibility,width:size.max(40),rails:z.array(size.max(2)).min(1).max(8),
+    pitch:size.min(1),pad:size.max(40),rings:z.array(size).max(8)}).refine(a=>
+      a.rails.every((y,i,r)=>!i || y>r[i-1]) && a.rings.every((r,i,v)=>r+.28<a.pad && (!i || r>v[i-1]+.28)),
+      'Invalid approach rails or paving'),
   lookouts,clearance,spiral,rails,floor,lattice,screens,pier,
 }).transform((source,ctx) => {
   const {deck:grade,deckHalf,spine,lookouts:l,clearance:c,spiral:s,rails,floor,camera,walk,center,quay,green,
@@ -102,7 +106,7 @@ export const helix = z.strictObject({
     return fail('floor','Invalid deck trim');
   const marks = [];
   for (let t=inlay.from;t<length-inlay.endGap;t+=inlay.pitch) marks.push(t);
-  return {west,east,center,quay,green,walk:support.data,arms:l.arms,
+  return {west,east,center,quay,green,approach:source.approach,walk:support.data,arms:l.arms,
     sweep:{...path.data,begin,inner:s.inner,outer:s.outer,axis:s.axis,length:s.length,clearance:c,camera},
     finish:{detail,rail,surface,marks,inlay:{x:-deckHalf+inlay.inset,size:inlay.size},pier,lattice,
       winding:windings(s,stations,begin,deckHalf),screens:panels(screens,count)}};

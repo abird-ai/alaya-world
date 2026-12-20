@@ -1,9 +1,9 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
 import {pose, color, way, ways, group, coordinate, fade, point, size, foot, label, northSouth, axis,
-  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle} from './city-shapes.ts';
+  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays} from './city-shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../packages/sdk/src/relief.ts';
-import {inland,matchSurveys} from './city-inland.ts';
+import {inland} from './city-inland.ts';
 import {coast} from './city-coast.ts';
 import {airport} from './city-airport.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
@@ -144,6 +144,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   footprints.push(...parkBuildings);
   if (data.marina) {
     const main = data.groups.helixDeck;
+    const {palms,garden,timber} = data.ways;
+    matchWays(data.marina.sands.rows,[palms,garden]);
+    if (palms===timber || garden===timber) throw new CourtError('Overlapping planting rows');
     const decks = [data.ways.barrage,data.ways.rhuBridge];
     if (decks[0]===decks[1] || decks.some(w => !w || !groups?.marinaDeck?.includes(w)))
       throw new CourtError('Missing waterfront deck');
@@ -164,7 +167,20 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       throw new CourtError('Missing peninsula ways');
     const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
     if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');
-    footprints.push(...peninsulaFootprints(data.peninsula));
+    const {survey,span,skyline} = data.peninsula;
+    const selected = peninsulaFootprints(data.peninsula);
+    matchSurveys(survey.walls,selected);
+    const mapped = [skyline.steeple,skyline.clock,skyline.glasshouse,skyline.pyramid,skyline.lookout,skyline.rotunda,skyline.tapered];
+    for (const {foot:f,way} of survey.walls) {
+      const m=mapped.find(({foot:q})=>q.x===f.x && q.z===f.z && q.count===f.count);
+      if (m?.way!==way) throw new CourtError('Mismatched skyline way');
+    }
+    const lanes=data.groups.tollLanes;
+    matchWays(survey.ways,[...span.eastWalk,...span.approach,...span.vista,...lanes,data.ways.lombard]);
+    if (lanes.length!==4*span.toll.booths.pairs || survey.ways.slice(0,span.eastWalk.length).some(r=>
+      r.kind!=='cycleway' || r.grade!==1 || (r.flags!==0 && r.flags!==32)))
+      throw new CourtError('Invalid toll lane or walkway selection');
+    footprints.push(...selected);
   }
   const keys = footprints.map(f => [f.x,f.z,f.count].join(':'));
   if (new Set(keys).size !== keys.length) throw new CourtError('Duplicate footprint');

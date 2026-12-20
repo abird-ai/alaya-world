@@ -1,6 +1,5 @@
 import {z} from 'zod';
-import {CourtError} from './court.ts';
-import {foot,size,survey,trace} from './city-shapes.ts';
+import {size,survey,trace} from './city-shapes.ts';
 
 const chance=z.number().min(0).max(1);
 const interval=size.min(1).max(32);
@@ -27,11 +26,3 @@ export const inland=z.strictObject({
   }).refine(c=>c.green>0 && c.fringe>c.green && c.base>c.ripple && c.cap>0 && c.pits[0]>c.pits[1],
     'Invalid fairway profile'),
 }).transform(s=>({schema:1 as const,...s}));
-
-type Foot=z.output<typeof foot>;
-export function matchSurveys(rows:{foot:Foot}[],expected:Foot[]) {
-  const key=(f:Foot)=>[f.x,f.z,f.count].join(':');
-  const wanted=new Set(expected.map(key));
-  if (wanted.size!==expected.length || rows.some(r=>!wanted.delete(key(r.foot))) || wanted.size)
-    throw new CourtError('Missing or unexpected inland survey');
-}
