@@ -38,6 +38,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Validate visit options and local bindings independently of scene
   names. dev.21: both reviewed regional compiles and 18 Earth tests passed.
   Tuned site and terrain models still require matching target support.
+- [x] Lower eight skyline and two roof recipes to [Structure 1](docs/CITIES.md#structure-models).
+  Local dev.22: 18 Earth and two standalone core tests, browser bundle,
+  both regional compiles and exact CLI catalog/body comparisons passed.
+  The local client matched 118 windows; no release or new physical scope.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

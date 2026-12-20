@@ -107,6 +107,13 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => art({...facade,tiers:[{...tier,widthStep:-11}]})).toThrow(/city.json/);
   expect(() => art({...facade,tiers:[tier,tier]})).toThrow(/city.json/);
 
+  const model = {id:'lantern',center:{x:2,z:3},foot:{x:0,z:0,count:5},
+    parts:[{kind:'loft',base:{scale:1},top:{scale:.4},lo:1,hi:4,color:0xfefedc}]};
+  const bind = (way: number, change = {}) => build({}, {art:{facades:[facade],structures:[{way,model:{...model,...change}}]}});
+  expect(bind(125).art.structures?.[0].model.schema).toBe(1);
+  expect(() => bind(123)).toThrow(/Duplicate facade/);
+  expect(() => bind(125,{parts:[{...model.parts[0],color:'missing'}]})).toThrow(/Unknown paint/);
+
   const paths = {center:{x:1,z:2}, range:500, closed:false, paths:['pierWays'], offsets:[]};
   const layout = {schema:1, frame:map.grid.frame, ways:{}, groups:{}, trails:{shore:paths}};
   const select = (change = {}) => compileCity(region,'sample',{...map,layout:'layout.json',ways:{pierWays:[51,52]}},

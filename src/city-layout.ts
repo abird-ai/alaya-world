@@ -41,11 +41,15 @@ const exit = z.strictObject({
   foot, name: label, letter: z.string().regex(/^[A-Z0-9]{1,3}$/),
   side: index, portal: z.enum(['left','right','standard','narrow']), node: point.optional(), height: size.min(4),
 });
-const downtown = z.strictObject({
-  market: anchored.extend({way, spokes: z.array(index).length(8)})
-    .refine(({foot,spokes}) => spokes.every((v,i) => v < foot.count && (!i || v > spokes[i-1]!)), 'Invalid market spokes'),
-  temple: z.strictObject({way, foot, second: point})
-    .refine(t => validSegment(t.foot,t.second), 'Invalid temple edge'),
+export const downtown = z.strictObject({
+  market: anchored.extend({way, ridge: size.min(8.5).max(9.35), finial: size.min(23),
+    spokes: z.array(point.extend({index})).length(8)})
+    .refine(({foot,spokes,center}) => spokes.every((v,i) => validSegment(v,center) && v.index < foot.count &&
+      (!i || v.index > spokes[i-1].index)), 'Invalid market spokes'),
+  temple: z.strictObject({way, foot, second: point, depth: size, tiers: z.int().min(1).max(8),
+    step: size.min(5), inset: z.strictObject({x:size,z:size}), lift:size, height: size})
+    .refine(t => validSegment(t.foot,t.second) && Math.hypot(t.second.x-t.foot.x,t.second.z-t.foot.z) >
+      2*((t.tiers-1)*t.inset.x+7) && t.depth > 2*((t.tiers-1)*t.inset.z+1.4), 'Invalid temple edge'),
   ion: anchored.extend({way, height: size}),
   chinatown: bounds.safeExtend({below: size}),
 }).refine(({market,temple,ion}) => new Set([market.way,temple.way,ion.way]).size === 3, 'Duplicate downtown way');

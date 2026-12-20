@@ -2,6 +2,9 @@ import {z} from 'zod';
 import {CourtError, registered, slug} from './court.ts';
 import {palettes} from './city-palettes.ts';
 import {facades} from './city-facades.ts';
+import {binding, checkBindings} from './city-structures.ts';
+import {skylineModels} from './city-skyline.ts';
+import {roofModels} from './city-roofs.ts';
 import {compileLayout} from './city-layout.ts';
 import {color, group, way} from './city-shapes.ts';
 
@@ -71,7 +74,8 @@ const city = z.strictObject({
   scene: z.enum(['singapore','san-francisco','streets']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), skypark: skypark.optional(), suspension: suspension.optional()}),
+  art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
+    skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
 function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z.output<T> {
@@ -139,12 +143,29 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       ((levels || promenade || crossing || trails === 'promenade') && !site?.marina) ||
       (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
   }
-  if (site?.peninsula) {
-    const reserved = new Set(Object.values(site.peninsula.skyline).flatMap(s => 'way' in s ? [s.way] : []));
-    if (data.art.facades.some(m => reserved.has(m.way))) throw new CourtError('Duplicate skyline facade');
+  const {layout:_file,art,...map} = data;
+  const structures = [...art.structures ?? []];
+  const peninsula = site?.peninsula, downtown = site?.downtown;
+  const reserved = art.facades.map(m => m.way);
+  if (peninsula) {
+    reserved.push(peninsula.skyline.steeple.way);
+    structures.push(...skylineModels(peninsula.skyline));
   }
-  const {layout:_file,...map} = data;
-  return {...map,layout:site,places};
+  if (downtown) {
+    reserved.push(downtown.ion.way);
+    structures.push(...roofModels(downtown));
+  }
+  checkBindings(structures,reserved,paint);
+  // Only contact, height and legacy frontage inputs survive lowering.
+  const s = peninsula?.skyline, market = downtown?.market;
+  const selected = site && {...site,
+    peninsula: peninsula && s && {...peninsula,skyline:{
+      hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
+      steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},
+    downtown: downtown && market && {ion:downtown.ion,chinatown:downtown.chinatown,
+      market:{way:market.way,foot:market.foot,center:market.center,ridge:market.ridge,finial:market.finial}},
+  };
+  return {...map,art:{...art,structures:structures.length ? structures : undefined},layout:selected,places};
 }
 
 type City = ReturnType<typeof compileCity>;
@@ -172,7 +193,7 @@ export function cityCatalog(selections: City[]) {
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
     } else if (id !== scene || !layout || !art.palettes || (scene === 'singapore'
-      ? key !== 'sg' || !layout.marina || !art.skypark || !packs.buses || !!packs.relief ||
+      ? key !== 'sg' || !layout.marina || !layout.downtown || !art.skypark || !packs.buses || !!packs.relief ||
         walks.join(',') !== 'promontory,apex'
       : key !== 'sf' || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length)) {
       throw new CourtError('Incompatible scene: '+id);

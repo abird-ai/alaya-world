@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.21 tool. `city` checks one district. `catalog` checks the
+Use the local dev.22 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -93,6 +93,32 @@ use facade paints instead.
   The [compiler](../src/city-facades.ts) expands at most 32 sections per
   building, 128 buildings and 512 sections per city. Check the fit against
   the original footprint. Art never opens a door or changes the walk.
+
+### Structure models
+
+`art.structures` binds [Structure 1](../packages/sdk/src/structure.ts) to
+mapped outlines. A plain street city can use it without a layout:
+
+```json
+{"way":125,"model":{"id":"lantern","center":{"x":2,"z":3},
+  "foot":{"x":0,"z":0,"count":5},
+  "parts":[{"kind":"loft","base":{"scale":1},"top":{"scale":0.4},
+    "lo":1,"hi":4,"color":16711388}]}}
+```
+
+- Supply an array of bindings, at most 32 including expanded recipes.
+  Do not reuse a model ID, footprint or facade way. Omit the way only
+  for an unambiguous footprint. Match the first vertex and count; add
+  ordered `foot.anchors` with zero-based indices for critical joins.
+- Use XZ in the selected grid and heights above the level plinth.
+  Scale contours about `center`. Use integer RGB or, with a named
+  `palette`, a scalar slot from that group. Plain cities use RGB.
+- dev.22 expands the [skyline](../src/city-skyline.ts) and
+  [downtown roofs](../src/city-roofs.ts) into this same array.
+  Pyramid paints now live in `art.palettes.skyline`. Recompile the
+  two layouts with the matching tool and target. The package contains
+  the results, not the recipe functions. Check the actual pack and
+  physical fit separately; a loft or roof does not define clearance.
 
 ### Site layouts
 

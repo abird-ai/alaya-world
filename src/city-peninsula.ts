@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {deck} from '../packages/sdk/src/index.ts';
-import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, way, ways} from './city-shapes.ts';
+import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways} from './city-shapes.ts';
 
 const slope = z.number().min(-1).max(1);
 const edge = northSouth.safeExtend({origin: point, slope});
@@ -100,17 +100,18 @@ const frontages = z.strictObject({
   shops: z.array(bounds).max(32),
 });
 const model = z.strictObject({way, center: point});
-const rotated = model.extend({angle});
+const mapped = model.extend({foot});
+const rotated = mapped.extend({angle});
+const odd = z.int().min(1).max(41).refine(n => n%2 === 1, 'Expected an odd count');
 const pyramid = rotated.extend({
   base: size, shoulder: size, tip: size, arcade: size, crown: size, height: size,
   levels: z.int().min(1).max(120), bays: z.int().min(1).max(48),
   wings: z.strictObject({offset: size, width: size, depth: size, base: size, top: size}),
-  palette: z.strictObject({plinth: color, stone: color, wing: color, cap: color, rib: color}),
 }).refine(t => t.tip < t.shoulder && t.shoulder < t.base && t.arcade < t.wings.base &&
   t.wings.base < t.wings.top && t.wings.top <= t.crown && t.crown < t.height, 'Invalid pyramid profile');
 const flute = z.strictObject({base: size, top: size, fromHeight: size, toHeight: size, radius: size, color})
   .refine(f => f.fromHeight < f.toHeight, 'Inverted flute');
-const lookout = model.extend({
+const lookout = mapped.extend({
   pedestal: z.strictObject({radius: size, height: size}), shaft: z.strictObject({base: size, top: size, height: size}),
   flutes: z.tuple([flute,flute]),
   cornice: z.strictObject({radius: size, depth: size, heights: z.array(size).min(1).max(16)}),
@@ -120,12 +121,15 @@ const lookout = model.extend({
   pedestal.height < shaft.height && shaft.height === l.base && l.base < l.spring && l.spring < l.arch &&
   l.arch < l.top && l.top <= cap.base && cap.base < cap.height && flutes.every(f => f.toHeight <= cap.height) &&
   cornice.heights.every((y,i,a) => y <= cap.base && (!i || a[i-1]!+cornice.depth <= y)), 'Invalid lookout profile');
-const skyline = z.strictObject({
-  pyramid, lookout, rotunda: model, clock: rotated.extend({height: size}),
-  glasshouse: rotated, steeple: rotated,
-  tapered: model.extend({sections: z.array(z.tuple([size, z.number().positive().max(2)])).min(1).max(32)}),
-  hall: anchored.extend({angle, height: size}),
-  radio: anchored.extend({shaft: z.array(z.tuple([z.number().min(0).max(500),size,size,size])).min(1).max(16)}),
+export const skyline = z.strictObject({
+  pyramid, lookout, rotunda: mapped.extend({radius: size, columns: z.int().min(4).max(32)}),
+  clock: rotated.extend({height: size.min(73), bays: odd, pitch: size, depth: size.min(8)}),
+  glasshouse: rotated.extend({bays: odd.max(13), pitch: size, rise: size}), steeple: model.extend({angle}),
+  tapered: mapped.extend({fritAbove: size, ribRange: visibility,
+    sections: z.array(z.tuple([size, z.number().positive().max(2)])).min(1).max(32)}),
+  hall: anchored.extend({angle, height: size.min(93), portico:z.strictObject({columns:odd, pitch:size, offset:size})}),
+  radio: anchored.extend({braces: z.int().min(1).max(12), antenna: z.strictObject({count:z.int().min(1).max(16),pitch:size}),
+    shaft: z.array(z.tuple([z.number().min(0).max(500),size,size,size])).min(1).max(16)}),
   lighthouse: anchored, stadium: foot, pagoda: anchored.extend({height: size}),
 }).refine(s => {
   const ids = Object.values(s).flatMap(m => 'way' in m ? [m.way] : []);
@@ -138,5 +142,6 @@ export const peninsula = z.strictObject({terrain, span, bay, harbor, districts, 
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
   return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...frontages.steiner.houses.map(h => h.foot),
+    s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
     s.hall.foot,s.radio.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot];
 }

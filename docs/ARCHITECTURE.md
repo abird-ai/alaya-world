@@ -51,7 +51,9 @@ implied by this seed; establish a real release before adding a dependency on it.
 ### Authoring packages and composition
 
 The [local SDK core](../packages/sdk/README.md) owns shapes, facade tiers
-and Deck 1. Other portable operations below remain targets. Keep `@alaya/world` and its CLI as
+and the Deck 1 and Structure 1 operations. The Earth kit lowers geographic
+bindings and [landmark recipes](CITIES.md#structure-models) to those operations.
+Other portable operations below remain targets. Keep `@alaya/world` and its CLI as
 Earth-facing entry points. An independent SDK repository is a later
 ownership and release decision, not a prerequisite for contributions.
 

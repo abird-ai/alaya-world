@@ -47,7 +47,7 @@ const peninsula = z.strictObject({
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: palette('gold vermillion pine white slate', {rainbow: 6}),
   frontage: palette('trim slate', {pastels: 8, awnings: 6}),
-  skyline: palette('ivory cream bronze slate'),
+  skyline: palette('ivory cream bronze slate plinth stone wing cap rib'),
   wharf: palette('cream navy red oak'),
 });
 
