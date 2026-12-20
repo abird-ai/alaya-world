@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {slug} from './court.ts';
 import {deck} from '../packages/sdk/src/index.ts';
 import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay} from './city-shapes.ts';
 
@@ -52,7 +53,14 @@ const toll = z.strictObject({
   booths:z.strictObject({pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size}),
 }).refine(({apron:a,booths:b})=>b.pairs*b.pitch+.55<=Math.min(20,a.half),'Booths outside canopy')
   .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
+// Scenic lanes follow the already checked sections, not the driving graph.
+const traffic = z.strictObject({
+  range:size.min(200),margin:size.min(100),near:size,seed:z.int().min(16).max(65535),
+  lanes:z.array(z.strictObject({offset:size.min(1.5).max(9),speed:size.min(3).max(40),spacing:size.min(30)})).min(1).max(4),
+}).refine(t=>t.near<t.margin && t.margin<t.range &&
+  t.lanes.every(({offset},i,a)=>!i || offset>=a[i-1].offset+2.5),'Invalid bridge traffic');
 export const span = z.strictObject({
+  place:slug,traffic,
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
   carriageway: z.strictObject({offset: size, drop: size}),

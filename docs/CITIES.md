@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.36 tool. `city` checks one district. `catalog` checks the
+Use the local dev.37 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -31,9 +31,19 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
 - Omit `scene` or use `streets` for flat streets, buildings, trees and
   street detail. Supply roads, context and detail packs in one frame;
   no site layout, relief, walks or buses. Use `art: {}` if no facades.
-- `singapore` and `san-francisco` require their matching city, packs and
-  site layout. Recompile these local drafts together. Names are closed
-  capabilities, not module paths. No regional code runs.
+- `estuary` and `relief` select supported assemblies, not a city ID.
+  Bind a complete frame-matched layout and reviewed packs. Recompile
+  these local drafts together. No module paths or regional code.
+  Keep `singapore`/`sg` and `san-francisco`/`sf` paired; the original
+  scene names remain aliases only for those identities.
+- Estuary 1: select bus timing, two distinct walk destinations for the
+  waterfront and residential readers, local labels, window distances,
+  path widths, finishes, dash and rail spacing, rider lanes, stage offsets
+  and instrument limits. The promenade guide must start the waterfront
+  walk. A paint or scenic rule cannot grant access.
+- Relief: pair the grid and suspended deck with a local bridge label
+  and ordered scenic lanes. Keep their start and end margins beyond
+  the visible run. These rows neither enable driving nor change grade.
 - Compilation never installs a city. Review physical compatibility,
   database notices and art rights separately.
 

@@ -63,7 +63,7 @@ const city = z.strictObject({
   landings: z.record(group,
     z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
   deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
-  scene: z.enum(['singapore','san-francisco','streets']).default('streets'),
+  scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
@@ -116,7 +116,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
     throw new CourtError('Invalid or overlapping way group');
   const {skypark:hotel, suspension, palettes: paint} = data.art;
-  if (paint && (data.scene === 'streets' || (data.scene === 'singapore') !== ('apron' in paint)))
+  if (paint && (data.scene === 'streets' || (data.scene === 'estuary' || data.scene === 'singapore') !== ('apron' in paint)))
     throw new CourtError('Incompatible scene palettes');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
@@ -125,7 +125,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
-    if ((promenade && !data.walks.includes(promenade.guide)) ||
+    if ((promenade && byId.get(promenade.guide)?.start!=='promontory') ||
       (waters === 'ocean' && !site?.peninsula) || (panorama === 'basin' && waters !== 'basin') ||
       (waters === 'basin' && !promenade) ||
       ((levels || promenade || crossing || trails === 'promenade') && !site?.marina) ||
@@ -192,11 +192,16 @@ export function cityCatalog(selections: City[]) {
           layout || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
-    } else if (id !== scene || !layout || !art.palettes || (scene === 'singapore'
-      ? key !== 'sg' || !layout.marina || !layout.downtown || !layout.airport || !layout.inland || !art.skypark || !packs.buses || !!packs.relief ||
-        walks.join(',') !== 'promontory,apex'
-      : key !== 'sf' || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length)) {
-      throw new CourtError('Incompatible scene: '+id);
+    } else {
+      const estuary = scene==='estuary' || scene==='singapore';
+      if ((scene==='singapore' || scene==='san-francisco') && id!==scene ||
+          (key==='sg')!==(id==='singapore') || (key==='sf')!==(id==='san-francisco') ||
+          (key==='sg' && !estuary) || (key==='sf' && estuary) ||
+          !layout || !art.palettes || (estuary
+            ? !layout.estuary || layout.peninsula || !layout.marina || !layout.downtown || !layout.airport ||
+              !layout.inland || !art.skypark || !packs.buses || !!packs.relief || walks.join(',') !== 'promontory,apex'
+            : layout.marina || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length))
+        throw new CourtError('Incompatible scene: '+id);
     }
     for (const place of city.places) {
       if (places.has(place.id)) throw new CourtError('Duplicate place: '+place.id);

@@ -101,6 +101,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   districts. Check the two new planting ways and Peninsula 1’s 31 walls
   and 33 ways. Local dev.36 passed 18 Earth and 16 core tests, browser
   core and both regional compiles. SG 377,635 bytes; SF 262,548.
+- [x] Select estuary windows, road treatments, activities, exact walk
+  destinations and scenic bridge lanes by layout, not city name. Local
+  dev.37: both regions, 18 Earth and 16 core tests, browser SDK and CLI.
+  SG 378,686 bytes; SF 262,761. No publication or new access.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

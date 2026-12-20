@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
-import {pose, color, way, ways, group, coordinate, fade, point, size, foot, label, northSouth, axis,
+import {pose, label, color, way, ways, group, coordinate, fade, point, size, foot, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays} from './city-shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../packages/sdk/src/relief.ts';
 import {inland} from './city-inland.ts';
@@ -70,10 +70,35 @@ const botanic = z.strictObject({
   avenue: northSouth, arbors: northSouth, rainEnd: coordinate, thinBefore: coordinate,
   clearings, sightlines: z.array(point).max(32),
 });
+// Visual and activity recipes share the physical selection; none adds access.
+const near = z.number().min(400).max(5000);
+const pitch = size.min(.5).max(16);
+const width = size.min(1).max(4);
+const speed = size.min(1).max(12);
+const lane = z.strictObject({step:size.min(32),speed});
+const limits = (max:number)=>z.tuple([z.number().min(-max).negative(),z.number().positive().max(max)]);
+const estuary = z.strictObject({
+  walks:z.strictObject({promontory:slug,apex:slug}).refine(w=>w.promontory!==w.apex,'Duplicate walk'),
+  labels:z.strictObject({bridge:slug,grove:slug,garden:slug,hill:slug,coast:slug,dam:slug,lake:slug,fork:slug,course:slug,quay:slug}),
+  windows:z.strictObject({waterfront:near,court:near,coast:near,channel:near,grove:near,skyline:near,fixtures:size}),
+  roads:z.strictObject({
+    promenade:width,narrow:width,walk:width,paint:z.strictObject({track:color,trail:color,green:color,brick:color,timber:color}),
+    dashes:z.strictObject({pitch,length:size}).refine(d=>d.length<d.pitch,'Invalid dash interval'),
+    joints:pitch,roots:pitch,planks:size.min(.15).max(1),woodPosts:pitch,steelPosts:pitch,opening:width,trailSuffix:label,
+  }).refine(r=>r.narrow<=r.promenade,'Inverted promenade widths'),
+  activity:z.strictObject({
+    pace:z.strictObject({cycle:speed.gt(3),shared:speed.max(3),raised:speed.max(3)}),
+    riders:z.strictObject({loop:size.max(2),track:size.max(2),lanes:z.tuple([lane,lane])}),
+    audience:z.array(z.tuple([z.number().min(-4).max(4),z.number().min(0).max(5)])).length(5)
+      .refine(a=>!a[0][0] && !a[0][1] && a.slice(1).every(([,z])=>z>=1),'Invalid performer or audience'),
+    scope:z.strictObject({reach:size.max(1),height:size.min(1).max(2),pan:limits(180),tilt:limits(85),zoom:z.int().min(2).max(32)}),
+  }),
+}).transform(r=>({schema:1 as const,...r}));
+
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
   trails: z.record(group,trail).optional(),
-  marina: marina.optional(),
+  estuary:estuary.optional(),marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: airport.optional(),
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
@@ -142,6 +167,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       throw new CourtError('Invalid inland landing');
   }
   footprints.push(...parkBuildings);
+  if (!!data.estuary!==!!data.marina || data.estuary && Object.values(data.estuary.labels).some(id=>!places.has(id)))
+    throw new CourtError('Missing estuary layout or label');
   if (data.marina) {
     const main = data.groups.helixDeck;
     const {palms,garden,timber} = data.ways;
@@ -168,6 +195,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
     if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');
     const {survey,span,skyline} = data.peninsula;
+    if (!places.has(span.place)) throw new CourtError('Missing bridge label');
     const selected = peninsulaFootprints(data.peninsula);
     matchSurveys(survey.walls,selected);
     const mapped = [skyline.steeple,skyline.clock,skyline.glasshouse,skyline.pyramid,skyline.lookout,skyline.rotunda,skyline.tapered];
