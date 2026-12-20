@@ -25,7 +25,7 @@ const part = z.discriminatedUnion('kind', [
       range: z.number().positive().max(5000)}).optional()}),
   z.strictObject({kind: z.literal('dome'), center: point, radius: size, lo: height, hi: height, color: paint, ribs: paint}),
   z.strictObject({kind: z.literal('rod'), a: position, b: position, radius: size, color: paint}),
-  z.strictObject({kind: z.literal('panel'), a: position, b: position, c: position, d: position, color: paint, tint: paint}),
+  z.strictObject({kind: z.literal('panel'), a: position, b: position, c: position, d: position, color: paint, tint: paint, glow:z.boolean().optional()}),
   z.strictObject({kind: z.literal('rim'), a: position, b: position, depth: size, color: paint}),
   z.strictObject({kind: z.literal('eaves'), base: loop, top: loop, lo: height, hi: height, lift: size,
     power: z.int().min(1).max(12), steps: z.int().min(2).max(32), color: paint, tint: paint,

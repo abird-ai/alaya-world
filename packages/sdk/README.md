@@ -21,3 +21,13 @@ Private source package, not a published dependency. Import from
   Corresponding contours have the same vertex count. No contact, asset
   lookup or execution implied. Maximum 768 parts and 8,192 surface units.
   See [a lantern without a map](tests/structure.test.ts).
+- [`compileSpan`](src/span.ts) places self-contained Structure 1 models
+  along a straight line. Station is measured from the start; model X
+  points right, Z follows the line. Use numeric paints and local boxes,
+  rods, panels or closed polygon lofts. The model centre is the mount.
+  A graded layer samples its named deck at the centreline station before
+  applying lift. A footing extends from an absolute bottom to the layer.
+  The target must resolve the deck ID and both axis points together.
+  Runs repeat at explicit stations; the 65,536-unit surface budget counts
+  every placement, including close details and paired suspension cables.
+  See [a local trestle](tests/span.test.ts).

@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export {compileSpan, span, type Span} from './span.ts';
 export {compileStructure, structure, type Structure} from './structure.ts';
 export {tiers} from './tiers.ts';
 export {compileDeck, deck, type Deck} from './deck.ts';
