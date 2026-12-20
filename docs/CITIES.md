@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.33 tool. `city` checks one district. `catalog` checks the
+Use the local dev.34 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,7 +122,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.33 pairs `art.waterfront` and `art.skypark` with the `marina`
+- dev.34 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
@@ -284,10 +284,10 @@ mapped outlines. A plain street city can use it without a layout:
 ### Site layouts
 
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
-  and add that file alongside it (64 KiB). A layout may declare one
-  adjacent survey with `"coast":"coast.json"` (also 64 KiB). No other
-  paths. Pass the resolved layout object, including the parsed coast
-  selection, as the fifth argument to `compileCity`.
+  and add that file alongside it. Two adjacent surveys can be declared
+  by literal name: `"coast":"coast.json"`, `"inland":"inland.json"`
+  (64 KiB per file). No other paths. Pass the resolved layout object,
+  including the parsed selections, as the fifth argument to `compileCity`.
 - [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
   z south in metres. Ways use map IDs; node offsets use the selected road
   pack's local node indices. A trail path is an ordered list of ways or a
@@ -306,7 +306,7 @@ mapped outlines. A plain street city can use it without a layout:
 - `downtown` binds each way to its footprint. List the eight market
   spokes in ring order. The temple starts on the edge from its first
   vertex to `second`. ION uses the podium height, not the tower height.
-- [Coast 1](../src/city-coast.ts): give `shore.first` and a contiguous
+- [Coast 2](../src/city-coast.ts): give `shore.first` and a contiguous
   `shore.line`, the complete `park` ring and the trimmed `walk`. Supply
   ordered [x,z] pairs on the centimetre grid without repeating the first
   point. The worker compares every position before rendering.
@@ -327,10 +327,19 @@ mapped outlines. A plain street city can use it without a layout:
   Terrace roofs use [first vertex, last vertex, high edge in metres].
   Market hips span vertices a to b with optional fractional cuts (0 to 1).
   The first sets building height; a four-sided annex can use its own depth.
-- `hill.terraces` is a rectangular height grid, north to south with
+- [Inland 1](../src/city-inland.ts) pairs all park, water and building
+  outlines with their layout keys. Supply each ring once, in pack order.
+  Give each surveyed way its line and half-width. The pavilion spur and
+  bridge must share the selected node. Trail coordinates precede offsets;
+  omit the repeated first point of the circuit.
+- Inland and the long Coast 2 traces store successive centimetre steps.
+  Keep earlier layouts with their matching tool and shell. Coast 1
+  offsets from the first point are not steps.
+- [Relief 1](../packages/sdk/src/relief.ts): `hill.terraces` runs north to south with
   rows running west to east. Use pitch-aligned origins, zero outer edges
   and a level cell enclosing the well. Its four corners set the stair rise.
-  Keep the summit enclosure separate from the park ring and gate footprint.
+  Use an even number of well sides, tread rise ≤25 cm and run ≥16 cm
+  on the walking line. Keep the summit separate from the gate footprint.
 - `reservoir.dam` follows the mapped way from start to end. Leave a flat
   crest between the two ramps, after the lead-in and before the lead-out.
   Measure benches and spillway along the crest. Measure lip and wet toe

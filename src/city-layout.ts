@@ -1,7 +1,9 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
-import {angle, pose, color, way, ways, group, coordinate, fade, point, size, index, foot, label, northSouth, axis,
+import {pose, color, way, ways, group, coordinate, fade, point, size, index, foot, label, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, validSegment} from './city-shapes.ts';
+import {embankment,hillGrid,terracedHill} from '../packages/sdk/src/relief.ts';
+import {inland,matchSurveys} from './city-inland.ts';
 import {coast} from './city-coast.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
 import {peninsula, peninsulaFootprints} from './city-peninsula.ts';
@@ -49,44 +51,13 @@ export const downtown = z.strictObject({
 }).refine(({market,temple,ion}) => new Set([market.way,temple.way,ion.way]).size === 3, 'Duplicate downtown way');
 const bandstand = z.strictObject({center: point, spur: point})
   .refine(({center:a,spur:b}) => Math.hypot(a.x-b.x,a.z-b.z) >= 1, 'Invalid bandstand approach');
-const hill = z.strictObject({
-  west: coordinate, north: coordinate, pitch: z.int().min(16).max(100),
-  terraces: z.array(z.array(z.number().min(0).max(150)).min(3).max(64)).min(3).max(64),
-  paving: bounds, park: foot, gate: foot.extend({count: z.literal(6)}), summit: outline,
-  well: point.extend({inner: size.min(1), outer: size, walk: size, landing: angle.min(.6).max(2), tree: point, exit: point}),
-  planting, palms: bounds, clearings,
-});
-function checkHill({west,north,pitch,terraces,paving,well}: z.infer<typeof hill>) {
-  const rows = terraces.length, cols = terraces[0]!.length;
-  const width = (cols-1)*pitch, depth = (rows-1)*pitch;
-  // Pavement cuts use the street grid. The surrounding streets are flat.
-  if (west%pitch || north%pitch || Math.hypot(width,depth) > 1000 ||
-    paving.west > west || paving.north > north || paving.east < west+width || paving.south < north+depth ||
-    terraces.some((row,j) => row.length !== cols || row[0] || row[cols-1] || (!j || j===rows-1) && row.some(Boolean)))
-    throw new CourtError('Invalid hill grid or edge');
-  // The terrain mesh cuts one opening, in a single level cell.
-  const x = well.x-west, z = well.z-north, i = Math.floor(x/pitch), j = Math.floor(z/pitch);
-  const top = terraces[j]?.[i];
-  if (!top || Math.min(x%pitch,z%pitch,pitch-x%pitch,pitch-z%pitch) <= well.outer ||
-    well.walk-well.inner < .5 || well.outer-well.walk < .5 ||
-    terraces[j]?.[i+1] !== top || terraces[j+1]?.[i] !== top || terraces[j+1]?.[i+1] !== top)
-    throw new CourtError('Invalid well or landing');
-}
-const dam = z.strictObject({
-  start: point, end: point, rise: size.max(20), ramp: size, leadIn: size, leadOut: size,
-  half: size.min(3), bank: size, wet: size, lip: size.min(2.6),
-  spillway: size, benches: z.array(size).max(32), clearance: size,
-}).refine(d => {
-  const length = Math.hypot(d.end.x-d.start.x,d.end.z-d.start.z);
-  return d.leadIn+d.leadOut+2*d.ramp < length && length <= 500 &&
-    d.lip < d.wet && d.half < d.bank && d.bank < d.clearance &&
-    d.spillway > 8 && d.spillway < length-8 &&
-    d.benches.every((s,i) => s > 8 && s < length-14 && (!i || s > d.benches[i-1]!+2));
-}, 'Invalid dam profile or fixtures');
+const hill = hillGrid.extend({
+  park:foot,gate:foot.extend({count:z.literal(6)}),summit:outline,planting,palms:bounds,clearings,
+}).transform(terracedHill);
 const reservoir = z.strictObject({
   bounds, park: foot, lake: foot, woods: outline, forest: planting, lawn: planting,
   view: fade.safeExtend({west: coordinate, east: coordinate, z: coordinate}).refine(v => v.west < v.east),
-  course: point, sightline: point, quay: point, dam,
+  course: point, sightline: point, quay: point, dam:embankment,
 });
 const oriented = z.strictObject({center: point, axis});
 const board = z.strictObject({bearing: z.number().min(0).lt(360), width: size.min(1).max(6)});
@@ -136,7 +107,7 @@ const layout = z.strictObject({
   stations: z.array(exit).max(128).optional(), marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: airport.optional(),
-  downtown: downtown.optional(), coast: coast.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
+  downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(), customs: opening.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
   peninsula: peninsula.optional(),
@@ -163,15 +134,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const footprints = [...surveyed,...(data.stations ?? []).map(f => f.foot)];
   if (airport) footprints.push(airport.tower, airport.atrium, ...airport.overlaps, ...airport.halls.flatMap(h => h.openings));
   if (data.customs) footprints.push(data.customs);
-  if (data.hill) {
-    checkHill(data.hill);
-    footprints.push(data.hill.gate);
-  }
   if (coast) footprints.push(...[...coast.terraces,...coast.markets,...coast.shelters].map(s => s.foot));
   if (data.downtown) {
     const {market,temple,ion} = data.downtown;
     footprints.push(market.foot,temple.foot,ion.foot);
   }
+  const parkBuildings:z.output<typeof foot>[] = data.hill ? [data.hill.gate] : [];
   if (data.lakeside) {
     const {crestBoards,drawOff,lodge,sheds,shelter} = data.lakeside;
     if (!data.reservoir || !data.bandstand) throw new CourtError('Missing reservoir or bandstand');
@@ -179,17 +147,33 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const length = Math.hypot(end.x-start.x,end.z-start.z);
     if (crestBoards.some(b => !places.has(b.place) || b.along >= length || b.offset < half || b.offset >= bank))
       throw new CourtError('Invalid crest board');
-    footprints.push(drawOff.foot,lodge,...sheds,shelter.foot);
+    parkBuildings.push(drawOff.foot,lodge,...sheds,shelter.foot);
   }
   if (data.fort) {
     if (!data.hill) throw new CourtError('Missing hill');
     const {centre,memorial,halls,lighthouse,mast,bungalow,hotel} = data.fort;
-    footprints.push(centre.foot,memorial.foot,...halls,lighthouse.foot,mast.foot,bungalow.foot,hotel.foot);
+    parkBuildings.push(centre.foot,memorial.foot,...halls,lighthouse.foot,mast.foot,bungalow.foot,hotel.foot);
   }
   if (data.botanic) {
     const {bandstand,stage,hall} = data.botanic;
-    footprints.push(bandstand.foot,stage.foot,hall);
+    parkBuildings.push(bandstand.foot,stage.foot,hall);
   }
+  if (data.inland) {
+    const {hill,botanic,reservoir,bandstand,ways,inland:s}=data, route=data.trails?.reservoir;
+    if (!hill || !botanic || !reservoir || !bandstand || !data.lakeside || !data.fort ||
+        !route?.closed || route.paths.length!==s.trails.length ||
+        Object.keys(s.ways).some(k=>!ways[k]) || !groups?.reservoirDeck?.includes(ways.spur) ||
+        !groups.reservoirDeck.includes(ways.zigzag) || !data.groups.fortApproach?.includes(ways.fortPassage))
+      throw new CourtError('Missing inland selection or walk');
+    matchSurveys(s.parks,[hill.park,botanic.park,botanic.orchids,botanic.rain,botanic.ginger,reservoir.park]);
+    matchSurveys(s.water,[reservoir.lake,...botanic.lakes]);
+    matchSurveys(s.buildings,parkBuildings);
+    const same=(a:{x:number;z:number},b:{x:number;z:number})=>a.x===b.x && a.z===b.z;
+    if (!same(s.ways.dam.foot,reservoir.dam.start) || !same(s.ways.spur.foot,bandstand.center) ||
+        !same(s.trails[0].foot,reservoir.dam.start) || s.hill.belt<hill.well.outer)
+      throw new CourtError('Invalid inland landing');
+  }
+  footprints.push(...parkBuildings);
   if (data.marina) {
     const main = data.groups.helixDeck;
     const decks = [data.ways.barrage,data.ways.rhuBridge];

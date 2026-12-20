@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {CourtError} from './court.ts';
 import {pier} from '../packages/sdk/src/index.ts';
-import {axis, color, coordinate, footprint, index, label, offsetsCm, point, pose, size, survey, vicinity} from './city-shapes.ts';
+import {axis, color, coordinate, footprint, index, label, offsetsCm, point, pose, size, survey, trace, vicinity} from './city-shapes.ts';
 
 // Indices address the full SGC2 mainland ring, not a building or a clipped tile.
 const station = z.int().min(0).max(65534);
@@ -89,8 +89,8 @@ export const coast = source.transform(({shore:{first,line},park,walk,terraces,ma
         m.roofs.some(({a,b,from,to,hall,width}) => a===b || Math.max(a,b)>=m.outline.length ||
           from>=to || hall && (width<=8.9 || distance(m.outline[a],m.outline[b])*(to-from)<=8.9))))
     throw new CourtError('Invalid arcade roof');
-  return {schema:1 as const,...data,jetty:{...jetty,walkHalf:jetty.half-.05,barHalf:jetty.head-.2},
-    shore:{first,...measured(line)},walk:measured(walk),park:footprint(park),parkCm:offsetsCm(park),
+  return {schema:2 as const,...data,jetty:{...jetty,walkHalf:jetty.half-.05,barHalf:jetty.head-.2},
+    shore:{first,...trace(line)},walk:trace(walk),park:trace(park),
     shelters:shelters.map(({outline,center}) => ({center,...measured(outline)})),
     terraces:terraces.map(t => frontage(t,true)),markets:markets.map(m => frontage(m,false))};
 });

@@ -37,6 +37,13 @@ export function offsetsCm(r:z.output<typeof point>[]) {
   for (let i=1;i<r.length;i++) offsets.push(cm(r[i].x)-x,cm(r[i].z)-z);
   return offsets;
 }
+// Long traces compress better as adjacent differences. Both encodings
+// require the exact same centimetre lattice, never a rounded approximation.
+export function trace(line:z.output<typeof point>[]) {
+  const steps=offsetsCm(line);
+  for (let i=steps.length-1;i>=2;i--) steps[i]-=steps[i-2];
+  return {foot:footprint(line),steps};
+}
 export const outline = z.array(point).min(3).max(256);
 export const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
 export const anchored = z.strictObject({foot, center: point});

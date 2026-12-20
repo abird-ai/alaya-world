@@ -46,6 +46,12 @@ Private source package, not a published dependency. Import from
   distance, not vertex count. Vaults use explicit pairs. The `covered`
   profile emits nothing. Bind a base or covering volume separately.
   Visual height does not change occupancy.
+- [`compileHill` and `compileEmbankment`](src/relief.ts) prepare two
+  Relief 1 sections in metres. The terraced grid has a level cell around
+  one half-turn stair. Its four corners set the rise; `treads` sets
+  the visible nosings, not the walking height. An embankment has six
+  ordered cuts for two ramps, a flat crest and level approaches. Neither
+  section opens a path or grants access to the water.
 - [`compilePier`](src/pier.ts) fits a straight open-root fishing
   deck to an ordered approach and three-point crossbar. The bar centre
   must terminate the approach. Alternate lamps before the neck; keep

@@ -193,7 +193,7 @@ export function cityCatalog(selections: City[]) {
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
     } else if (id !== scene || !layout || !art.palettes || (scene === 'singapore'
-      ? key !== 'sg' || !layout.marina || !layout.downtown || !art.skypark || !packs.buses || !!packs.relief ||
+      ? key !== 'sg' || !layout.marina || !layout.downtown || !layout.inland || !art.skypark || !packs.buses || !!packs.relief ||
         walks.join(',') !== 'promontory,apex'
       : key !== 'sf' || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length)) {
       throw new CourtError('Incompatible scene: '+id);

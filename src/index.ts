@@ -122,9 +122,11 @@ export function workspace(path: string) {
     const dir = districtDirectory(district);
     const source = json(dir, 'city.json');
     let layout = source && typeof source === 'object' && 'layout' in source ? json(dir, 'layout.json') : undefined;
-    // One bounded survey companion, never a general include or a supplied path.
-    if (layout && typeof layout === 'object' && 'coast' in layout && layout.coast === 'coast.json')
-      layout = {...layout,coast:json(dir,'coast.json')};
+    // Explicit bounded survey companions. Never follow a supplied path.
+    if (layout && typeof layout === 'object') {
+      if ('coast' in layout && layout.coast==='coast.json') layout.coast=json(dir,'coast.json');
+      if ('inland' in layout && layout.inland==='inland.json') layout.inland=json(dir,'inland.json');
+    }
     return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout);
   }
   return Object.assign(run, {compile, watchDistrict, city});

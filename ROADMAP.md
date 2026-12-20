@@ -87,6 +87,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   with the [Pier 1](packages/sdk/src/pier.ts) deck. Local dev.33:
   18 Earth and 16 core tests, browser core and both regional compiles
   passed. SG uses 366,417 of 393,216 bytes.
+- [x] Compile [Relief 1](packages/sdk/src/relief.ts) and
+  [Inland 1](src/city-inland.ts). Check 37 outlines, six ways and three
+  trails. Coast 2 uses the same centimetre steps for long surveys.
+  Local dev.34: 18 Earth and 16 core tests, browser core and both
+  regional compiles passed. SG uses 382,624 of 393,216 bytes.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's
