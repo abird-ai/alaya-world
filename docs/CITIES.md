@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.29 tool. `city` checks one district. `catalog` checks the
+Use the local dev.30 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -122,8 +122,8 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Waterfront sites
 
-- dev.29 pairs `art.waterfront.survey` (Barrage, Kallang, crossings)
-  and `art.waterfront.bay` with the `marina` layout. These surveys live
+- dev.30 pairs `art.waterfront` and `art.skypark` with the `marina`
+  layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `city.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
   [Crossings and stadiums](../src/city-waterfront.ts) and the
@@ -138,6 +138,9 @@ mapped outlines. A plain street city can use it without a layout:
   Keep the same deck roles, grade, width and access flags. Count crest
   stations across link boundaries. A crossing model only dresses an
   existing path. It grants no access or support.
+- Check-only site, frontage and bed outlines use integer centimetre
+  offsets from the first SGC2 vertex. Reject off-grid inputs; never
+  round a model or replace the rest of a ring with its lookup key.
 - Both paths and sites retain their palette references. Review expanded
   work and the final 384 KiB City 1 limit, not just source size.
 
@@ -151,6 +154,21 @@ mapped outlines. A plain street city can use it without a layout:
   plinths use Structure 1 before the skin. Keep the entry's approach,
   canopy camera clearance and named palette slots with the design.
   Neither the recessed entry nor the wheel adds a travel level.
+- [Pavilions](../src/city-pavilions.ts) share the frontage reader. Keep
+  vestibule axes, lantern crowns, hall vaults and arch cuts in survey
+  order. The two arch sides can have different vertex counts.
+
+### Shared deck and grove
+
+- [Terrace 1](../packages/sdk/src/terrace.ts) uses the walk’s three
+  tower rings and cap. In [the binding](../src/city-terrace.ts),
+  `joins.first` names each walk ring’s first vertex in SGC2. Check the
+  remaining vertices in that direction and match heights. Do not
+  duplicate the walk geometry or close the gaps below the cap.
+- [Grove](../src/city-grove.ts): group concentric beds by stem, not
+  height. Keep every source contact. Three more stems use closed path
+  outlines. Check the ordered loops and raised path against SGR1;
+  the suspended deck is scenery, not a route.
 
 ### Span assemblies
 

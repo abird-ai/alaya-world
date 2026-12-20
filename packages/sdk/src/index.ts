@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export {compileTerrace, terrace, type Terrace} from './terrace.ts';
 export {compileFrontage, frontage, type Frontage} from './frontage.ts';
 export {compileCanopy, canopy, type Canopy} from './canopy.ts';
 export {compileRibbon, ribbon, type Ribbon, compileProfiledRibbon, profiledRibbon, type ProfiledRibbon} from './ribbon.ts';

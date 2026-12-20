@@ -36,9 +36,17 @@ Private source package, not a published dependency. Import from
     path. All four count the expanded work against the same budget.
 - [`compileFrontage`](src/frontage.ts) divides a directed outline (3–64
   vertices, perimeter ≤2,048 m) for a screened crown, retail canopy,
-  recessed entry, colonnade, loggia, wheel or pleated shell. The
-  `covered` profile emits nothing. Bind a base model or covering
-  volume separately. Visual height does not change occupancy.
+  recessed entry, colonnade, loggia, wheel, pleated shell or
+  [glazed pavilion](src/shells.ts).
+  For a glasshouse, split at `cut` and pair opposite sides by fraction of
+  distance, not vertex count. Vaults use explicit pairs. The `covered`
+  profile emits nothing. Bind a base or covering volume separately.
+  Visual height does not change occupancy.
+- [`compileTerrace`](src/terrace.ts) groups up to 128 storeys on one to
+  eight towers under a shared deck. Supply directed front indices, tower
+  depths, bends and ascending cap layers from bearing to roof. Pool and
+  planting runs use half-open edge ranges on the cap. The host binds the
+  [corresponding volumes](tests/terrace.test.ts); no new walkable floor.
 - [`compileCanopy`](src/canopy.ts) takes a directed outline (3–256
   vertices), soffit and ascending fascia courses. The last course gives
   the roof height. Seat up to 64 columns at unique vertex indices. A rail

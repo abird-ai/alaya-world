@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {frontage,type Structure} from '../packages/sdk/src/index.ts';
 import {CourtError} from './court.ts';
-import {color,footprint,index,label,point,size,survey,visibility} from './city-shapes.ts';
+import {color,footprint,offsetsCm,index,label,point,size,survey,visibility} from './city-shapes.ts';
 import {checkPaint,members} from './city-structures.ts';
 
 const edges = z.array(index).max(64);
@@ -33,14 +33,18 @@ type P = z.output<typeof point>;
 type Design = z.output<typeof bay>;
 type Options = {model?:Structure;height?:number;sourceHeight?:number};
 
-export function bayFronts(data:Design,paint:Record<string,Record<string,unknown>>) {
-  function front(outline:P[],palette:string,skin:z.input<typeof frontage>['skin'],options:Options={}) {
+export function fronts(paint:Record<string,Record<string,unknown>>) {
+  return function front(outline:P[],palette:string,skin:z.input<typeof frontage>['skin'],options:Options={}) {
     const result = frontage.safeParse({outline,skin});
     if (!result.success) throw new CourtError(skin.kind+': '+result.error.issues[0].message);
     if (options.model) checkPaint(options.model,paint[palette]);
-    return {...result.data,foot:footprint(outline),palette,...options};
-  }
+    const {schema,skin:profile} = result.data;
+    return {schema,skin:profile,foot:footprint(outline),cm:offsetsCm(outline),palette,...options};
+  };
+}
 
+export function bayFronts(data:Design,paint:Record<string,Record<string,unknown>>) {
+  const front = fronts(paint);
   const mapped = {scale:1};
   const {hotel:{outline:hotel,lamp,height,...portico},annex,shops:{outline:shops,...loggia},
     flyer:{outline:wheel,...rim},esplanade:{shells,...pleats}} = data;

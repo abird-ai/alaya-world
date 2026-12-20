@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {CourtError} from './court.ts';
 import {bounds, coordinate, point, size} from '../packages/sdk/src/shapes.ts';
 export * from '../packages/sdk/src/shapes.ts';
 
@@ -23,6 +24,19 @@ export const survey = (count: number,max=count) => z.array(z.tuple([coordinate,c
     return Math.hypot(q.x-p.x,q.z-p.z) >= .01;
   }), 'Collapsed survey edge');
 export const footprint = (ring:z.output<typeof point>[]) => ({...ring[0],count:ring.length});
+// SGC2 surveys used only to check identity need no second set of
+// floating-point vertices. Never round authored geometry onto the grid.
+export function offsetsCm(r:z.output<typeof point>[]) {
+  const cm = (n:number) => {
+    const i = Math.round(n*100);
+    if (i/100!==n) throw new CourtError('Expected a centimetre survey');
+    return i;
+  };
+  const x = cm(r[0].x),z = cm(r[0].z);
+  const offsets:number[] = [];
+  for (let i=1;i<r.length;i++) offsets.push(cm(r[i].x)-x,cm(r[i].z)-z);
+  return offsets;
+}
 export const outline = z.array(point).min(3).max(256);
 export const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
 export const anchored = z.strictObject({foot, center: point});

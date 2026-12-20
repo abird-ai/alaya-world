@@ -3,8 +3,8 @@ import {barrage} from './city-canopies.ts';
 import {helix} from './city-sweep.ts';
 import {parkway} from './city-parkway.ts';
 import {bayfront} from './city-ribbons.ts';
-import {axis, bounds, clearings, color, coordinate, fade, foot, index, label, northSouth, outline, planting,
-  point, rectangle, segment, size, survey, validSegment, visibility, way} from './city-shapes.ts';
+import {axis, bounds, clearings, color, coordinate, fade, foot, footprint, offsetsCm, index, label, northSouth, outline, planting,
+  point, segment, size, survey, validSegment, visibility, way} from './city-shapes.ts';
 
 const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, sign: point});
 
@@ -111,34 +111,24 @@ export const gallery = z.strictObject({
 }, 'Invalid gallery profile, lift or landing');
 const shoppes = z.strictObject({
   gallery,
-  shell: foot, frame, podium: foot, oculus: foot, focus: point, bounds, court: bounds, flights: bounds, doors: bounds,
+  shell: survey(65), frame, podium: foot, oculus: foot, focus: point, bounds, court: bounds, flights: bounds, doors: bounds,
   south: index, expo: index, theatre: stretch.extend({cut: z.number().gt(0).lt(1)}), shared: z.array(index).max(32),
   shopsFrom: index, vaults: z.array(vault).max(16), bridge: gardenBridge,
-}).refine(s => {
+}).transform(({shell,...mall}) => ({...mall,shell:footprint(shell),cm:offsetsCm(shell)})).refine(s => {
   const {first,last} = s.theatre, n = s.shell.count;
   const edges = [s.south,s.expo,s.frame.edge,...s.shared];
   return first < last && last < n && s.shopsFrom < n && new Set(edges).size === edges.length &&
     edges.every(i => i+1 < n && (i < first || i >= last)) && s.vaults.every(pairs => spans(pairs,n));
 }, 'Invalid mall frontage or vault');
-const entry = z.strictObject({foot, entry: index.min(1)}).refine(b => b.entry+1 < b.foot.count, 'Invalid vestibule');
 const sands = z.strictObject({
   center: point, museum: point, apron: outline,
   planting: northSouth.safeExtend({east: coordinate, gap: northSouth, grove: coordinate})
     .refine(p => p.north < p.gap.north && p.gap.south < p.south, 'Invalid planting gap'),
-  shade: z.array(row).max(64), quays: z.array(foot).max(32),
-  sphere: entry.safeExtend({foot: ring(20)}),
-  crystal: entry.safeExtend({center: point, crown: z.array(elevated.extend({index})).length(6), tip: elevated})
-    .refine(c => c.crown.every(({index},i,a) => index < c.foot.count && (!i || index > a[i-1]!.index)), 'Invalid crown'),
-  atrium: rectangle, halls: z.array(z.strictObject({foot, pairs: vault, height: size})
-    .refine(h => spans(h.pairs,h.foot.count), 'Invalid hall vault')).max(16),
+  shade: z.array(row).max(64),
 });
-const conservatory = z.strictObject({foot, cut: index.min(2), height: size})
-  .refine(c => c.cut+1 < c.foot.count, 'Invalid conservatory section');
 const gardens = z.strictObject({
-  center: point, grove: point, golden: z.array(z.strictObject({way,height:size})).length(3), boundary: outline,
-  beds: z.array(z.array(foot).min(1).max(4)).length(15), skyway: z.strictObject({north: point, south: point}),
-  court: point, sign: segment, dome: conservatory, cloud: conservatory, pavilions: z.array(foot).max(32),
-  planting, lowBefore: coordinate, silverBefore: coordinate, clearings,
+  center: point, grove: point, boundary: outline, court: point, sign: segment,
+  planting, lowBefore: coordinate, clearings,
 });
 export const kallang = z.strictObject({
   podium: survey(37), edge: index, origin: point, indoor: survey(37),
@@ -173,8 +163,6 @@ export const marina = z.strictObject({
   boards: z.array(z.strictObject({base: point, face: axis, text: label})).max(64),
 });
 
-export function marinaFootprints({designMuseum,shoppes:m,sands:s,gardens:g}: z.infer<typeof marina>) {
-  return [designMuseum,m.shell,m.podium,m.bridge.hall,
-    ...s.quays,s.sphere.foot,s.crystal.foot,s.atrium,...s.halls.map(h => h.foot),
-    ...g.beds.flat(),g.dome.foot,g.cloud.foot,...g.pavilions];
+export function marinaFootprints({designMuseum,shoppes:m}: z.infer<typeof marina>) {
+  return [designMuseum,m.shell,m.podium,m.bridge.hall];
 }

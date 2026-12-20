@@ -8,7 +8,8 @@ import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './city-waterfront.ts';
 import {compileLayout} from './city-layout.ts';
-import {color, group, way} from './city-shapes.ts';
+import {skypark} from './city-terrace.ts';
+import {group, way} from './city-shapes.ts';
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
 const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
@@ -39,12 +40,6 @@ const grid = z.discriminatedUnion('projection', [
     east: z.number().positive().max(112000), south: z.number().positive().max(112000)}),
 ]);
 const metres = z.number().positive().max(500);
-const skypark = z.strictObject({
-  pearl: color, steel: color, bronze: color, aluminium: color,
-  towers: z.array(z.strictObject({start: z.int().nonnegative(), end: z.int().nonnegative(), depth: metres, bend: metres})).length(3),
-  curve: z.number().min(1).max(10), crownDepth: metres, roomWidth: metres.min(1),
-  lookouts: z.array(z.strictObject({point: z.int().min(0).max(34), height: metres})).max(16),
-});
 const ids = z.array(slug).max(256);
 const extent = z.number().min(100).max(200000);
 const chart = z.strictObject({x: z.number(), z: z.number(), width: extent, height: extent, shore: slug.optional()});
@@ -120,14 +115,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const ways = Object.values(data.ways ?? {}).flat();
   if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
     throw new CourtError('Invalid or overlapping way group');
-  const {skypark, suspension, palettes: paint} = data.art;
+  const {skypark:hotel, suspension, palettes: paint} = data.art;
   if (paint && (data.scene === 'streets' || (data.scene === 'singapore') !== ('apron' in paint)))
     throw new CourtError('Incompatible scene palettes');
-  if (skypark?.towers.some(({start,end},i) => start === end || Math.max(start,end) >= [6,5,8][i]!))
-    throw new CourtError('Invalid tower edge');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
-  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,
-    data.art.waterfront && waterfrontFootprints(data.art.waterfront));
+  const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
+  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed);
   if (data.visit) {
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
@@ -139,8 +132,10 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
   }
   const {layout:_file,art:{waterfront,...art},...map} = data;
-  if (!!site?.marina !== !!waterfront || waterfront && !paint) throw new CourtError('Missing waterfront layout or design');
-  const marina = site?.marina && waterfront && paint && waterfrontModels(site.marina,waterfront,site.ways,paint);
+  if (!!site?.marina !== !!waterfront || !!waterfront !== !!hotel || waterfront && !paint)
+    throw new CourtError('Missing waterfront layout or design');
+  const marina = site?.marina && waterfront && paint && hotel &&
+    waterfrontModels(site.marina,waterfront,site.ways,{...paint,skypark:hotel.palette});
   const structures = [...art.structures ?? []];
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);
@@ -153,9 +148,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     structures.push(...roofModels(downtown));
   }
   checkBindings(structures,reserved,paint);
-  if (marina) {
-    const mapped = [...marina.sites,...marina.barrage.roofs,...marina.fronts.river,...marina.fronts.quay];
-    for (const {model:{foot:f}} of structures) if (f && mapped.some(({foot}) =>
+  if (surveyed) {
+    for (const {model:{foot:f}} of structures) if (f && surveyed.some(foot =>
         foot.x===f.x && foot.z===f.z && foot.count===f.count))
       throw new CourtError('Duplicate waterfront structure');
   }

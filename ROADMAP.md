@@ -71,6 +71,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   18 Earth and ten core tests, browser core and both regional compiles
   passed. SG fell from 365,494 to 334,663 bytes including the new profiles;
   93 client windows matched. No higher limits or publication.
+- [x] Compile [shared decks and groves](docs/CITIES.md#shared-deck-and-grove)
+  and glazed frontage profiles. Local dev.30: 18 Earth and 12 core tests,
+  browser core and both regional compiles passed. Exact centimetre
+  offsets saved 18,643 bytes; SG uses 361,951 of 393,216 bytes.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

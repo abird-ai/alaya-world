@@ -1,8 +1,10 @@
 import {z} from 'zod';
 import {CourtError} from './court.ts';
-import {color,footprint,point,size,visibility} from './city-shapes.ts';
+import {color,footprint,offsetsCm,point,size,visibility} from './city-shapes.ts';
 import {along,at,checkPaint,circle,members} from './city-structures.ts';
 import {waterfrontSurvey,type marina} from './city-marina.ts';
+import {grove} from './city-grove.ts';
+import {pavilions,pavilionModels} from './city-pavilions.ts';
 import {bay,bayFronts} from './city-bay.ts';
 import {residence,riverside} from './city-riverside.ts';
 
@@ -29,7 +31,7 @@ const promenade = z.strictObject({
   lightRange:visibility,glow:color,pole:size.max(.2),height:size.min(4.05),
   board:z.strictObject({range:visibility,width:size,height:size,bottom:size}),
 });
-export const waterfrontArt = z.strictObject({survey:waterfrontSurvey,bay,barrage,suspension,arena,hall,promenade,residence});
+export const waterfrontArt = z.strictObject({survey:waterfrontSurvey,bay,pavilions,grove,barrage,suspension,arena,hall,promenade,residence});
 type Art = z.output<typeof waterfrontArt>;
 const outline = {scale:1};
 const distance = (a:P,b:P) => Math.hypot(b.x-a.x,b.z-a.z);
@@ -147,16 +149,22 @@ function suspended([a,b]:P[],s:Art['suspension']) {
   return m.model('suspension',a);
 }
 
-export function waterfrontFootprints({survey:{barrage,kallang:k},bay:b}:Art) {
+export function waterfrontFootprints({survey:{barrage,kallang:k},bay:b,pavilions:p,grove}:Art) {
   return [...barrage.roofs.map(r => r.foot),...barrage.gates.map(footprint),
     ...[k.podium,k.indoor,k.upper,k.stadium,b.hotel.outline,b.flyer.outline,b.annex.outline,b.shops.outline,
-      ...b.esplanade.shells,...b.quay.map(q => q.outline)].map(footprint)];
+      ...b.esplanade.shells,...b.quay.map(q => q.outline)].map(footprint),
+    ...[p.sphere,p.crystal,p.atrium,...p.quays,...p.halls,...p.glasshouses,...p.shelters].map(s => footprint(s.outline)),
+    ...grove.rings.map(r => r.foot)];
 }
 
 export function waterfrontModels(data:Marina,design:Art,ways:Record<string,number>,paint:Record<string,Record<string,unknown>>) {
   const {boards,...rest} = data;
   const {barrage:{gates,roofs},kallang,crossings} = design.survey;
-  const fronts = bayFronts(design.bay,paint);
+  const fronts = {...bayFronts(design.bay,paint),...pavilionModels(design.pavilions,paint)};
+  const {paths,skyway,...plants} = design.grove;
+  const ids = [ways.skyway,...paths.map(p => p.way),ways.barrage,ways.rhuBridge];
+  if (!ways.skyway || new Set(ids).size!==ids.length) throw new CourtError('Invalid garden ways');
+  const grove = {...plants,paths,skyway:{way:ways.skyway,...skyway}};
   const {barrage:b,suspension:s,promenade:p} = design;
   if (gates.length+1!==b.bays) throw new CourtError('Mismatched gates and spillways');
   const buildings = [...gates.map((r,i) => hoist(r,i,b)),stadium(kallang,design.arena),folded(kallang,design.hall)];
@@ -168,6 +176,8 @@ export function waterfrontModels(data:Marina,design:Art,ways:Record<string,numbe
   const {glow,board,pole,...path} = p,lamp = pathLamp(p);
   for (const m of [lamp,...buildings.map(b => b.model),...runs.flatMap(r => r.models)]) checkPaint(m,paint.marina);
   for (const {model} of court.sections) checkPaint(model,paint.kallang);
-  const sites = [...buildings.map(({model,...site}) => ({...site,foot:model.foot!,palette:'marina',sections:[{model}]})),court];
-  return {...rest,barrage:{roofs,deck:b.deck},sites,runs,fronts,promenade:{...path,pole:{radius:pole,sides:10},lamp},boards:{...board,items:boards}};
+  const sites = [...buildings.map(({model,...site}) => ({...site,foot:model.foot!,palette:'marina',sections:[{model}]})),court]
+    .map(({outline,...site}) => ({...site,cm:offsetsCm(outline)}));
+  return {...rest,barrage:{roofs,deck:b.deck},sites,runs,fronts,grove,
+    promenade:{...path,pole:{radius:pole,sides:10},lamp},boards:{...board,items:boards}};
 }

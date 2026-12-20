@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {shell,shellSections} from './shells.ts';
 import {paint,point,size} from './shapes.ts';
 
 const index = z.int().min(0).max(63), count = z.int().min(1).max(128);
@@ -6,6 +7,7 @@ const edges = z.array(index).max(64);
 const tint = z.int().min(0).max(0xffffff);
 const range = z.number().positive().max(5000);
 const skin = z.discriminatedUnion('kind', [
+  shell,
   z.strictObject({kind:z.literal('covered')}),
   z.strictObject({kind:z.literal('crown'),base:size,height:size,cap:size.min(7),pitch:size.min(2),bay:size.min(1),
     reverse:z.boolean(),fin:size,lip:size,every:count,belt:count,depth:size,tint,light:paint,band:paint}),
@@ -43,6 +45,8 @@ export const frontage = z.strictObject({outline:z.array(point).min(3).max(64),sk
     const bays = (pitch:number) => lengths.map(d => Math.max(1,Math.round(d/pitch)));
     function profile() {
       switch (s.kind) {
+        case 'globe': case 'lantern': case 'ridge': case 'posts': case 'vault': case 'glasshouse':
+          return shellSections(r,s,ctx);
         case 'covered': return s;
         case 'crown': {
           const roof = s.height-s.cap,storeys = Math.round((s.height-s.base)/s.pitch);
