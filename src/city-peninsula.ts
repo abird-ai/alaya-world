@@ -37,7 +37,7 @@ const roadway = z.strictObject({
 });
 const toll = z.strictObject({plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64)})
   .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
-const span = z.strictObject({
+export const span = z.strictObject({
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
   carriageway: z.strictObject({offset: size, drop: size}),
@@ -70,11 +70,16 @@ const span = z.strictObject({
     }
     return {...s,through,walk:result.data};
   });
-// Two 1,400 m cable runs meet at the common anchorage.
-const bay = z.strictObject({start: point, end: point, length: z.int().min(2800).max(5000).multipleOf(20),
-  anchor: z.number().min(1400)})
-  .refine(({start,end,length,anchor}) => Math.abs(Math.hypot(end.x-start.x,end.z-start.z)-length) < 10 &&
-    anchor+1400 <= length, 'Invalid bay crossing');
+// Two cable runs meet at the common anchorage. Truss bays close at both ends.
+export const bay = z.strictObject({start:point, end:point, visibility:z.number().positive().max(12000),
+  length:z.int().min(2800).max(5000), anchor:coordinate, halfRun:z.int().min(100).max(1250), halfMain:size,
+  pitch:z.int().min(10).max(100), width:size.min(10), decks:z.tuple([size,size]), braces:z.array(size).min(1).max(16),
+  cable:z.strictObject({low:size,high:size,end:size,power:z.number().min(1).max(3)}),
+}).refine(({start,end,length,anchor,halfRun,halfMain,pitch,decks:[lower,upper],braces,cable}) =>
+  Math.abs(Math.hypot(end.x-start.x,end.z-start.z)-length) < 10 && halfMain < halfRun &&
+  anchor >= 2*halfRun && anchor+2*halfRun <= length && !(length%pitch) && !(halfRun%pitch) &&
+  length/pitch<=256 && lower<upper && upper<Math.min(cable.low,cable.end) && cable.high>Math.max(cable.low,cable.end) &&
+  braces.every((h,i) => h+22<=cable.high && (!i || h>=braces[i-1]+22)), 'Invalid bay crossing');
 
 const row = z.strictObject({
   start: point, step: point, angle, colors: z.array(color).min(1).max(16),

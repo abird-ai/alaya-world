@@ -53,11 +53,11 @@ export function plan(center: P,angle: number) {
 export const square = (q: ReturnType<typeof plan>,r: number) => [q(-r,-r),q(r,-r),q(r,r),q(-r,r)];
 
 // Source-only conveniences. No source function, loop or expression survives.
-export function assembly(id: string, {center,foot,way}: {center:P;foot:Structure['foot'];way?:number}, palette?: string) {
+export function members() {
   const parts: Part[] = [];
   const add = (part: Part) => { parts.push(part); };
   return {
-    add,
+    parts,add,
     solid(base: Loft['base'],lo: number,hi: number,color: Paint,finish?: Finish,rows?: number,spacing?: number) {
       add({kind:'loft',base,lo,hi,color,finish,rows,spacing,lid:color});
     },
@@ -73,11 +73,16 @@ export function assembly(id: string, {center,foot,way}: {center:P;foot:Structure
     dome(center: P,radius: number,lo: number,hi: number,color: Paint,ribs: Paint) {
       add({kind:'dome',center,radius,lo,hi,color,ribs});
     },
-    finish(): Binding {
-      const result = binding.safeParse({way,palette,model:{id,center,foot,parts}});
-      if (result.success) return result.data;
-      const issue = result.error.issues[0];
-      throw new CourtError(id+': '+issue.path.join('.')+': '+issue.message);
-    },
   };
+}
+
+export function assembly(id: string, {center,foot,way}: {center:P;foot:Structure['foot'];way?:number}, palette?: string) {
+  const kit = members();
+  function finish(): Binding {
+    const result = binding.safeParse({way,palette,model:{id,center,foot,parts:kit.parts}});
+    if (result.success) return result.data;
+    const issue = result.error.issues[0];
+    throw new CourtError(id+': '+issue.path.join('.')+': '+issue.message);
+  }
+  return {...kit,finish};
 }

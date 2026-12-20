@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.22 tool. `city` checks one district. `catalog` checks the
+Use the local dev.23 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -119,6 +119,21 @@ mapped outlines. A plain street city can use it without a layout:
   two layouts with the matching tool and target. The package contains
   the results, not the recipe functions. Check the actual pack and
   physical fit separately; a loft or roof does not define clearance.
+
+### Span assemblies
+
+- dev.23 compiles two [crossing recipes](../src/city-spans.ts) to
+  [Span 1](../packages/sdk/src/span.ts). Supply the corresponding layout
+  and `art.suspension` together. This is a peninsula binding, not an
+  additional required field for plain streets.
+- The east walk names the grade for tower splices, brackets, anchorages
+  and hanger sockets. Side and main counts divide the cable into equal
+  station intervals. End collars must fit inside each interval.
+- The two scenic runs share the central anchor. Choose a truss pitch that
+  divides the deck and each half-run exactly. Neither model grants access.
+- Review the shaft clearance box and detail radius with the walk and
+  camera. These are not presentation-only edits. Keep previous packages
+  with the matching client; do not mix old layouts and new assemblies.
 
 ### Site layouts
 

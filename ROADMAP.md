@@ -42,6 +42,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Local dev.22: 18 Earth and two standalone core tests, browser bundle,
   both regional compiles and exact CLI catalog/body comparisons passed.
   The local client matched 118 windows; no release or new physical scope.
+- [x] Compile the graded suspension crossing and scenic twin span to
+  [Span 1](docs/CITIES.md#span-assemblies). Local dev.23: 18 Earth and
+  three standalone tests, core browser bundle, both regional compiles and
+  exact catalog comparison passed. No publication.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

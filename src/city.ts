@@ -5,6 +5,7 @@ import {facades} from './city-facades.ts';
 import {binding, checkBindings} from './city-structures.ts';
 import {skylineModels} from './city-skyline.ts';
 import {roofModels} from './city-roofs.ts';
+import {suspension, crossingModels} from './city-spans.ts';
 import {compileLayout} from './city-layout.ts';
 import {color, group, way} from './city-shapes.ts';
 
@@ -42,11 +43,6 @@ const skypark = z.strictObject({
   towers: z.array(z.strictObject({start: z.int().nonnegative(), end: z.int().nonnegative(), depth: metres, bend: metres})).length(3),
   curve: z.number().min(1).max(10), crownDepth: metres, roomWidth: metres.min(1),
   lookouts: z.array(z.strictObject({point: z.int().min(0).max(34), height: metres})).max(16),
-});
-const suspension = z.strictObject({
-  oxide: color, orange: color, red: color, shadow: color, steel: color,
-  shaft: z.array(z.tuple([metres,metres,metres,metres])).min(1).max(16),
-  portals: z.array(metres).max(24), cableOffset: metres, cableLow: metres, cableHigh: metres,
 });
 const ids = z.array(slug).max(256);
 const extent = z.number().min(100).max(200000);
@@ -128,9 +124,6 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     throw new CourtError('Incompatible scene palettes');
   if (skypark?.towers.some(({start,end},i) => start === end || Math.max(start,end) >= [6,5,8][i]!))
     throw new CourtError('Invalid tower edge');
-  if (suspension && (suspension.cableLow >= suspension.cableHigh ||
-    suspension.shaft.some(([lo,hi],i) => lo >= hi || i > 0 && lo !== suspension.shaft[i-1]![1])))
-    throw new CourtError('Invalid bridge section');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses);
   if (data.visit) {
@@ -158,14 +151,16 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   checkBindings(structures,reserved,paint);
   // Only contact, height and legacy frontage inputs survive lowering.
   const s = peninsula?.skyline, market = downtown?.market;
+  if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
+  const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
   const selected = site && {...site,
-    peninsula: peninsula && s && {...peninsula,skyline:{
+    peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
       steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},
     downtown: downtown && market && {ion:downtown.ion,chinatown:downtown.chinatown,
       market:{way:market.way,foot:market.foot,center:market.center,ridge:market.ridge,finial:market.finial}},
   };
-  return {...map,art:{...art,structures:structures.length ? structures : undefined},layout:selected,places};
+  return {...map,art:{...art,suspension:crossings?.paint,structures:structures.length ? structures : undefined},layout:selected,places};
 }
 
 type City = ReturnType<typeof compileCity>;
