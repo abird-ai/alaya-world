@@ -46,6 +46,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   [Span 1](docs/CITIES.md#span-assemblies). Local dev.23: 18 Earth and
   three standalone tests, core browser bundle, both regional compiles and
   exact catalog comparison passed. No publication.
+- [x] Compile the curved pedestrian crossing and platform mouths to
+  [Sweep 1](docs/CITIES.md#curved-crossings). Local dev.24: 18 Earth and
+  four core tests, browser core, both regional compiles and standalone
+  catalog passed. No public release.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

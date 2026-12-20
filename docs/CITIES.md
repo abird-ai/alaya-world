@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.23 tool. `city` checks one district. `catalog` checks the
+Use the local dev.24 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -134,6 +134,22 @@ mapped outlines. A plain street city can use it without a layout:
 - Review the shaft clearance box and detail radius with the walk and
   camera. These are not presentation-only edits. Keep previous packages
   with the matching client; do not mix old layouts and new assemblies.
+
+### Curved crossings
+
+- dev.24 compiles the [Helix recipe](../src/city-sweep.ts) to Deck 1
+  and [Sweep 1](../packages/sdk/src/sweep.ts) with a winding finish.
+  Provide the ordered spine in street metres. Bind each lookout by way,
+  zero-based spine joint and surveyed far endpoint. A way may continue
+  across the joint: the target checks both ends and node continuity.
+- The grade follows z, but rails, mouths and portal limits follow path
+  distance. Extend each surveyed branch length on the local normal.
+  Stop the walking strip at the inset, not at the outer glass.
+- Provide one even frame count per interval between the two portals and
+  the lookouts. Each interior interval must span one turn. At most 192
+  frames, 3–8 strand pairs, 768 frame-pairs. Both detail levels share
+  half-frame screen mounts. Review lifts, clearances, trim and piers
+  with the actual approach and camera, not as a paint-only edit.
 
 ### Site layouts
 

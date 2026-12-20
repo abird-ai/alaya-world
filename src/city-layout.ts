@@ -198,7 +198,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const {bandstand,stage,hall} = data.botanic;
     footprints.push(bandstand.foot,stage.foot,hall);
   }
-  if (data.marina) footprints.push(...marinaFootprints(data.marina));
+  if (data.marina) {
+    const main = data.groups.helixDeck;
+    if (!main || new Set(main).size!==main.length || data.marina.helix.arms.some(a => main.includes(a.way)))
+      throw new CourtError('Missing or overlapping bridge ways');
+    footprints.push(...marinaFootprints(data.marina));
+  }
   if (data.peninsula) {
     if (!data.ways.lombard || !data.groups.highway || !data.groups.tollLanes ||
         !data.groups.bayBridge || !data.groups.gateDeck)
