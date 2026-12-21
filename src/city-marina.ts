@@ -1,3 +1,4 @@
+import {fountain} from './city-fountain.ts';
 import {lowerWalk,park,pierEdge,quayside} from './city-quay.ts';
 import {shoppes} from './city-gallery.ts';
 import {z} from 'zod';
@@ -38,18 +39,6 @@ const shore = z.strictObject({
 
 const row = segment.safeExtend({count: z.int().min(2).max(128)});
 const sight = z.strictObject({name: label, center: point, height: size, span: size});
-// Sculpture parts in local metres: along the jet, across the face, up.
-const offset = z.number().min(-10).max(10), radius = size.max(5);
-const parts = z.array(z.strictObject({
-  center: z.tuple([offset,offset,offset]), radii: z.tuple([radius,radius,radius]), color,
-})).min(1).max(12);
-const fountain = sight.extend({
-  palette: z.strictObject({stone: color, shade: color, pearl: color, shadow: color, mane: color}),
-  plinth: z.strictObject({radius, edge: color, top: color, waves: z.array(color).length(6)}),
-  tail: parts, head: parts, cheeks: parts, jaw: parts, muzzle: parts,
-  jet: z.strictObject({start: offset, height: size.max(10), reach: size.max(30), rise: offset,
-    fall: size.max(20), water: color, spray: color, foam: color}),
-}).refine(({jet:j}) => Math.abs(j.height+j.rise-j.fall) < .2, 'Jet must reach the water');
 const riverfront = z.strictObject({
   skyline: sight, merlion: fountain, pavilion: sight, pier:pierEdge, park, apron: z.tuple([point,point,point]),
   steps: segment, palms: row,

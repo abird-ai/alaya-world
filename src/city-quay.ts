@@ -78,9 +78,17 @@ export const quayside = z.strictObject({
 export const pierEdge = z.strictObject({
   first:index,last:index,open:z.tuple([index,index]),pitch:size.min(1),gap:size.max(10),
 }).refine(p => p.last>p.first && p.open[0]>0 && p.open[0]<=p.open[1] && p.open[1]<=p.last-p.first,'Invalid pier edge');
+const post=z.strictObject({radius:size.max(.5),height:size.max(2)});
 export const park = z.strictObject({
+  paving:coordinate,first:size,toe:size,
+  guard:z.strictObject({level:coordinate,depth:size,post,bollard:post,
+    rails:z.array(z.tuple([size.max(2),size.max(.25)])).min(1).max(8)}),
+  planting:z.strictObject({scale:size,wave:size,radius:size,soil:size,low:coordinate,high:size}),
   range:visibility,near:visibility,detail:visibility,solid:size,treads:count,run:size.min(.5),rise:size.max(.3),seat:size,
-}).refine(p => p.detail<p.near && p.near<p.range && Math.abs(p.treads*p.rise-p.seat)<.05,'Invalid park steps or range');
+}).refine(p => p.detail<p.near && p.near<p.range && p.paving<0 &&
+  Math.abs(p.first+(p.treads-1)*p.rise-p.seat)<.05 && p.guard.rails.every(([h],i,a)=>
+    h<=p.guard.post.height && (!i||h>a[i-1][0])) && p.planting.wave<p.planting.scale &&
+  p.planting.radius>p.planting.soil && p.planting.low<p.planting.high,'Invalid park steps, rails or planting');
 
 type Marina = z.output<typeof marina>;
 export function quayModel({shore,terrace,riverfront,quay:q}:Marina,basin:P[],ways:Record<string,number>,

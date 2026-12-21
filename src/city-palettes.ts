@@ -40,7 +40,7 @@ const island = z.strictObject({
   marinaShores: palette('ivory teak iron jade clay'),
   olympicWalk: palette('pearl steel lagoon timber'),
   promontory: palette('pearl steel silver'),
-  riverfront: palette('limestone granite cream slate'),
+  riverfront: palette('limestone granite cream slate sand grass'),
   shoppesCanal: palette('brass walnut', {tints: 3}),
   shoppesEntrances: palette('pearl stone brass steel light', {base: 6}),
   shoppesGallery: palette('ivory pearl champagne brass walnut bronze ink glass light'),

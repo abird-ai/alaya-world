@@ -143,6 +143,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.47 + SDK dev.23: Radial 1 for the Gardens court and
   Supertrees, measured Skyway rails and stays. Both compiles, 22 World
   and 25 SDK tests passed; 17 client mesh comparisons matched.
+- [x] Local dev.48: [fountain](src/city-fountain.ts) and lookout profiles.
+  Both compiles, 22 World and 25 SDK tests; 17 matched client views.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.
