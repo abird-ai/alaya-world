@@ -148,6 +148,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.49: [Promontory](src/city-plaza.ts) profiles, repeated
   trim and serving hatch mounts. Both regional compiles, 22 World and
   25 SDK tests passed. Client matched 19 views.
+- [x] Local dev.50: [exhibition hall](src/city-exhibition.ts), SDK dev.24
+  solar and design finishes. 546,451-byte Singapore selection split into
+  parts ≤231,023 bytes; 22 World and 25 SDK tests, 19 matched visits.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.

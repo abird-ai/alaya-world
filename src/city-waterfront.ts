@@ -166,7 +166,7 @@ export function waterfrontFootprints({survey:{barrage,kallang:k},bay:b,pavilions
 export function waterfrontModels(data:Marina,design:Art,ways:Record<string,number>,timber:number[],piers:number[],
   paint:Record<string,Record<string,unknown>>) {
   const {boards,riverfront:{pier,...riverfront},...rest} = data;
-  const quay = quayModel(data,design.survey.basin,ways,timber,piers);
+  const quay = quayModel(data,design.survey.basin,ways,timber,piers,paint.designMuseum);
   const {barrage:{gates,roofs},kallang,crossings} = design.survey;
   const fronts = {...bayFronts(design.bay,paint),...pavilionModels(design.pavilions,paint)};
   const {paths,skyway,...plants} = design.grove;

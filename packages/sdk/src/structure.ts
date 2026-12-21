@@ -7,7 +7,7 @@ const height = z.number().min(-50).max(500);
 const position = point.extend({y: height});
 const count = z.int().min(1).max(128);
 const finish = z.enum(['arcade','classic','stone','glass','frit','clock','rooflight','market','parking','temple',
-  'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel','entry',
+  'works','steel','harbour','reception','exhibit','solar','design','shop','foliage','balcony','crystal','hotel','entry',
   'cafe','boutique','salon','galleryShop','books','hotelSign']);
 const loop = z.union([
   z.strictObject({scale: z.number().positive().max(2)}),

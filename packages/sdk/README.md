@@ -8,6 +8,8 @@ Private source package, not a published dependency. Import from
   input into a root and named parts. `joinAreas(root, read)` takes one
   release-bound reader for all parts; no partial result or inferred owners.
   See [the naming and byte rules](../../docs/CITIES.md).
+- Structure `sheet` and `face` can select `solar` and `design` with
+  the matching dev.50 reader. Keep glazing and frame geometry independent.
 - [Radial 1](src/radial.ts): order courses as `[slab,r,y,paint]`,
   `[edge,r,y,depth,paint]` or `[band,r,y,r,y,paint,finish?,rows?]`.
   Radii in metres or `[base|stem|span,factor,inset?]` (signed offset);

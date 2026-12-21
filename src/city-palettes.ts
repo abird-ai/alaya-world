@@ -21,7 +21,8 @@ const island = z.strictObject({
   coastPark: palette('cream teal timber iron'),
   coastVillage: palette('ivory iron teak brass clay', {canvas: 5}),
   dam: palette('cream granite green iron'),
-  designMuseum: palette('steel trim red'),
+  designMuseum: palette('steel trim red paving seam panes glass shop shadow screen slat zinc '+
+    'alloy solar reflector strip handle lamp umbrella valance table seat'),
   downtown: palette('silver pearl iron brass'),
   gardenBayBridge: palette('ivory champagne bronze pewter silver light glass stone'),
   gardens: palette(

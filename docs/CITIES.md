@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.49 tool. `city` checks one district. `catalog` checks the
+Use the local dev.50 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.49 host
+  The review file is not a network object. Use a matching dev.50 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - `alaya-world --workspace ../alaya-world-sg areas singapore` reports
   `key`, `bytes` and `remaining` for each immutable part and the shared root.
@@ -318,6 +318,18 @@ mapped outlines. A plain street city can use it without a layout:
   plantings, observation deck and branching lattice. Bind each joint and
   finish at the selected scales; `tint` and `steel` vary by stem. Use
   dev.47 and the matching worker for these drawings.
+
+### Exhibition hall
+
+- [Dev.50](../src/city-exhibition.ts) uses the directed first-to-last
+  edge of the eight-corner survey as the entrance axis. Supply the apron,
+  shop bays, glazing levels, door trim, screen and café dimensions. Keep
+  the frit within the façade, cropped on the final bay.
+- Each crease connects corresponding samples of the lip, ridge and back.
+  Fit solar insets and gutter between consecutive folds. Compile the
+  shell and its close-only members separately so the worker can preserve
+  draw order. Use the matching Structure reader for solar and design
+  finishes. The camera and walking contacts belong to the site.
 
 ### Promontory
 

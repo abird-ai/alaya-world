@@ -1,8 +1,9 @@
 import {z} from 'zod';
 import {quay} from '../packages/sdk/src/index.ts';
 import {CourtError} from './court.ts';
+import {museum,exhibition} from './city-exhibition.ts';
 import {plaza} from './city-plaza.ts';
-import {color,coordinate,footprint,index,label,offsetsCm,point,size,survey,visibility} from './city-shapes.ts';
+import {coordinate,index,offsetsCm,point,size,survey,visibility} from './city-shapes.ts';
 import type {marina} from './city-marina.ts';
 
 type P = z.output<typeof point>;
@@ -20,34 +21,6 @@ export const lowerWalk = z.strictObject({
   a>=q.start && a<b && b<=q.end && l<r && v>q.extent+.1 && v+w<r &&
   stages.every(s => s.u>=q.start && s.u<=q.end && Math.abs(s.v)>q.extent+.1 && Math.abs(s.v)<=20),
   'Invalid lower walk or stage');
-
-const fold = z.tuple([coordinate,coordinate,size,size,coordinate,coordinate]);
-const museum = z.strictObject({
-  outline:survey(8),name:label,detail:visibility,columns:z.array(size).min(2).max(16),
-  sign:z.tuple([size,size,coordinate,coordinate]),tables:z.array(coordinate).max(16),row:coordinate,
-  grove:z.array(pair).max(64),doors:z.array(index).max(8),pitch:size.min(4),bays:count,panes:count,
-  pleats:z.int().min(1).max(128),canopy:z.strictObject({folds:count,lip:fold,ridge:fold,back:fold}),
-  hues:z.array(color).min(1).max(16),
-}).transform(({outline,doors,canopy,pitch,bays,...art},ctx) => {
-  const width = length(outline[0],outline[7]),[l,r,a,b] = art.sign;
-  const {lip,ridge,back,folds} = canopy;
-  if (width>100 || width-(bays-1)*pitch<4 || width>bays*pitch+5 ||
-      l>=r || r>width || a>=b || b>=0 || doors.some(i => i>=bays) ||
-      new Set(doors).size!==doors.length || art.columns.some((x,i) => x>width || i && x<=art.columns[i-1]) ||
-      outline.some((p,i) => length(p,outline[(i+1)%outline.length])>100) ||
-      [0,folds].some(i => lip[1]+i*lip[4]>=ridge[1]+i*ridge[4] || ridge[1]+i*ridge[4]>=back[1]+i*back[4] ||
-        [lip,ridge,back].some(row => row[2]+i*row[5]<9 || row[2]+i*row[5]>20))) {
-    ctx.addIssue({code:'custom',message:'Invalid exhibition hall frontage or canopy'});
-    return z.NEVER;
-  }
-  const shop = Array.from({length:bays},(_,i) => ({
-    a:i*pitch,b:i===bays-1 ? width : (i+1)*pitch,door:doors.includes(i),
-  }));
-  const walls = outline.slice(1).map((p,i) => Math.max(1,Math.round(length(outline[i],p)/2)));
-  const feet = art.columns.map(x => ({x,braces:[-1,1].map(k => (x-lip[0]+k*4.74)/lip[3])}));
-  const {columns,...rest} = art;
-  return {...rest,foot:footprint(outline),cm:offsetsCm(outline),width,shop,walls,feet,canopy};
-});
 
 const run = z.strictObject({line:survey(2,64),links:z.array(count).min(1).max(16)})
   .refine(({line,links}) => links.reduce((n,k) => n+k,0)===line.length-1 &&
@@ -86,7 +59,7 @@ export const park = z.strictObject({
 
 type Marina = z.output<typeof marina>;
 export function quayModel({shore,terrace,riverfront,quay:q}:Marina,basin:P[],ways:Record<string,number>,
-  boards:number[],spurs:number[]) {
+  boards:number[],spurs:number[],paint:Record<string,unknown>) {
   const {timber,piers,paving,plaza,rail}=q,{origin,towards}=terrace.section;
   const {corner,start,end,underpass,flyer,water}=shore;
   const {pier,merlion}=riverfront;
@@ -128,7 +101,7 @@ export function quayModel({shore,terrace,riverfront,quay:q}:Marina,basin:P[],way
     return {...path,at,setback,landing:!same(timber.line[at],r.line[0])};
   });
   return {
-    ...q,basin:{foot:water,cm:offsetsCm(basin)},paving:{line:paving,way:ways.olympic},boulevard:ways.boulevard,
+    ...q,museum:exhibition(q.museum,paint),basin:{foot:water,cm:offsetsCm(basin)},paving:{line:paving,way:ways.olympic},boulevard:ways.boulevard,
     timber:{...route(timber,boards),half:timber.half,level:timber.level},piers:branches,
     lookout:{first:pier.first,rails,gap:pier.gap},
   };
