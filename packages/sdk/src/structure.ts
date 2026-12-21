@@ -8,7 +8,7 @@ const position = point.extend({y: height});
 const count = z.int().min(1).max(128);
 const finish = z.enum(['arcade','classic','stone','glass','frit','clock','rooflight','market','parking','temple',
   'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel','entry',
-  'cafe','boutique','salon','galleryShop']);
+  'cafe','boutique','salon','galleryShop','books','hotelSign']);
 const loop = z.union([
   z.strictObject({scale: z.number().positive().max(2)}),
   z.strictObject({center: point, radius: size, sides: z.int().min(3).max(96)}),
@@ -20,7 +20,7 @@ const loop = z.union([
 const storey = {lo: height, hi: height, color: paint, finish: finish.optional(), rows: count.optional()};
 // Only flat finishes repeat. No nested model references or recursive stacks.
 const floor = z.discriminatedUnion('kind', [
-  z.strictObject({kind: z.literal('face'), ...storey, finish, a: point, b: point, bays: count}),
+  z.strictObject({kind: z.literal('face'), ...storey, finish, a: point, b: point, bays: count, glaze:z.boolean().optional()}),
   z.strictObject({kind: z.literal('panel'), a: position, b: position, c: position, d: position, color: paint, tint: paint, glow:z.boolean().optional()}),
   z.strictObject({kind: z.literal('rim'), a: position, b: position, depth: size, color: paint}),
   z.strictObject({kind: z.literal('fan'), center: point, y: height, radius: size, sides: count, color: paint}),
@@ -35,8 +35,21 @@ const scatter = z.strictObject({
   count,phase:z.int().min(0).max(256),width:size.lt(1),spread:size.lt(1),y:height,swing:size,
 }).refine(s => s.width>s.spread && s.width+s.spread<1 && s.y-s.swing>=-50, 'Invalid fringe distribution');
 const range = z.number().positive().max(5000);
+// A turned member joins two radii in a vertical plane. The second
+// endpoint may advance one division, e.g. for a rim or a diagonal.
+const station = z.tuple([z.number().min(0).max(500),height]);
+const truss = z.strictObject({kind:z.literal('truss'),center:point,axis,y:height,count:count.min(3),
+  rods:z.array(z.strictObject({a:station,b:station,advance:z.boolean(),every:count,radius:size,color:paint})).min(1).max(16),
+}).refine(({y,count,rods})=>rods.every(({a,b,every,advance})=>{
+  const reach=Math.max(a[0],b[0]);
+  return count%every===0 && y-reach>=-50 && y+reach<=500 &&
+    (a[0]!==b[0] || a[1]!==b[1] || advance && a[0]>0);
+}),'Invalid radial truss');
 const part = z.discriminatedUnion('kind', [
-  floor,
+  floor,truss,
+  z.strictObject({kind:z.literal('sheet'),a:position,b:position,c:position,d:position,color:paint,
+    finish:finish.optional(),bays:count.optional(),rows:count.optional(),glaze:z.boolean().optional()}),
+  z.strictObject({kind:z.literal('tactile'),a:point,b:point,c:point,d:point,y:height,color:paint}),
   z.strictObject({kind:z.literal('rake'),a:point,b:point,lo:height,c:position,d:position,
     color:paint,tint:paint,finish,bays:count,pitch:size}),
   z.strictObject({kind:z.literal('hip'),a:position,b:position,peak:position,color:paint,tint:paint}),
@@ -76,6 +89,7 @@ const part = z.discriminatedUnion('kind', [
     trim: z.array(z.strictObject({offset: height, depth: size, color: paint})).max(4)}),
 ]).refine(p => {
   if ('hi' in p && p.lo >= p.hi) return false;
+  if (p.kind === 'sheet') return !!p.finish || !(p.bays || p.rows);
   if (p.kind === 'rake') {
     const {a,b,c,d,lo,pitch} = p;
     return lo<Math.min(c.y,d.y) && Math.max(c.y,d.y)-lo<=128*pitch &&
@@ -134,7 +148,8 @@ export const structure = z.strictObject({
         }
         if (cost>8192) break;
       }
-    } else if (p.kind === 'strip') cost += 3*(p.front.length-1);
+    } else if (p.kind === 'truss') cost += p.rods.reduce((n,r)=>n+2*p.count/r.every,0);
+    else if (p.kind === 'strip') cost += 3*(p.front.length-1);
     else if (p.kind === 'ripple') cost += 3*(p.path.length-1)*p.count;
     else if (p.kind === 'pickets') cost += 2*p.count;
     else if (p.kind === 'hedge') cost += 2*p.sides*p.count;
@@ -196,7 +211,7 @@ export function indexStructure({parts,floors,...model}:Structure) {
       case 'edge': return [kind,base,y,depth,color];
       case 'fan': return [kind,center,y,radius,p.sides,color];
       case 'courses': return [kind,base,lo,color,p.layers];
-      case 'face': return [kind,a,b,lo,hi,color,p.finish,p.bays,p.rows ?? null];
+      case 'face': return p.glaze ? row : [kind,a,b,lo,hi,color,p.finish,p.bays,p.rows ?? null];
       case 'slab': return p.inset ? row : [kind,base,y,color,p.glow ?? null];
       case 'panel': return [kind,a,b,c,d,color,tint,p.glow ?? null];
       case 'pickets': return p.range ? row : [kind,a,b,lo,hi,count,radius,color];

@@ -47,7 +47,15 @@ Private source package, not a published dependency. Import from
     `pitch` metres per row, with `color` below and `tint` above.
     A `hip` joins a raised eave `a`–`b` to a shared `peak`; give it
     nonzero plan area. Shop finishes include `cafe`, `boutique`, `salon`
-    and `galleryShop`.
+    and `galleryShop`. Use `books` for a bookshop and `hotelSign` for lettering.
+  - A `sheet` uses four XYZ corners in winding order. Specify a finish
+    for bay or row divisions. Set `glaze` on a sheet or face for the
+    transparent pass. A `tactile` quad marks paving, not a new surface
+    for navigation.
+  - A `truss` repeats rods around a vertical circle at `center`, height
+    `y`, with horizontal direction `axis`. Endpoints are [radius, lateral
+    offset] in metres. `advance` moves the far end one division forward;
+    `every` must divide `count`. Each emitted rod costs two units.
   - `stack` repeats up to eight flat floor variants on a fixed pitch.
     Indices in `sequence` select a variant per storey. Faces, rims,
     panels and fans use heights relative to the storey. The work budget
@@ -74,7 +82,14 @@ Private source package, not a published dependency. Import from
   For a glasshouse, split at `cut` and pair opposite sides by fraction of
   distance, not vertex count. Vaults use explicit pairs. The `covered`
   profile emits nothing. Bind a base or covering volume separately.
-  Visual height does not change occupancy.
+  Visual height does not change occupancy. This measures a source
+  profile (schema 1); the city compiler composes the drawing separately.
+- [`elevation.parse({outline,bays,courses})`](src/elevation.ts) returns
+  a wall layer. Supply one bay count per directed edge. Match column
+  masks and screen heights to those same edges. The courses run in
+  order on each edge. Allow for the projection and underside of an
+  awning in its camera box. Limit: 16 courses, 8,192 surface units
+  including near repeats.
 - [`compileHill` and `compileEmbankment`](src/relief.ts) prepare two
   Relief 1 sections in metres. The terraced grid has a level cell around
   one half-turn stair. Its four corners set the rise; `treads` sets

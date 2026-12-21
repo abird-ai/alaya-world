@@ -41,6 +41,7 @@ export function checkPaint({id,parts,floors}:Structure,colors?:Record<string,unk
   }
   for (const p of [...parts,...(floors?.flat() ?? [])]) {
     if (p.kind === 'stack') continue;
+    if (p.kind === 'truss') { for (const rod of p.rods) check(rod.color); continue; }
     check(p.color);
     if ('tint' in p) check(p.tint);
     if (p.kind === 'strip' || p.kind === 'ripple') { check(p.trim.color); check(p.light.color); }

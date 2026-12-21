@@ -1,5 +1,5 @@
 import {expect,test} from 'bun:test';
-import {compileFrontage,compileStructure,indexStructure} from '../src/index.ts';
+import {compileFrontage,compileStructure,elevation,indexStructure} from '../src/index.ts';
 
 test('indexed storeys share plan vertices across contours, rods and floors without rounding', () => {
   const center = {x:1/3,z:-Math.PI}, b = {x:2,z:1}, c = {x:0,z:4};
@@ -48,6 +48,26 @@ test('raked bays have a directed head, bounded tiling and a nonempty roof slope'
   expect(() => build({...rake,lo:5})).toThrow(/Degenerate/);
   expect(() => build({...rake,pitch:.01})).toThrow(/Degenerate/);
   expect(() => build(rake,{...hip,peak:d})).toThrow(/Degenerate/);
+});
+
+test('a radial truss closes its pattern and pays for every brace', () => {
+  const center = {x:0,z:0},axis = {x:1,z:0};
+  const rod = {a:[6,1],b:[6,-1],advance:true,every:2,radius:.1,color:'metal'};
+  const truss = {kind:'truss',center,axis,count:128,y:8,rods:Array(16).fill(rod)};
+  const build = (parts:unknown[]) => compileStructure({id:'ring',center,parts});
+  expect(indexStructure(build([truss])).parts[0]).toMatchObject({center:0,axis});
+  expect(() => build([{...truss,count:127}])).toThrow(/truss/);
+  expect(() => build(Array(5).fill(truss))).toThrow(/budget/);
+});
+
+test('wall profiles match every edge, clear their sill and cap expanded repeats', () => {
+  const outline = [{x:0,z:0},{x:20,z:0},{x:0,z:16}];
+  const screen = {kind:'screen' as const,lo:1,hi:30,tops:[34,35,36],color:0,frame:1,back:2,trim:.5,pitch:2,post:.1,every:2,fin:.3,lip:.2};
+  const build = (courses:unknown[],bays=[3,4,2]) => elevation.parse({outline,bays,courses});
+  expect(build([screen])).toEqual({kind:'walls',bays:[3,4,2],courses:[screen]});
+  expect(() => build([screen],[3,4,2,1])).toThrow(/divisions/);
+  expect(() => build([{...screen,tops:[34,30.4,36]}])).toThrow(/course/);
+  expect(() => build(Array(4).fill(screen),[128,128,128])).toThrow(/budget/);
 });
 
 test('compact rows charge the whole planting, not just one fan', () => {

@@ -6,6 +6,7 @@ export {compilePier, pier, type Pier} from './pier.ts';
 export {compileQuay, quay, type Quay} from './quay.ts';
 export {compileGallery, gallery, type Gallery} from './gallery.ts';
 export {compileTerrace, terrace, type Terrace} from './terrace.ts';
+export {elevation, type Elevation} from './elevation.ts';
 export {compileFrontage, frontage, type Frontage} from './frontage.ts';
 export {compileCanopy, canopy, type Canopy} from './canopy.ts';
 export {compileRibbon, ribbon, type Ribbon, compileProfiledRibbon, profiledRibbon, type ProfiledRibbon} from './ribbon.ts';
