@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {structure, type Structure} from '../packages/sdk/src/index.ts';
+import {indexStructure, structure, type Structure} from '../packages/sdk/src/index.ts';
 import {CourtError} from './court.ts';
 import {group, way} from './city-shapes.ts';
 
@@ -26,6 +26,12 @@ export function checkBindings(models: Binding[],reserved: number[],paint?: Recor
     checkPaint(model,colors || undefined);
   }
   if (new Set(ways).size !== ways.length) throw new CourtError('Duplicate facade or structure way');
+}
+
+// Only after checking the complete model and its paint bindings.
+export function compact(model:Structure) {
+  const indexed = indexStructure(model);
+  return indexed.schema===3 && JSON.stringify(indexed).length<JSON.stringify(model).length ? indexed : model;
 }
 
 export function checkPaint({id,parts,floors}:Structure,colors?:Record<string,unknown>) {

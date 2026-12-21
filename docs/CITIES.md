@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.42 tool. `city` checks one district. `catalog` checks the
+Use the local dev.43 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -263,6 +263,11 @@ mapped outlines. A plain street city can use it without a layout:
   plinths use Structure 1 before the skin. Keep the entry's approach,
   canopy camera clearance and named palette slots with the design.
   Neither the recessed entry nor the wheel adds a travel level.
+- dev.43 lowers the measured loggia, globe, lantern, ridge and kiosk
+  profiles to checked Structure drawings on `covered` outlines. Keep
+  the matching reader for ranged pickets, raked glass and roof hips.
+  The model sets no access or occupancy. Its paint slots can follow
+  palette edits, but a section change needs a new reviewed selection.
 - [Pavilions](../src/city-pavilions.ts) share the frontage reader. Keep
   vestibule axes, lantern crowns, hall vaults and arch cuts in survey
   order. The two arch sides can have different vertex counts.

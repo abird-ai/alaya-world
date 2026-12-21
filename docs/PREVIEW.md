@@ -7,7 +7,7 @@ managed browsers described below are planned, not available services.
 ## Preview a compiled city in Solo
 
 For a text, paint or [local model](CITIES.md#replaceable-local-models) edit,
-use the matching portable Solo host, trusted World dev.42 CLI and a local regional checkout. From outside
+use the matching portable Solo host, trusted World dev.43 CLI and a local regional checkout. From outside
 the source tree, compile one file into your private work directory:
 
     alaya-world --workspace "$region" package singapore > "$work/city.bin"

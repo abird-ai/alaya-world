@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {frontage,type Structure} from '../packages/sdk/src/index.ts';
 import {CourtError,slug} from './court.ts';
 import {color,footprint,offsetsCm,index,label,point,size,survey,visibility} from './city-shapes.ts';
-import {checkPaint,members} from './city-structures.ts';
+import {along,checkPaint,compact,members} from './city-structures.ts';
 
 const edges = z.array(index).max(64);
 const count = z.int().min(1).max(128);
@@ -14,12 +14,18 @@ const quay = z.discriminatedUnion('form',[
   z.strictObject({form:z.literal('podium'),outline,height:size,tint:color}),
   z.strictObject({form:z.enum(['office','residential','sail']),outline,height:size,base:size,crown:size}),
 ]);
+const shopfront = z.strictObject({
+  finishes:z.array(z.enum(['cafe','boutique','salon','galleryShop'])).min(1).max(16),
+  sill:size,shopTop:size,upper:size,glassTop:size,roofline:size,rows:count,
+  ledges:z.array(size).min(1).max(4),depth:size,postStart:size,postTop:size,radius:size,
+}).refine(s => s.shopTop<s.upper && s.upper<s.glassTop && s.glassTop<s.roofline &&
+  s.ledges.every(y => y<=s.roofline) && s.postTop<=s.roofline,'Invalid arcade courses');
 const roofDetails = z.strictObject({lantern:slug,dormer:slug,inset:size.max(10)});
 export const bay = z.strictObject({
   hotel:z.strictObject({outline:survey(35),roofDetails,center:point,lamp:point,height:size,detail:visibility,pitch:size,
     columnFrom:size,extra:edges,dormers:edges,signs:edges,roof:size,parapet:size,tiles:color}),
   annex:z.strictObject({outline:survey(5),height:size,water:color}),
-  shops:z.strictObject({outline:survey(21),bay:size,arcade:edges,pitch:size,projection:size,setback:size,roof:color}),
+  shops:z.strictObject({outline:survey(21),bay:size,arcade:edges,pitch:size,projection:size,setback:size,roof:color,shopfront}),
   flyer:z.strictObject({outline:survey(4),radius:size,hub:size,half:size,axle:size,spoke:size,brace:size,stance:size,spread:size,
     foot:size,cars:count,cabin:size,glass:color}),
   esplanade:z.strictObject({shells:z.tuple([survey(27),survey(24)]),base:size,rise:size,detail:visibility,
@@ -35,30 +41,71 @@ type Design = z.output<typeof bay>;
 type Options = {roofDetails?:z.output<typeof roofDetails>;model?:Structure;height?:number;sourceHeight?:number};
 
 export function fronts(paint:Record<string,Record<string,unknown>>) {
-  return function front(outline:P[],palette:string,skin:z.input<typeof frontage>['skin'],options:Options={}) {
+  function front(outline:P[],palette:string,skin:z.input<typeof frontage>['skin'],options:Options={}) {
     const result = frontage.safeParse({outline,skin});
     if (!result.success) throw new CourtError(skin.kind+': '+result.error.issues[0].message);
     if (options.model) checkPaint(options.model,paint[palette]);
     const {schema,skin:profile} = result.data;
     return {schema,skin:profile,foot:footprint(outline),cm:offsetsCm(outline),palette,...options};
-  };
+  }
+  function cover(f:ReturnType<typeof front>,model:Structure) {
+    checkPaint(model,paint[f.palette]);
+    return {...f,skin:{kind:'covered' as const},model:compact(model)};
+  }
+  return {front,cover};
+}
+
+// Use the directed edge (or the chord across a door) as the local X axis.
+export function frontageFrame(a:P,b:P,origin=a) {
+  const length = Math.hypot(b.x-a.x,b.z-a.z),x = (b.x-a.x)/length,z = (b.z-a.z)/length;
+  const offset = (q:P,d:number) => ({x:q.x-z*d,z:q.z+x*d});
+  const point = (u:number,v=0) => offset({x:origin.x+x*u,z:origin.z+z*u},v);
+  function ledge(m:ReturnType<typeof members>,a:P,b:P,y:number,reach:number,depth:number,color:string) {
+    const l = offset(a,reach),r = offset(b,reach);
+    m.panel(a,b,r,l,y,color);m.rim(l,r,y,depth,color);m.panel(a,b,r,l,y-depth,color);
+    m.rim(a,l,y,depth,color);m.rim(r,b,y,depth,color);
+  }
+  return {length,point,ledge};
+}
+
+function arcade({outline:r,arcade,pitch,projection,setback,roof,shopfront:s}:Design['shops'],bays:number[]) {
+  const m = members(),base = {scale:1};
+  for (const [i,a] of r.entries()) {
+    const b = r[(i+1)%r.length],n = bays[i];
+    for (let j=0;j<n;j++) m.face(along(a,b,j/n),along(a,b,(j+1)/n),-s.sill,s.shopTop,'limestone',
+      s.finishes[(i+j)%s.finishes.length],2);
+  }
+  m.edge(base,s.upper,s.upper-s.shopTop,'cream');
+  m.band(base,base,s.upper,s.glassTop,'cream','crystal',s.rows);
+  m.edge(base,s.roofline,s.roofline-s.glassTop,'cream');m.slab(base,s.roofline,roof);
+  for (const i of arcade) {
+    const a = r[i],b = r[(i+1)%r.length],{length,point,ledge} = frontageFrame(a,b);
+    for (const y of s.ledges) ledge(m,a,b,y,projection,s.depth,'cream');
+    for (let j=s.postStart;j<length;j+=pitch) {
+      const q = point(j,setback);
+      m.rod(q,0,q,s.postTop,s.radius,'cream');
+    }
+  }
+  return m.model('arcade',r[0],footprint(r));
 }
 
 export function bayFronts(data:Design,paint:Record<string,Record<string,unknown>>) {
-  const front = fronts(paint);
+  const {front,cover} = fronts(paint);
   const mapped = {scale:1};
-  const {hotel:{outline:hotel,lamp,height,roofDetails,...portico},annex,shops:{outline:shops,...loggia},
+  const {hotel:{outline:hotel,lamp,height,roofDetails,...portico},annex,shops:{outline:shops,shopfront:_,...loggia},
     flyer:{outline:wheel,...rim},esplanade:{shells,...pleats}} = data;
   const pool = members();
   pool.band(mapped,mapped,-.08,6.57,'limestone','stone');
   pool.edge(mapped,6.98,6.98-6.57,'cream');pool.slab(mapped,6.98,annex.water);
   for (const y of [7.22,7.62,7.97]) pool.edge(mapped,y,.05,'slate');
+  const row = front(shops,'riverfront',{kind:'loggia',...loggia});
+  if (row.skin.kind!=='loggia') throw new CourtError('Missing arcade bays');
   const river = [
     front(hotel,'riverfront',{kind:'colonnade',lantern:lamp,...portico},{height,roofDetails}),
     front(wheel,'riverfront',{kind:'wheel',...rim}),
     front(annex.outline,'riverfront',{kind:'covered'},{height:annex.height,
       model:pool.model('pool',annex.outline[0],footprint(annex.outline))}),
-    front(shops,'riverfront',{kind:'loggia',...loggia}),
+    cover(row,arcade(data.shops,row.skin.bays)),
     ...shells.map(r => front(r,'riverfront',{kind:'pleats',...pleats})),
   ];
 

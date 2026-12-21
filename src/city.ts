@@ -3,8 +3,7 @@ import {CourtError, registered, slug} from './court.ts';
 import {detailBindings,details} from './city-details.ts';
 import {palettes} from './city-palettes.ts';
 import {facades} from './city-facades.ts';
-import {indexStructure} from '../packages/sdk/src/index.ts';
-import {binding, checkBindings} from './city-structures.ts';
+import {binding, checkBindings, compact} from './city-structures.ts';
 import {skylineModels} from './city-skyline.ts';
 import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
@@ -236,10 +235,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       temple:{way:downtown.temple.way,foot:downtown.temple.foot,steps:downtown.temple.steps,sourceHeight:downtown.temple.sourceHeight}},
   };
   // Index only after footprint, palette and aggregate checks on complete models.
-  const mapped=structures.map(({model,...binding})=>{
-    const indexed=indexStructure(model);
-    return {...binding,model:indexed.schema===3 && JSON.stringify(indexed).length<JSON.stringify(model).length ? indexed : model};
-  });
+  const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
   return {...map,art:{...art,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},layout:selected,places};
 }
 
