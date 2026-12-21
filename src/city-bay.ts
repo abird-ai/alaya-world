@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {frontage,type Structure} from '../packages/sdk/src/index.ts';
-import {CourtError} from './court.ts';
+import {CourtError,slug} from './court.ts';
 import {color,footprint,offsetsCm,index,label,point,size,survey,visibility} from './city-shapes.ts';
 import {checkPaint,members} from './city-structures.ts';
 
@@ -14,8 +14,9 @@ const quay = z.discriminatedUnion('form',[
   z.strictObject({form:z.literal('podium'),outline,height:size,tint:color}),
   z.strictObject({form:z.enum(['office','residential','sail']),outline,height:size,base:size,crown:size}),
 ]);
+const roofDetails = z.strictObject({lantern:slug,dormer:slug,inset:size.max(10)});
 export const bay = z.strictObject({
-  hotel:z.strictObject({outline:survey(35),center:point,lamp:point,height:size,detail:visibility,pitch:size,
+  hotel:z.strictObject({outline:survey(35),roofDetails,center:point,lamp:point,height:size,detail:visibility,pitch:size,
     columnFrom:size,extra:edges,dormers:edges,signs:edges,roof:size,parapet:size,tiles:color}),
   annex:z.strictObject({outline:survey(5),height:size,water:color}),
   shops:z.strictObject({outline:survey(21),bay:size,arcade:edges,pitch:size,projection:size,setback:size,roof:color}),
@@ -31,7 +32,7 @@ export const bay = z.strictObject({
 
 type P = z.output<typeof point>;
 type Design = z.output<typeof bay>;
-type Options = {model?:Structure;height?:number;sourceHeight?:number};
+type Options = {roofDetails?:z.output<typeof roofDetails>;model?:Structure;height?:number;sourceHeight?:number};
 
 export function fronts(paint:Record<string,Record<string,unknown>>) {
   return function front(outline:P[],palette:string,skin:z.input<typeof frontage>['skin'],options:Options={}) {
@@ -46,14 +47,14 @@ export function fronts(paint:Record<string,Record<string,unknown>>) {
 export function bayFronts(data:Design,paint:Record<string,Record<string,unknown>>) {
   const front = fronts(paint);
   const mapped = {scale:1};
-  const {hotel:{outline:hotel,lamp,height,...portico},annex,shops:{outline:shops,...loggia},
+  const {hotel:{outline:hotel,lamp,height,roofDetails,...portico},annex,shops:{outline:shops,...loggia},
     flyer:{outline:wheel,...rim},esplanade:{shells,...pleats}} = data;
   const pool = members();
   pool.band(mapped,mapped,-.08,6.57,'limestone','stone');
   pool.edge(mapped,6.98,6.98-6.57,'cream');pool.slab(mapped,6.98,annex.water);
   for (const y of [7.22,7.62,7.97]) pool.edge(mapped,y,.05,'slate');
   const river = [
-    front(hotel,'riverfront',{kind:'colonnade',lantern:lamp,...portico},{height}),
+    front(hotel,'riverfront',{kind:'colonnade',lantern:lamp,...portico},{height,roofDetails}),
     front(wheel,'riverfront',{kind:'wheel',...rim}),
     front(annex.outline,'riverfront',{kind:'covered'},{height:annex.height,
       model:pool.model('pool',annex.outline[0],footprint(annex.outline))}),

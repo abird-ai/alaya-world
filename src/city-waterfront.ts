@@ -1,7 +1,7 @@
 import {indexStructure} from '../packages/sdk/src/index.ts';
 import {banks,quayModel} from './city-quay.ts';
 import {z} from 'zod';
-import {CourtError} from './court.ts';
+import {CourtError,slug} from './court.ts';
 import {color,footprint,offsetsCm,point,size,visibility} from './city-shapes.ts';
 import {along,at,checkPaint,circle,members} from './city-structures.ts';
 import {waterfrontSurvey,type marina} from './city-marina.ts';
@@ -14,8 +14,8 @@ type P = z.output<typeof point>;
 type Marina = z.output<typeof marina>;
 const barrage = z.strictObject({
   half:size,outer:size,cheek:size,start:size,pitch:size,bays:z.int().min(1).max(24),pier:size,light:size,
-  room:size,overhang:size.max(2),deck:color,
-}).refine(b => b.half<b.light-.27 && b.light<b.outer-.27 && b.outer<b.cheek && b.pier*2<b.pitch &&
+  lamp:slug,room:size,overhang:size.max(2),deck:color,
+}).refine(b => b.half<b.light && b.light<b.outer && b.outer<b.cheek && b.pier*2<b.pitch &&
   b.room>4.43 && b.overhang>=1,'Invalid spillway section');
 const suspension = z.strictObject({
   half:size,toe:size.lt(.5),post:size,radius:size,cable:size,high:size,low:size,steps:z.int().min(2).max(96),wire:color,
@@ -38,15 +38,18 @@ type Art = z.output<typeof waterfrontArt>;
 const outline = {scale:1};
 const distance = (a:P,b:P) => Math.hypot(b.x-a.x,b.z-a.z);
 
-function hoist(ring:P[],i:number,b:Art['barrage']) {
-  const m = members(),center = along(ring[0],ring[2],.5),lid = {scale:b.overhang};
+function hoists([ring,...rest]:P[][],b:Art['barrage']) {
+  // Only mapped contours, scaled around each outline's own centre.
+  const center = (r:P[]) => along(r[0],r[2],.5);
+  const m = members(),lid = {scale:b.overhang};
   m.edge(outline,.68,.68-(-.7),'steel');
   m.band(outline,outline,.68,2.92,0xcad9d7,'works');
   m.edge(outline,3.13,3.13-2.92,'teal');
   m.band(outline,outline,3.13,3.96,0x729d9b,'glass');
   m.edge(outline,4.43,4.43-3.96,'white');
   m.edge(lid,b.room,.19,'steel');m.slab(lid,b.room,0x93aaaa);
-  return {outline:ring,height:b.room,model:m.model('hoist-'+i,center,footprint(ring))};
+  const copies=rest.map(r=>({foot:footprint(r),cm:offsetsCm(r),center:center(r)}));
+  return {outline:ring,height:b.room,copies,model:m.model('hoist-0',center(ring),footprint(ring))};
 }
 
 function stadium({stadium:ring,center}:Art['survey']['kallang'],s:Art['arena']) {
@@ -103,9 +106,11 @@ function segment(a:P,b:P) {
 // A crest belongs to the outgoing link. Neither the long centre split
 // nor the two short links by the landing restart the pier spacing.
 function spillways(line:P[],s:Art['barrage'],glow:number) {
+  const mounts:{after:number;point:P}[][] = [];
   let along = 0,placed = 0;
   const models = line.slice(1).map((b,i) => {
     const a = line[i],{length,pt} = segment(a,b),m = members();
+    mounts.push([]);
     for (const side of [-1,1]) {
       const x = side*s.half,w = side*s.outer;
       m.panel(pt(0,x),pt(0,w),pt(length,w),pt(length,x),-.13,0xb5af9f);
@@ -118,15 +123,14 @@ function spillways(line:P[],s:Art['barrage'],glow:number) {
         const wall = [pt(l,x),pt(l,d),pt(r,d),pt(r,x)];
         m.add({kind:'courses',base:wall,lo:-1.1,color:0xd6d7c8,
           layers:[{top:.52,color:'steel'},{top:1.13,color:'white'},{top:1.21,color:'teal'}]});
-        const q = pt(t,side*s.light),post = circle(q,.27,8);
-        m.edge(post,3.45,2.25,'steel');lantern(m,q,.27,.27,8,3.45,3.68,glow);m.slab(post,3.68,'teal');
+        mounts[i].push({after:m.parts.length,point:pt(t,side*s.light)});
       }
     }
     along += length;
     return m.model('spillway-'+i,a);
   });
   if (placed!==2*(s.bays+1)) throw new CourtError('Missing crest pier');
-  return models;
+  return {models,detail:{model:s.lamp,glow,mounts}};
 }
 function suspended([a,b]:P[],s:Art['suspension']) {
   const m = members(),{length,pt} = segment(a,b),toe = length*s.toe,span = length-2*toe;
@@ -171,10 +175,10 @@ export function waterfrontModels(data:Marina,design:Art,ways:Record<string,numbe
   const grove = {...plants,paths,skyway:{way:ways.skyway,...skyway}};
   const {barrage:b,suspension:s,promenade:p} = design;
   if (gates.length+1!==b.bays) throw new CourtError('Mismatched gates and spillways');
-  const buildings = [...gates.map((r,i) => hoist(r,i,b)),stadium(kallang,design.arena),folded(kallang,design.hall)];
+  const buildings = [hoists(gates,b),stadium(kallang,design.arena),folded(kallang,design.hall)];
   const court = riverside(kallang,design.residence);
   const runs = [
-    {way:ways.barrage,kind:'cycleway',half:b.half,line:crossings.barrage,models:spillways(crossings.barrage,b,p.glow)},
+    {way:ways.barrage,kind:'cycleway',half:b.half,line:crossings.barrage,...spillways(crossings.barrage,b,p.glow)},
     {way:ways.rhuBridge,kind:'footway',half:s.half,line:crossings.rhuBridge,models:[suspended(crossings.rhuBridge,s)]},
   ];
   const {glow,board,pole,...path} = p,lamp = pathLamp(p);

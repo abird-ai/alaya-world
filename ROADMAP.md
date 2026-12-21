@@ -121,6 +121,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.41: [facade lettering](docs/CITIES.md#facade-lettering)
   from each city, with fixed panel sizes. Both regions assembled. CLI,
   browser SDK, 20 World and 19 SDK tests passed. No publication.
+- [x] Local dev.42 + SDK dev.18: [Detail 2](packages/sdk/README.md)
+  drums and discs, repeated waterfront mounts and indexed city models.
+  20 World and 20 SDK tests, browser library and CLI passed. Both
+  distributions assembled; 15 matched views retained identical meshes.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

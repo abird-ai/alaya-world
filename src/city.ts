@@ -3,6 +3,7 @@ import {CourtError, registered, slug} from './court.ts';
 import {detailBindings,details} from './city-details.ts';
 import {palettes} from './city-palettes.ts';
 import {facades} from './city-facades.ts';
+import {indexStructure} from '../packages/sdk/src/index.ts';
 import {binding, checkBindings} from './city-structures.ts';
 import {skylineModels} from './city-skyline.ts';
 import {roofModels} from './city-roofs.ts';
@@ -192,6 +193,17 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
   const kit=detailBindings(art.details,byId);
+  if (waterfront) {
+    if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
+    const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
+    const {bounds:[x,y,z,u,h,v]}=kit.mount(b.lamp,48,{...paint.marina,glow:promenade.glow});
+    const width=Math.min(b.light-b.half,b.outer-b.light);
+    if (Math.max(-x,u,-z,v)>=width || y<1.2 || h>5) throw new CourtError('Spillway lamp outside clearance');
+    for (const model of [kit.mount(roof.lantern,192,paint.riverfront),kit.mount(roof.dormer,32,paint.riverfront)]) {
+      const [x,y,z,u,h,v]=model.bounds;
+      if (y<20 || h>60 || Math.max(-x,u,-z,v)>10) throw new CourtError('Roof detail outside clearance');
+    }
+  }
   if (site?.airport) {
     if (!paint || !('changi' in paint)) throw new CourtError('Missing terminal paint');
     const {atrium:{transit,galleries},aisle}=site.airport;
@@ -223,7 +235,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     downtown: downtown && {...downtown,market:{...downtown.market,spokes:undefined},
       temple:{way:downtown.temple.way,foot:downtown.temple.foot,steps:downtown.temple.steps,sourceHeight:downtown.temple.sourceHeight}},
   };
-  return {...map,art:{...art,suspension:crossings?.paint,structures:structures.length ? structures : undefined},layout:selected,places};
+  // Index only after footprint, palette and aggregate checks on complete models.
+  const mapped=structures.map(({model,...binding})=>{
+    const indexed=indexStructure(model);
+    return {...binding,model:indexed.schema===3 && JSON.stringify(indexed).length<JSON.stringify(model).length ? indexed : model};
+  });
+  return {...map,art:{...art,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},layout:selected,places};
 }
 
 type City = ReturnType<typeof compileCity>;

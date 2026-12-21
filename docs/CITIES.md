@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.41 tool. `city` checks one district. `catalog` checks the
+Use the local dev.42 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -115,7 +115,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 ### Replaceable local models
 
 Use `art.details` inline or put the dictionary in `details.json`. A key names
-one [Detail 1](../packages/sdk/README.md) drawing. For example, a stand-alone
+one [Detail 1–2](../packages/sdk/README.md) drawing. For example, a stand-alone
 display on a plain street (substitute an existing place and surveyed pose):
 
 ```json
@@ -139,7 +139,7 @@ display on a plain street (substitute an existing place and surveyed pose):
   Check maximum swing against both floor clearance and ceiling.
 - [Preview](PREVIEW.md#preview-a-compiled-city-in-solo) changes to parts on
   a matching Solo baseline. The library keys, placements, preview places,
-  model bounds, reserved costs and paint names require a new selection.
+  model schema, bounds, reserved costs and paint names require a new selection.
   Keep older draft layouts with the compiler and shell that selected them.
 
 ### Facade lettering
@@ -194,6 +194,9 @@ mapped outlines. A plain street city can use it without a layout:
     "lo":1,"hi":4,"color":16711388}]}}
 ```
 
+- Author full members. After checks, dev.42 uses [Structure 3](../packages/sdk/src/structure.ts)
+  for a mapped model only when indexing saves bytes. Coordinate values,
+  named paints, anchors and member order are unchanged.
 - Supply an array of bindings, at most 32 including expanded recipes.
   Do not reuse a model ID, footprint or facade way. Omit the way only
   for an unambiguous footprint. Match the first vertex and count; add
@@ -212,7 +215,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 - dev.36 pairs `art.waterfront` and `art.skypark` with the `marina`
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
-  beside their models in `city.json`. Layout and city keep separate
+  beside their models in `waterfront.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
   [Crossings and stadiums](../src/city-waterfront.ts) and the
   [Riverside frontage](../src/city-riverside.ts) use checked Structure 1
@@ -220,6 +223,12 @@ mapped outlines. A plain street city can use it without a layout:
   points and pack frequent members into Structure 3 rows after checking
   palette and cost. Keep floor order, full precision and optional finishes.
   Keep earlier layouts paired with their own compiler and shell.
+- dev.42: `bay.hotel.roofDetails` binds the lantern and dormer IDs plus
+  an inward offset from each dormer vertex. `barrage.lamp` selects one
+  drawing for both sides; its complete envelope must fit between the
+  walkway and the outside edge. Each lamp follows its own pier in draw
+  order. The eight gatehouses share a drawing but retain independent
+  centres and full directed surveys.
 - [Planted waterfronts](../src/city-marina.ts): supply complete SGR1
   rows for palms and the garden side in that order. The third row uses
   the first checked timber run. Distances use station along the way,
