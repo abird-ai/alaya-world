@@ -251,6 +251,11 @@ export function compileCity(region: unknown, district: string, source: unknown, 
 
 type City = ReturnType<typeof compileCity>;
 
+export function cityAreas(city: City) {
+  try { return areaParts(city); }
+  catch (e) { throw new CourtError(e instanceof Error ? e.message : 'Invalid area'); }
+}
+
 // Compact form of one reviewed catalog entry; no newline, wrapper or URLs.
 export function cityPackage(city: City) {
   cityCatalog([city]);
@@ -266,8 +271,7 @@ export function cityCatalog(selections: City[]) {
     const {key,scene,id,layout,packs,walks,art} = city;
     if (keys.has(key)) throw new CourtError('Duplicate asset key: '+key);
     keys.add(key);
-    try { areaParts(city); }
-    catch (e) { throw new CourtError(String(e)); }
+    cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
           layout || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||

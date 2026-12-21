@@ -30,6 +30,9 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   SHA-256 together. The application selects the digest, never a regional URL.
   The review file is not a network object. Use a matching dev.49 host
   for Area 1. Earlier hosts require their original unsplit selections.
+- `alaya-world --workspace ../alaya-world-sg areas singapore` reports
+  `key`, `bytes` and `remaining` for each immutable part and the shared root.
+  Same projection as release packaging, no geography files required.
 - **Area 1:** omit `areas` for one small city body, or declare ownership
   in `city.json`, e.g. `"areas":{"old-port":["layout.harbor","art.details.pier"]}`.
   Use stable `<city-key>/<local-name>` IDs: lowercase ASCII words and digits,

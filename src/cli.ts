@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
-import {cityCatalog, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
+import {areaLimit} from '../packages/sdk/src/areas.ts';
+import {cityAreas, cityCatalog, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
 import type {PreviewTool} from './preview.ts';
 
 const args = process.argv.slice(2);
@@ -9,7 +10,7 @@ const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
 const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
-  alaya-world [--workspace <region>] city|package <district>
+  alaya-world [--workspace <region>] city|areas|package <district>
   alaya-world [--workspace <region>] assemble <district> <geography> <new-directory>
   alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
@@ -100,6 +101,10 @@ try {
     console.log(usage);
   } else if (command === 'city' && district && !extra.length) {
     console.log(cityJSON(workspace(root).city(district)));
+  } else if (command === 'areas' && district && !extra.length) {
+    const parts = cityAreas(workspace(root).city(district));
+    const rows = Array.from(parts, ([key,{length:bytes}]) => ({key,bytes,remaining:areaLimit-bytes}));
+    console.log(JSON.stringify(rows,null,2));
   } else if (command === 'package' && district && !extra.length) {
     process.stdout.write(cityPackage(workspace(root).city(district)));
   } else if (command === 'assemble' && district && extra.length === 2) {

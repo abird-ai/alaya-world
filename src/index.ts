@@ -5,7 +5,7 @@ import {compileCourt, CourtError, slug} from './court.ts';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {compileCity, cityPackage} from './city.ts';
-export {compileCity, cityCatalog, cityPackage} from './city.ts';
+export {compileCity, cityCatalog, cityPackage, cityAreas} from './city.ts';
 import {compileWaterfront} from './waterfront.ts';
 import {compileResidential} from './residential.ts';
 export {compileResidential, residentialLayout, residentialFamily} from './residential.ts';
