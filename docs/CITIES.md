@@ -337,13 +337,14 @@ mapped outlines. A plain street city can use it without a layout:
 ### Site layouts
 
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
-  and add that file alongside it. Three adjacent surveys can be declared
-  by literal name: `"coast":"coast.json"`, `"inland":"inland.json"`,
-  `"airport":"airport.json"`
-  (64 KiB per file). The airport atrium and peninsula span can each
-  inline a model or name one adjacent slug + .json file. No recursive
-  references or directory traversal. Pass the resolved layout object,
-  including the parsed selections, as the fifth argument to `compileCity`.
+  and add that file alongside it. Keep related pieces inline or use
+  one adjacent `<slug>.json` per declared component (64 KiB each):
+  - City art: `waterfront`.
+  - Layout: `airport`, `coast`, `inland`, `marina`, `downtown`.
+  - Airport: `atrium`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`.
+  - The CLI resolves only those slots. No directories, links, scripts,
+    globbing or recursive includes. Pass the resolved source and layout
+    objects to the lower-level `compileCity` API.
 - [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
   z south in metres. Ways use map IDs; node offsets use the selected road
   pack's local node indices. A trail path is an ordered list of ways or a

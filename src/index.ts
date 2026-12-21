@@ -128,25 +128,25 @@ export function workspace(path: string) {
   }
   function city(district: string) {
     const dir = districtDirectory(district);
-    const source = json(dir, 'city.json');
-    let layout = source && typeof source === 'object' && 'layout' in source ? json(dir, 'layout.json') : undefined;
-    // Explicit bounded survey companions. Never follow a supplied path.
-    if (layout && typeof layout === 'object') {
-      // One local component per supported slot. No includes inside components.
-      const component = (value: unknown) =>
-        typeof value === 'string' && /^[a-z][a-z0-9-]{0,47}\.json$/.test(value) ? json(dir,value) : value;
-      if ('airport' in layout && layout.airport==='airport.json') {
-        const airport = json(dir, 'airport.json');
-        if (airport && typeof airport === 'object' && 'atrium' in airport) airport.atrium = component(airport.atrium);
-        layout.airport = airport;
-      }
-      if ('peninsula' in layout) {
-        const p = layout.peninsula;
-        if (p && typeof p === 'object' && 'span' in p) p.span = component(p.span);
-      }
-      if ('coast' in layout && layout.coast==='coast.json') layout.coast=json(dir,'coast.json');
-      if ('inland' in layout && layout.inland==='inland.json') layout.inland=json(dir,'inland.json');
+    // Only object-valued slots may refer to a file. The fixed slot graph
+    // bounds reads independently of author input. No path or include language.
+    function fields(value: unknown): Record<string,unknown> {
+      return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string,unknown> : {};
     }
+    function components(parent: unknown, ...slots: string[]) {
+      const record = fields(parent);
+      for (const slot of slots) {
+        const file = record[slot];
+        if (typeof file === 'string' && /^[a-z][a-z0-9-]{0,47}\.json$/.test(file)) record[slot] = json(dir,file);
+      }
+    }
+    const source = json(dir, 'city.json');
+    const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
+    components(fields(source).art,'waterfront');
+    components(layout,'airport','coast','inland','marina','downtown');
+    components(fields(layout).airport,'atrium');
+    components(fields(layout).marina,'parkway','shoppes');
+    components(fields(layout).peninsula,'span','survey');
     return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout);
   }
   // The CLI caller owns both paths. A region supplies only data, never
