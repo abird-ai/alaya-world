@@ -9,6 +9,33 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
+  escalator: palette('ceiling paving floor glass tread riser nosing side screen underside '+
+    'shaft window roof wall soil leaves bark palm hedge bud'),
+  rainOculus: palette('door transom wall backing screen canopy stone tile lip glass '+
+    'water foam arch pine teal blue bronze open closed rib '+
+    'trim reflection light slat shade rim'),
+  lobby: palette('soffit vines hedge leaves water pool seat back soil bark '+
+    'fern palm frond trim riser floor indoor outdoor foliage tips '+
+    'canopy lime'),
+  canalDetails: palette('base light foot glass cap shade ripple foam deep shoal '+
+    'water glint wave sparkle deck keel timber trim seat cushion '+
+    'bench eye pupil oar awning dock rope night sun gold '+
+    'rose violet ice teal blue hanger wire tip flash facet '+
+    'paving border'),
+  balcony: palette('timber post stone border cove paving glaze frame plinth rim '+
+    'jade ruby amber'),
+  mallFront: palette('roof crystal canopy strip glass mullion cafe salon shade piping '+
+    'court'),
+  landCover: palette('sea land water park'),
+  pathTrim: palette('edge stripe verge leaf bark seam timber cap post steel '+
+    'grip iron'),
+  approach: palette('green paving pad'),
+  shoreDetails: palette('coping grass toe joint basalt granite light dark stone paving '+
+    'seam slat bracket roof ridge soffit grassTip leaf stalk petal'),
+  forecourt: palette('apron bed curb wall coping soil leaf bud crown'),
+  deckDetails: palette('planks crest teak cedar edge lip tread light eyepiece lens '+
+    'seat back wall coping soil fern sage rose orange lantern '+
+    'red blue gold braid'),
   seawall: palette('buoy paving fringe turf finial retaining stone timber drain seam '+
     'tread riser lamp marker grass mulch root lime leaf gold '+
     'pink rim soil sprout shade rose orange'),

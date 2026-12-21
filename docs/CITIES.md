@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.51 tool. `city` checks one district. `catalog` checks the
+Use the local dev.52 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.51 host
+  The review file is not a network object. Use a matching dev.52 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - `alaya-world --workspace ../alaya-world-sg areas singapore` reports
   `key`, `bytes` and `remaining` for each immutable part and the shared root.

@@ -153,6 +153,7 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   parts ≤231,023 bytes; 22 World and 25 SDK tests, 19 matched visits.
 - [x] Local dev.51: [Boardwalk and seawall drawings](src/city-drawings.ts)
   with bounded rails, lighting, courses, planting and shared life rings.
+- [x] Local dev.52: Waterfront, gallery and shore finish and dimension profiles.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.
