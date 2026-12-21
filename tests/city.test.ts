@@ -39,6 +39,14 @@ test('sand and rock spans may share a tip but cannot overlap or run backwards', 
   expect(valid([[2,4,3]])).toBe(false);
 });
 
+test('hull stations advance from stern to bow and close only at the ends', () => {
+  const hull=estuaryDrawings.shape.launch.shape.hull;
+  const stations:[number,number,number][]=[[-4,0,.7],[0,.6,.4],[4,0,.7]];
+  expect(hull.parse(stations)).toEqual(stations);
+  expect(hull.safeParse(stations.toReversed()).success).toBe(false);
+  expect(hull.safeParse([stations[0],[0,0,.4],stations[2]]).success).toBe(false);
+});
+
 test('a boat circuit closes implicitly with a bounded last leg', () => {
   const path = [{x:0,z:0},{x:0,z:80},{x:400,z:80},{x:400,z:0}];
   expect(circuit.safeParse(path).success).toBe(true);

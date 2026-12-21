@@ -12,7 +12,39 @@ const corner=z.tuple([span,station,span]);
 const sections=z.array(z.tuple([station,span,z.number().min(0).max(5)])).min(2).max(32)
   .refine(a=>a.every(([t,,r],i)=>(!i||t>a[i-1][0])&&(r>0||i===a.length-1)));
 
+// Stern to bow: station, half-beam, height above water. Only tips may close.
+const hull=z.array(z.tuple([offset.min(-9).max(9),z.number().min(0).max(3),span.max(3)])).min(3).max(24)
+  .refine(a=>a.every(([s,b],i)=>(!i||s>a[i-1]![0])&&(b>0||!i||i===a.length-1)));
+
 export const estuaryDrawings = z.strictObject({
+  coach:z.strictObject({
+    vents:count.max(16),spacing:tube,slit:tube,width:span,stripe:tube,rail:tube,
+    windows:count.min(5).max(10),first:span,pitch:span,glass:span,height:span,post:span,sill:span,
+    louvers:count.max(12),step:tube,slat:tube,headlight:span,lamp:tube,tail:span,plate:span,
+    grille:count.max(10),gap:tube,grilleWidth:span,
+  }).refine(d=>
+    d.slit<d.spacing&&d.spacing*(d.vents-1)<4&&d.width<1.89&&d.stripe<.1&&d.rail<.08&&
+    d.first+d.glass/2<5.56&&d.first-(d.windows-1)*d.pitch-d.glass/2>-5.56&&d.glass<d.pitch&&
+    d.height>1.11&&d.height<1.5&&d.post+.02<d.glass/2&&d.sill<=d.glass&&d.slat<d.step&&
+    (d.louvers-1)*d.step<.5&&d.headlight>.6&&d.headlight<.98&&d.lamp<.42&&d.tail>.7&&d.tail<1.08&&
+    d.plate<1&&d.gap>.025&&(d.grille-1)*d.gap<.33&&d.grilleWidth<2.3,'Invalid coach profile'),
+  regatta:z.strictObject({
+    dinghy:hull,dragon:hull,mast:span.max(8),jib:span,main:span,foreHeight:span,mainHeight:span,
+    rows:count.max(12),first:span,pitch:span.min(.6),wake:count.max(24),spread:span.max(5),
+  }).refine(d=>d.dinghy.length>0&&d.dragon.length>0&&
+    d.dinghy[0]![0]<=-1.96&&d.dinghy.at(-1)![0]>=2.28&&d.dragon[0]![0]<=-5&&
+    d.dragon.at(-1)![0]>=5.24&&d.jib<1.74&&d.main<2.5&&d.foreHeight+.61<d.mast&&d.mainHeight+1.22<d.mast&&
+    d.first<4.3&&d.first-(d.rows-1)*d.pitch>-4.5,'Invalid regatta profile'),
+  launch:z.strictObject({
+    hull,fenders:z.array(offset).max(12),bays:count.max(12),cabin:offset,pitch:span,halfWidth:span,opening:span,
+    awning:offset,rib:span,eave:span,ridge:span,wake:count.max(16),spread:tube,
+  }).refine(d=>{
+    if(!d.hull.length)return false;
+    const stern=d.hull[0]![0],bow=d.hull.at(-1)![0];
+    return stern<=d.awning&&d.awning<d.cabin&&d.cabin+d.pitch*d.bays<=d.awning+d.rib*d.bays&&
+      d.awning+d.rib*d.bays<=bow&&d.fenders.every(z=>z>stern&&z<bow)&&d.opening>.14&&d.opening<d.pitch&&
+      1.6<d.halfWidth&&d.halfWidth<d.eave&&d.eave<2.31&&2.68<d.ridge&&d.ridge<=4;
+  },'Invalid launch profile'),
   estate:z.strictObject({
     ledge:tube,stripe:tube,infill:unit,pitch:tube,pane:tube,glazing:span,frame:span,sign:span,height:span,
     digit:span,screen:tube.lt(.5),border:tube.lt(.5),sill:tube,lintel:tube,dark:unit,slat:unit,shade:unit,

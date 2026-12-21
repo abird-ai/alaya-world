@@ -160,6 +160,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   profiles for both surveyed scenes, not generic streets.
 - [x] Local dev.56: walk furniture and estate finishes with court reader
   2/3 standalone support. Report the failing regional drawing field.
+- [x] Local dev.57: validate launch, regatta and coach drawings; bound
+  hull stations, seating, windows and surface repeats. Checked both
+  regional assemblies, 24 compiler and 25 SDK tests.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.

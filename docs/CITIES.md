@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.56 tool. `city` checks one district. `catalog` checks the
+Use the local dev.57 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.56 host
+  The review file is not a network object. Use a matching dev.57 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - `alaya-world --workspace ../alaya-world-sg areas singapore` reports
   `key`, `bytes` and `remaining` for each immutable part and the shared root.
@@ -379,7 +379,12 @@ mapped outlines. A plain street city can use it without a layout:
   [drawing dimensions](../src/city-drawings.ts) in metres and finish
   names in [palettes](../src/city-palettes.ts). Assign related paths to
   the same area. Drawing revisions require selection with a matching
-  worker. Preview may repaint existing slots, not change measurements.
+  worker and renderer. Preview may repaint existing slots, not change
+  measurements.
+- Define launch and regatta hulls stern to bow in metres as
+  `[station, halfBeam, heightAboveWater]`. Only the ends may taper to
+  zero. Keep the cabin under the awning and crews between caller and
+  sweep. Coach trim does not change the bus envelope or door anchors.
 - Keep navigation, camera and contacts on the surveyed layout. Check
   adjacent views too: Bedok Jetty shares the boardwalk life ring.
 - Supply the complete estuary or peninsula set for the selected scene.

@@ -9,6 +9,14 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
+  coach: palette('body dark rubber silver roof unit vent stripe rail glass '+
+    'sky post sill seat rest marker louver tyre spoke hub '+
+    'lamp rear turn stop door pane kick handle entry step '+
+    'slider bar windscreen bumper plate back shadow panel led'),
+  regatta: palette('navy ivory gold red deck timber foam crest wake sailor '+
+    'bronze umber ochre copper black spray sweep oar caller'),
+  launch: palette('cream wood brass black keel stripe green light window red '+
+    'tile wake foam gable'),
   estate: palette('roof glow garden shadow edge tile inlay path paver mulch '+
     'bed rim leaf green peach bloom'),
   promontoryWalk: palette('trim edge tile joint seam bin lid band frame teak '+
