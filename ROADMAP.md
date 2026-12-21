@@ -156,6 +156,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.52: Waterfront, gallery and shore finish and dimension profiles.
 - [x] Local dev.53: Terminal, airframe, seafront, station and retail drawings.
 - [x] Local dev.54: Inland planting, pavilions, concert shell and hill details.
+- [x] Local dev.55: San Francisco scene drawings; require matching region
+  profiles for both surveyed scenes, not generic streets.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.

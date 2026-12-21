@@ -123,6 +123,18 @@ const island = z.strictObject({
 });
 
 const peninsula = z.strictObject({
+  cableCar: palette('blue wheel spoke jade stone column wire silk rail channel '+
+    'timber platform cabin pole bench enamel roof base statue wing '+
+    'leaf hedge rose lilac'),
+  victorians: palette('step finial ledge spire cross brick wood arcade mast lamp '+
+    'glass stone base soffit ring roof orange gold pine blue '+
+    'sun'),
+  toll: palette('wall shadow coping road stripe glass door paving stone trim '+
+    'joint viewer'),
+  flotilla: palette('fur coat'),
+  headlands: palette('hill park slope roof dune bank ground water grass beach '+
+    'marin'),
+  ocean: palette('sea'),
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: palette('gold vermillion pine white slate', {rainbow: 6}),
   frontage: palette('trim slate', {pastels: 8, awnings: 6}),

@@ -229,3 +229,53 @@ export const estuaryDrawings = z.strictObject({
     q.hole<q.radius&&q.inner<q.outer&&q.segments%q.repeat===0&&q.stripe<q.repeat,
     'Invalid boardwalk rail, marker or life ring'),
 });
+
+export const peninsulaDrawings = z.strictObject({
+  cableCar:z.strictObject({
+    post:tube,height:span,rope:tube,width:unit,tip:span,axis:span,wheel:span,spoke:span,flare:span,
+    rise:span,eave:tube,ridge:tube,base:span,column:tube,wire:tube,lift:tube,radius:tube,neck:tube,
+    rail:tube,cabin:span,length:span,spacing:span,pole:tube,seat:span,roof:span,span:span,vent:span,
+    cap:span,step:span,shaft:span,bronze:tube,wing:span,flag:span,band:tube,shrub:span,spread:tube,
+    bloom:tube,
+  }).refine(d=>
+    d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&d.column<d.base&&d.neck<d.radius&&d.cabin<d.roof&&
+    d.length<d.span&&d.vent<d.cap&&d.cap<d.roof&&4*d.spacing<d.span/2&&d.bronze<d.shaft&&d.spread+d.bloom<d.shrub,'Invalid cableCar profile'),
+  victorians:z.strictObject({
+    half:span,bar:tube,rise:span,fall:tube,pitch:span,pane:tube,post:tube,steps:count.max(12),tread:tube,
+    riser:tube,turret:span,point:span,finial:span,steeple:span,spire:visibility,cross:visibility,
+    stadium:span,pole:span,lamp:tube,gallery:span,lantern:span,cap:span,column:span,inset:tube,soffit:span,
+    ridge:span,rings:count.max(12),taper:tube,ray:span.min(.5),sky:span,hill:span,wave:span,sun:span,
+    center:span,stripe:span.min(.3),reach:span,edge:span,
+  }).refine(d=>
+    2*d.pane<d.pitch&&d.fall<d.rise&&d.turret<d.half&&d.point<d.finial&&d.spire>35&&d.cross>d.spire&&
+    d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&d.column<d.ridge&&d.taper*(d.rings-1)<.83&&
+    d.center+d.sun<d.sky&&d.wave<d.hill&&d.edge<3.56,'Invalid victorians profile'),
+  toll:z.strictObject({
+    width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
+    setback:span,bottom:tube,top:span,column:span,kerb:span,panes:count.min(12),glass:span,rim:span,
+    radius:span,mullion:tube,bead:tube,jamb:span,awning:span,board:span,half:span,ledge:span,cap:span,
+    joint:tube,viewer:tube,detail:visibility,base:tube,middle:span,high:span,spacing:span.min(1),panel:span,
+  }).refine(d=>
+    d.parapet<d.depth&&d.line<d.inset&&d.bottom<d.top&&d.column<d.kerb&&d.glass<d.rim&&d.bead<d.mullion&&
+    d.half*2<d.board&&d.ledge<d.cap&&d.cap<=1&&d.viewer<.26&&d.base<d.middle&&d.middle<d.high&&d.high<=1.1&&d.panel<1.295,'Invalid toll profile'),
+  viaduct:z.strictObject({
+    depth:span,divider:tube,lip:span,chord:tube,diagonal:tube,upright:tube,curb:tube,span:span,cap:span,
+    leg:span,brace:tube,hanger:tube,strut:tube,walk:span,joint:span,seam:tube,slab:span,edge:span,rail:tube,
+    foot:tube,channel:tube,
+  }).refine(d=>
+    d.divider<d.curb&&d.diagonal<d.chord&&d.upright<d.chord&&d.leg<d.cap&&d.cap<d.span&&
+    d.joint<1.51&&1.51<d.walk&&d.walk<=1.65&&d.rail<=.075&&d.channel<d.foot,'Invalid viaduct profile'),
+  flotilla:z.strictObject({
+    bow:span,stem:span,beam:span,transom:span,stern:span,keel:unit,deck:span,rail:span,cabin:span,
+    glass:span,roof:span,mast:span,main:span,short:span,pole:tube,sail:span,jib:span,stay:tube,float:span,
+    spacing:span,width:span,length:span,back:tube,shoulder:span,body:span,head:span,neck:tube,
+  }).refine(d=>
+    d.stem<d.beam&&d.transom<d.beam&&d.mast<d.bow&&d.deck<d.rail&&d.rail<d.cabin&&d.cabin<d.glass&&
+    d.glass<d.roof&&d.short<d.jib&&d.jib<d.sail&&d.sail<d.main&&d.stay<d.pole&&d.back<d.width&&
+    d.shoulder<d.length&&d.float<d.body&&d.body<d.head&&2*d.width<d.spacing,'Invalid flotilla profile'),
+  headlands:z.strictObject({
+    seam:tube,drop:tube,skirt:span,foundation:span,bay:span.min(1),floor:span.min(1),range:visibility,
+    cut:tube,
+  }).refine(d=>
+    d.seam<d.drop&&d.foundation<d.skirt,'Invalid headlands profile'),
+});
