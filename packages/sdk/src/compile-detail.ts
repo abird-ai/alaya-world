@@ -3,7 +3,8 @@ import {readDetail, type Detail} from './detail.ts';
 
 const repeat=z.strictObject({count:z.int().min(2).max(64),step:z.tuple([z.number(),z.number(),z.number()]),
   members:z.array(z.unknown()).min(1).max(32)});
-const source=z.strictObject({bounds:z.unknown(),budget:z.unknown(),slots:z.array(z.string()).default([]),
+const source=z.strictObject({schema:z.union([z.literal(1),z.literal(2)]).default(1),
+  bounds:z.unknown(),budget:z.unknown(),slots:z.array(z.string()).default([]),
   parts:z.array(z.unknown()).min(1).max(256)});
 
 // Expand a single level of rows. No interpreter or author-controlled loops
@@ -17,7 +18,7 @@ export function compileDetail(input:unknown):Detail {
       const {count,step,members}=repeat.parse(part);
       if (out.length+count*members.length>256 || !step.some(Boolean)) throw Error('Invalid detail row');
       for (let i=0;i<count;i++) for (const member of members) {
-        if (!member || typeof member!=='object' || !('a' in member) || !('b' in member))
+        if (!member || typeof member!=='object' || !('a' in member) || !('b' in member) && !('kind' in member && member.kind==='disc'))
           throw Error('Rows require point-based members');
         const copy:Record<string,unknown>={...member};
         for (const key of ['a','b','c','d']) {
@@ -29,5 +30,5 @@ export function compileDetail(input:unknown):Detail {
     }
     if (out.length>256) throw Error('Invalid detail count');
   }
-  return readDetail({schema:1,...mount,parts:out});
+  return readDetail({...mount,parts:out});
 }

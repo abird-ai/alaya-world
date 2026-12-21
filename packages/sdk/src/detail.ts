@@ -1,4 +1,4 @@
-// Detail 1 · local metres (x, y up, z). Dependency-free contract for
+// Detail 1–2 · local metres (x, y up, z). Dependency-free contract for
 // authoring, release admission and the client. No references or recursion.
 type XYZ = [number,number,number];
 type Member = {a:XYZ;b:XYZ;color:string} & (
@@ -6,11 +6,13 @@ type Member = {a:XYZ;b:XYZ;color:string} & (
   | {kind:'rod';radius:number}
   | {kind:'rim';depth:number}
   | {kind:'face';finish:'crystal'|'glass'|'steel'|'frit'|'shop'|'foliage'|'display';bays:number}
-  | {kind:'drum';radius:number;top:number;sides:number;cap:boolean}
+  | {kind:'drum';radius:number;top:number;sides:number;cap:boolean;
+      finish?:'classic'|'crystal'|'edge'|'glow';rows?:number}
   | {kind:'quad';c:XYZ;d:XYZ;glow:boolean}
-) | {kind:'radial';color:string;count:number;profile:XYZ[]};
+) | {kind:'disc';a:XYZ;radius:number;sides:number;glow:boolean;color:string}
+  | {kind:'radial';color:string;count:number;profile:XYZ[]};
 export interface Detail {
-  schema:1;
+  schema:1|2;
   bounds:[...XYZ,...XYZ];
   budget:number;
   slots:string[];
@@ -32,12 +34,17 @@ const count = (n:number,max:number) => Number.isInteger(n) && n>0 && n<=max;
 export function readDetail(value:unknown): Detail {
   fields(value,['schema','bounds','slots','budget','parts']);
   const model=value as Detail,{bounds:b,slots,budget,parts}=model;
-  check(model.schema===1 && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
+  check((model.schema===1 || model.schema===2) && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
   check(tuple(b,6) && b.every(x=>Math.abs(x)<=256) && b[0]<b[3] && b[1]<b[4] && b[2]<b[5],'bounds');
   check(Array.isArray(slots) && slots.length<=16 && new Set(slots).size===slots.length &&
     slots.every(s=>typeof s==='string' && /^[a-z][a-zA-Z0-9]{0,31}$/.test(s)),'paint slots');
   function inside(p:XYZ,r=0) {
     check(tuple(p,3) && p.every((x,i)=>x-r>=b[i]-1e-9 && x+r<=b[i+3]+1e-9),'outside mount');
+  }
+  function circle(p:XYZ,r:number,sides:number) {
+    inside(p);
+    check(count(sides,96) && sides>=3 && Number.isFinite(r) && r>=.001,'circle');
+    inside([p[0]-r,p[1],p[2]-r]); inside([p[0]+r,p[1],p[2]+r]);
   }
   let cost=0;
   for (const part of parts) {
@@ -55,6 +62,13 @@ export function readDetail(value:unknown): Detail {
       cost+=part.count;
       continue;
     }
+    if (part.kind==='disc') {
+      fields(part,['kind','color','a','radius','sides','glow']);
+      check(model.schema===2 && typeof part.glow==='boolean','disc');
+      circle(part.a,part.radius,part.sides);
+      cost+=part.sides;
+      continue;
+    }
     const {a,b:end}=part,keys=['kind','a','b','color'];
     inside(a); inside(end);
     const dx=Math.abs(end[0]-a[0]),dy=end[1]-a[1],dz=Math.abs(end[2]-a[2]);
@@ -68,11 +82,17 @@ export function readDetail(value:unknown): Detail {
         inside(a,part.radius); inside(end,part.radius); cost+=2; break;
       case 'drum': {
         keys.push('radius','top','sides','cap');
-        const {radius,top,sides,cap}=part;
-        check(count(sides,96) && sides>=3 && Number.isFinite(radius) && Number.isFinite(top) &&
-          Math.min(radius,top)>=.001 && typeof cap==='boolean' && Math.abs(dy)>=.001,'drum');
-        for (const [p,r] of [[a,radius],[end,top]] as const) {
-          inside([p[0]-r,p[1],p[2]-r]); inside([p[0]+r,p[1],p[2]+r]);
+        const {radius,top,sides,cap,finish,rows}=part;
+        check(typeof cap==='boolean' && Math.abs(dy)>=.001,'drum');
+        circle(a,radius,sides); circle(end,top,sides);
+        if (finish!==undefined) {
+          keys.push('finish');
+          check(model.schema===2 && ['classic','crystal','edge','glow'].includes(finish),'drum finish');
+          if (finish==='edge') check(!dx && !dz && radius===top && dy>0,'straight edge');
+          if (rows!==undefined) {
+            keys.push('rows');
+            check((finish==='classic'||finish==='crystal') && count(rows,128),'drum rows');
+          }
         }
         cost+=cap?2*sides:sides; break;
       }

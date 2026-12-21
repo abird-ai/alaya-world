@@ -14,7 +14,7 @@ Private source package, not a published dependency. Import from
   does not erase walls; a span leaves its terminal approaches open.
 - `tiers` checks a bounded stack of local solids and finishes. Assign
   source identities and choose any geographic footprint outside the core.
-- [Detail 1](src/detail.ts) is a replaceable visual model in a fixed local
+- [Detail 1–2](src/detail.ts) is a replaceable visual model in a fixed local
   envelope. [`compileDetail`](src/compile-detail.ts) expands a single level
   of rows; `readDetail` checks both the compiled output and any proposed edit.
   Use `bounds: [minX,minY,minZ,maxX,maxY,maxZ]` in metres, a positive
@@ -25,8 +25,13 @@ Private source package, not a published dependency. Import from
     `rim` (depth); ring centres for a `drum` (radius, top radius, sides, cap).
     `quad` adds corners c and d and a glow flag. `radial` repeats a four-point
     profile of [radius, angle in radians, height] about the vertical axis.
+  - Omit `schema` for Detail 1. Set `schema: 2` to add a drum `finish`:
+    `classic` or `crystal` (optional `rows`, 1–128), `glow`, or `edge`
+    (straight upright rim, equal radii). For a separate horizontal lid
+    use `disc` with centre `a`, radius, sides, color and boolean glow.
+    The host checks both the full radial extent and the surface count.
   - Costs: wall, rim or quad 1; rod 2; solid 5; drum 1 per side, twice
-    when capped; radial 1 per blade. A row repeats point-based members
+    when capped; disc 1 per side; radial 1 per blade. A row repeats point-based members
     in source order at `step` XYZ up to 64 times. Charge every copy.
   - The host owns the pose, paint bindings, permitted volume and budget.
     No support surfaces, actions, URLs, model nesting or executable input.

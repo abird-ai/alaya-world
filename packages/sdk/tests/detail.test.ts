@@ -23,3 +23,16 @@ test('a small count cannot conceal a large sweep or an unbudgeted cap',()=>{
   const ray={kind:'radial',count:5,color:'#ff9911',profile:[[0,0,0],[.8,-.2,1],[1.2,0,1],[.8,.2,1]]};
   expect(()=>compileDetail({...base,parts:[ray]})).toThrow(/mount/);
 });
+
+test('textured courses and separate lids require Detail 2 and fit the same envelope',()=>{
+  const base={schema:2,bounds:[-1,0,-1,1,2,1],budget:16};
+  const shell={kind:'drum',a:[0,0,0],b:[0,2,0],radius:1,top:.7,sides:8,cap:false,
+    finish:'classic',rows:2,color:'#aa7700'};
+  const lid={kind:'disc',a:[0,2,0],radius:.7,sides:8,glow:true,color:'#ffeecc'};
+  const model=compileDetail({...base,parts:[shell,lid]});
+  expect(readDetail(JSON.parse(JSON.stringify(model)))).toEqual(model);
+  expect(()=>readDetail({...model,schema:1})).toThrow(/finish/);
+  expect(()=>compileDetail({...base,parts:[shell,{...lid,a:[.4,2,0]}]})).toThrow(/mount/);
+  expect(()=>compileDetail({...base,parts:[shell,lid],budget:15})).toThrow(/budget/);
+  expect(()=>compileDetail({...base,parts:[{...shell,finish:'edge'}]})).toThrow(/straight/);
+});
