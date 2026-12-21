@@ -38,6 +38,18 @@ test('a standalone lantern needs equal contours and bounded surface work', () =>
   expect(() => build(...Array(65).fill({...shade,base:{...base,sides:64},top:undefined,lid:0}))).toThrow(/budget/);
 });
 
+test('raked bays have a directed head, bounded tiling and a nonempty roof slope', () => {
+  const a = {x:0,z:0},b = {x:4,z:0},c = {...a,y:5},d = {...b,y:7};
+  const rake = {kind:'rake',a,b,c,d,lo:2,finish:'crystal',bays:2,pitch:3,color:1,tint:2};
+  const hip = {kind:'hip',a:c,b:d,peak:{x:2,z:2,y:8},color:3,tint:2};
+  const build = (wall = rake,roof = hip) => compileStructure({id:'gate',center:a,parts:[wall,roof]});
+  expect(indexStructure(build()).parts[1]).toMatchObject({a:[0,5],b:[1,7],peak:[2,8]});
+  expect(() => build({...rake,c:d,d:c})).toThrow(/Degenerate/);
+  expect(() => build({...rake,lo:5})).toThrow(/Degenerate/);
+  expect(() => build({...rake,pitch:.01})).toThrow(/Degenerate/);
+  expect(() => build(rake,{...hip,peak:d})).toThrow(/Degenerate/);
+});
+
 test('compact rows charge the whole planting, not just one fan', () => {
   const a = {x:0,z:0},b = {x:30,z:0};
   const hedge = {kind:'hedge' as const,a,b,y:1,count:64,radius:1,swing:.1,sides:64,color:'leaf',tint:0,every:3};

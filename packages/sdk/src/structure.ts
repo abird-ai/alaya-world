@@ -7,7 +7,8 @@ const height = z.number().min(-50).max(500);
 const position = point.extend({y: height});
 const count = z.int().min(1).max(128);
 const finish = z.enum(['arcade','classic','stone','glass','frit','clock','rooflight','market','parking','temple',
-  'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel','entry']);
+  'works','steel','harbour','reception','exhibit','shop','foliage','balcony','crystal','hotel','entry',
+  'cafe','boutique','salon','galleryShop']);
 const loop = z.union([
   z.strictObject({scale: z.number().positive().max(2)}),
   z.strictObject({center: point, radius: size, sides: z.int().min(3).max(96)}),
@@ -33,15 +34,19 @@ const light = z.strictObject({drop:size,inset:size.lt(1),color:paint});
 const scatter = z.strictObject({
   count,phase:z.int().min(0).max(256),width:size.lt(1),spread:size.lt(1),y:height,swing:size,
 }).refine(s => s.width>s.spread && s.width+s.spread<1 && s.y-s.swing>=-50, 'Invalid fringe distribution');
+const range = z.number().positive().max(5000);
 const part = z.discriminatedUnion('kind', [
   floor,
+  z.strictObject({kind:z.literal('rake'),a:point,b:point,lo:height,c:position,d:position,
+    color:paint,tint:paint,finish,bays:count,pitch:size}),
+  z.strictObject({kind:z.literal('hip'),a:position,b:position,peak:position,color:paint,tint:paint}),
   z.strictObject({kind: z.literal('stack'), base: height, pitch: size,
     sequence: z.array(z.int().min(0).max(7)).min(1).max(128)}),
   z.strictObject({kind: z.literal('box'), ...storey, center: point, angle, width: size, depth: size}),
   z.strictObject({kind: z.literal('loft'), ...storey, base: loop, top: loop.optional(), lid: paint.optional(),
     glow:z.boolean().optional(),spacing: size.min(.1).optional(),
     ribs: z.strictObject({every: count, radius: size, minor:size.optional(), color: paint,
-      range: z.number().positive().max(5000).optional()}).optional()}),
+      range: range.optional()}).optional()}),
   z.strictObject({kind: z.literal('dome'), center: point, radius: size, lo: height, hi: height, color: paint, ribs: paint}),
   z.strictObject({kind: z.literal('rod'), a: position, b: position, radius: size, color: paint}),
   z.strictObject({kind: z.literal('edge'), base:loop, y:height, depth:size, color:paint}),
@@ -60,7 +65,7 @@ const part = z.discriminatedUnion('kind', [
   z.strictObject({kind:z.literal('ripple'),path:z.array(point).min(2).max(128),center:point,
     base:height,count,pitch:size,scale:size.max(2),bow:size.max(1),amplitude:size.max(1),frequency:size,
     drop:size,sag:size,back:size.max(1),color:paint,trim,light}),
-  z.strictObject({kind:z.literal('pickets'),a:point,b:point,lo:height,hi:height,count,radius:size,color:paint}),
+  z.strictObject({kind:z.literal('pickets'),a:point,b:point,lo:height,hi:height,count,radius:size,color:paint,range:range.optional()}),
   z.strictObject({kind:z.literal('hedge'),a:point,b:point,y:height,count,radius:size,swing:size,sides:count.min(3),
     color:paint,tint:paint,every:count}),
   z.strictObject({kind: z.literal('fringe'), a:point,b:point,lo:height,hi:height,color:paint,
@@ -71,6 +76,15 @@ const part = z.discriminatedUnion('kind', [
     trim: z.array(z.strictObject({offset: height, depth: size, color: paint})).max(4)}),
 ]).refine(p => {
   if ('hi' in p && p.lo >= p.hi) return false;
+  if (p.kind === 'rake') {
+    const {a,b,c,d,lo,pitch} = p;
+    return lo<Math.min(c.y,d.y) && Math.max(c.y,d.y)-lo<=128*pitch &&
+      (b.x-a.x)*(d.x-c.x)+(b.z-a.z)*(d.z-c.z)>0;
+  }
+  if (p.kind === 'hip') {
+    const {a,b,peak} = p;
+    return Math.abs((b.x-a.x)*(peak.z-a.z)-(b.z-a.z)*(peak.x-a.x))>.0001;
+  }
   if (p.kind === 'fold') return p.hi<p.peak.y && p.brace.y<p.lo && p.steps%p.brace.every===0;
   if (p.kind === 'cable') return p.path.every((q,i) => q.y>p.base && (!i || q.x!==p.path[i-1].x || q.z!==p.path[i-1].z));
   if (p.kind === 'courses') return p.layers.every((l,i) => l.top>(i ? p.layers[i-1].top : p.lo));
@@ -185,7 +199,7 @@ export function indexStructure({parts,floors,...model}:Structure) {
       case 'face': return [kind,a,b,lo,hi,color,p.finish,p.bays,p.rows ?? null];
       case 'slab': return p.inset ? row : [kind,base,y,color,p.glow ?? null];
       case 'panel': return [kind,a,b,c,d,color,tint,p.glow ?? null];
-      case 'pickets': return [kind,a,b,lo,hi,count,radius,color];
+      case 'pickets': return p.range ? row : [kind,a,b,lo,hi,count,radius,color];
       case 'hedge': return [kind,a,b,y,count,radius,p.swing,p.sides,color,tint,p.every];
       case 'fringe': return [kind,a,b,lo,hi,color,center,p.scale,tint,p.top,p.leaves];
       default: return row;

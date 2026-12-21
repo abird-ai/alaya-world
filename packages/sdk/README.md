@@ -42,6 +42,12 @@ Private source package, not a published dependency. Import from
   existing outline with `{scale:1}` or author independent contours.
   Corresponding contours have the same vertex count. No contact, asset
   lookup or execution implied. Maximum 768 parts and 8,192 surface units.
+  - `rake` runs from a level sill (`a`, `b` at `lo`) to a pitched or
+    offset head (`c` above `a`, `d` above `b`). Use `bays` across and
+    `pitch` metres per row, with `color` below and `tint` above.
+    A `hip` joins a raised eave `a`–`b` to a shared `peak`; give it
+    nonzero plan area. Shop finishes include `cafe`, `boutique`, `salon`
+    and `galleryShop`.
   - `stack` repeats up to eight flat floor variants on a fixed pitch.
     Indices in `sequence` select a variant per storey. Faces, rims,
     panels and fans use heights relative to the storey. The work budget
@@ -51,7 +57,8 @@ Private source package, not a published dependency. Import from
     lip, `cable` for an ordered run with vertical ties, and `fringe`
     for a planted edge. A loft can carry smaller ribs between major
     ones. See the [lantern and terrace examples](tests/structure.test.ts).
-  - `pickets` places uprights at the start of each subdivision; `hedge`
+  - `pickets` places uprights at the start of each subdivision. Optional
+    `range` is an exclusive radius in metres from the model centre. `hedge`
     plants fans at their centres. A `fringe` accepts explicit leaves or
     bounded scatter. `ripple` tapers a series of lit strips along one
     path. All four count the expanded work against the same budget.
