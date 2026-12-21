@@ -13,6 +13,23 @@ const sections=z.array(z.tuple([station,span,z.number().min(0).max(5)])).min(2).
   .refine(a=>a.every(([t,,r],i)=>(!i||t>a[i-1][0])&&(r>0||i===a.length-1)));
 
 export const estuaryDrawings = z.strictObject({
+  estate:z.strictObject({
+    ledge:tube,stripe:tube,infill:unit,pitch:tube,pane:tube,glazing:span,frame:span,sign:span,height:span,
+    digit:span,screen:tube.lt(.5),border:tube.lt(.5),sill:tube,lintel:tube,dark:unit,slat:unit,shade:unit,
+    ribbon:tube,apron:span,inlay:span,step:span.min(.5),joint:tube,width:span,bed:span,cap:span,
+    plants:count.max(24),radius:span,leaf:tube,bloom:tube,
+  }).refine(d=>
+    d.pane<d.pitch&&2*d.pitch+d.pane<d.infill&&d.glazing<2.88&&d.sign<d.frame&&d.frame<5&&d.height<2.24&&
+    d.digit+.4<d.sign/2&&d.border<d.screen&&d.sill*2.6+d.lintel<2.6&&d.inlay<2&&d.width<4&&
+    d.joint<d.step&&d.bed<d.cap&&d.cap<4&&d.radius+d.leaf<=d.bed/2&&d.bloom<d.leaf,'Invalid estate profile'),
+  promontoryWalk:z.strictObject({
+    pitch:span.min(.3),tint:unit,variation:tube,joint:tube,seam:tube,lid:tube,lip:tube,stripe:tube,leg:tube,
+    slat:tube,spacing:tube,rise:tube,back:tube,interval:span.min(1),low:tube,middle:span,high:span,
+    grip:span,hand:tube,bar:tube,post:tube,cap:tube,edge:tube,bed:span,width:span,
+  }).refine(d=>
+    d.seam<d.joint&&d.lid<=.44&&d.stripe<d.lip&&d.slat<d.spacing&&3*d.spacing+d.slat<=.64&&
+    d.back<d.rise&&2*d.rise+d.back<=.4&&d.low<d.middle&&d.middle<d.high&&d.high<1&&1<d.grip&&d.grip<1.14&&
+    d.bar<d.hand&&d.post<d.cap&&d.cap<=.4&&d.bed<8.6&&d.width<3.2,'Invalid promontoryWalk profile'),
   summit:z.strictObject({
     hedge:span.min(.5),height:span,depth:tube,post:span.min(1),rail:tube,wire:tube,spring:span,point:span,
     lintel:span,curve:span,finial:tube,panels:count.min(8),cap:span,trim:tube,wing:size.max(80),

@@ -9,6 +9,10 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
+  estate: palette('roof glow garden shadow edge tile inlay path paver mulch '+
+    'bed rim leaf green peach bloom'),
+  promontoryWalk: palette('trim edge tile joint seam bin lid band frame teak '+
+    'cedar back curb grip rail post cap border bed soil'),
   summit: palette('hedge fence wire leaf stem red gold gate moulding buttress '+
     'soffit ivory sandstone stone cornice crest paving wall coping stalk '+
     'green fern bloom base hall bay facade shrub stair brick '+

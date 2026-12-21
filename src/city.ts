@@ -84,7 +84,7 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({drawings:z.union([estuaryDrawings,peninsulaDrawings]).optional(),lettering: lettering.optional(), details: details.optional(),
+  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -99,7 +99,13 @@ function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z
 // A city describes a selection. No input can supply a module, asset URL, Live room or publication head.
 export function compileCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown) {
   const owner = registered(region);
-  const data = parse(city, source, 'city.json');
+  const input = parse(city, source, 'city.json');
+  const island=input.scene==='estuary'||input.scene==='singapore';
+  const profiles=input.art.drawings;
+  if ((profiles===undefined)!==(input.scene==='streets'))
+    throw new CourtError('Incompatible scene: mismatched drawings for '+input.id);
+  const drawings=profiles===undefined?undefined:parse(island?estuaryDrawings:peninsulaDrawings,profiles,'drawings.json');
+  const data={...input,art:{...input.art,drawings}};
   const rows = parse(z.array(place).min(1).max(256), entries, 'places.json');
   if (data.region !== owner.id || data.id !== district || data.key === 'at' ||
     !data.canonical.startsWith('/'+owner.countryCode.toLowerCase()+'/'))
@@ -134,10 +140,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const ways = Object.values(data.ways ?? {}).flat();
   if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
     throw new CourtError('Invalid or overlapping way group');
-  const {skypark:hotel, suspension, palettes:paint, drawings} = data.art;
-  const island=data.scene==='estuary'||data.scene==='singapore';
-  if (drawings ? data.scene==='streets'||island!==('boardwalk' in drawings) : data.scene!=='streets')
-    throw new CourtError('Incompatible scene: mismatched drawings for '+data.id);
+  const {skypark:hotel, suspension, palettes:paint} = data.art;
   if (paint && (data.scene === 'streets' || island !== ('apron' in paint)))
     throw new CourtError('Incompatible scene palettes');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');

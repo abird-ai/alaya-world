@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.55 tool. `city` checks one district. `catalog` checks the
+Use the local dev.56 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.55 host
+  The review file is not a network object. Use a matching dev.56 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - `alaya-world --workspace ../alaya-world-sg areas singapore` reports
   `key`, `bytes` and `remaining` for each immutable part and the shared root.
@@ -382,6 +382,10 @@ mapped outlines. A plain street city can use it without a layout:
   worker. Preview may repaint existing slots, not change measurements.
 - Keep navigation, camera and contacts on the surveyed layout. Check
   adjacent views too: Bedok Jetty shares the boardwalk life ring.
+- Supply the complete estuary or peninsula set for the selected scene.
+  Plain streets omit drawings. Pitches, repeats and dimensions are bounded;
+  keep units, ratios and level order as in the corresponding drawing.
+  City walk finishes do not replace the standalone court payloads.
 
 ### Quays and boardwalks
 

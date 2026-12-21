@@ -6,9 +6,17 @@ import registry from '../atlas/sources.json';
 import {cityCatalog, cityPackage, compileCity, workspace} from '../src/index.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city-coast.ts';
+import {estuaryDrawings} from '../src/city-drawings.ts';
 import {circuit} from '../src/city-marina.ts';
 import {gallery, gardenBridge} from '../src/city-gallery.ts';
 import {terrain} from '../src/city-peninsula.ts';
+
+test('a pavilion roof shrinks on the way up and stays inside its footprint', () => {
+  const roof=estuaryDrawings.shape.bandstandRoof;
+  expect(roof.safeParse({tiers:[[6.82,3.84],[2.89,5.19],[.13,9.14]]}).success).toBe(true);
+  expect(roof.safeParse({tiers:[[6.82,3.84],[6.9,5.19]]}).success).toBe(false);
+  expect(roof.safeParse({tiers:[[7,3.84],[2.89,5.19]]}).success).toBe(false);
+});
 
 test('portal corrections identify distinct samples on the selected relief grid', () => {
   const grid = {west:-200,north:-100,pitch:20,columns:11,rows:6};
@@ -103,6 +111,8 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => cityCatalog([source,{...source, key:'other', places:places.map(p=>({...p,id:'other-'+p.id}))}]))
     .toThrow(/Duplicate route/);
   expect(() => cityCatalog([build({}, {scene:'singapore'})])).toThrow(/Incompatible scene/);
+  expect(() => build({}, {art:{drawings:{}}})).toThrow(/Incompatible scene/);
+  expect(() => build({}, {scene:'relief',art:{drawings:{}}})).toThrow(/drawings.json/);
   const visit = {range:1800,panorama:'open',trails:'follow',waters:'none'} as const;
   expect(build({}, {visit}).visit).toEqual(visit);
   expect(() => build({}, {visit:{...visit,levels:'absent'}})).toThrow(/Unknown visit/);
