@@ -9,6 +9,26 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
+  shelter: palette('rib light rail trim post'),
+  retail: palette('apricot mint rose sky lemon chalk apron awning trim pier '+
+    'edge silk light stem fringe silver glass'),
+  station: palette('plaza path warning stripe base bronze iron leaf fern flower '+
+    'lintel backing teal ochre sky cream sage green blue light '+
+    'stone ceiling tile floor lamp rail step canopy soffit'),
+  hawker: palette('light shade soil hedge foliage bar leaf seat counter strip '+
+    'rail hood red yellow green curry noodle rice base floor '+
+    'soffit roof vent brick glass canopy rib ridge louvre tile '+
+    'clay'),
+  parkDetails: palette('deck edge rail foot joint line rod slat floor roof '+
+    'tile lamp mat sand base middle crown top blue gold '+
+    'grass fern leaf bloom bud picnic coral shade'),
+  strand: palette('sand edge wet tide beach dry dune breaker foam shell '+
+    'grass gravel coping rock coral teal light hull rust tanker '+
+    'deck pipe hatch amber pearl'),
+  terminal: palette('shaft gold crown turf roof floor inlay reflector belt counter '+
+    'planter foliage'),
+  atriumDetails: palette('boutique'),
+  airside: palette('concrete joint shadow blade tyre'),
   escalator: palette('ceiling paving floor glass tread riser nosing side screen underside '+
     'shaft window roof wall soil leaves bark palm hedge bud'),
   rainOculus: palette('door transom wall backing screen canopy stone tile lip glass '+

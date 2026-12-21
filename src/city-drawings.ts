@@ -7,7 +7,73 @@ const offset=z.number().min(-32).max(32);
 const pair=z.tuple([offset,offset]),triple=z.tuple([offset,offset,offset]);
 const levels=z.array(span).min(1).max(12).refine(a=>a.every((h,i)=>!i||h>a[i-1]));
 
+const station=z.number().min(0).max(80);
+const corner=z.tuple([span,station,span]);
+const sections=z.array(z.tuple([station,span,z.number().min(0).max(5)])).min(2).max(32)
+  .refine(a=>a.every(([t,,r],i)=>(!i||t>a[i-1][0])&&(r>0||i===a.length-1)));
+
 export const estuaryDrawings = z.strictObject({
+  shelter:z.strictObject({
+    pitch:tube.min(.2),rib:tube,lamp:tube,rail:tube,repeat:span.min(.3),strip:span,trim:tube,height:span,
+    band:tube,
+  }).refine(d=>
+    d.rib<d.pitch&&d.strip<d.repeat&&d.band<d.height,'Invalid shelter profile'),
+  retail:z.strictObject({
+    range:visibility,pitch:span.min(2),depth:tube,width:tube,interval:count,drop:span,reach:span,neck:tube,
+    radius:tube,half:tube,top:span,rows:count.max(8),base:span,storey:span,wave:span,frequency:tube,
+    phase:span,scale:span.gt(1).max(1.1),band:span,edge:tube,
+  }).refine(d=>
+    d.neck<d.radius&&d.half<d.top&&d.top<d.drop&&d.edge<d.band&&d.wave<d.base,'Invalid retail profile'),
+  station:z.strictObject({
+    warning:span,pitch:tube,stripe:tube,spacing:tube.min(.2),offset:tube,fold:tube,beds:span.min(.3),
+    leaf:span,flower:tube,frame:tube,height:span,screen:tube,panel:span,lines:count.max(6),line:tube,
+    gap:tube,tiles:count.max(24),lamp:span,width:tube,rail:tube,stay:tube,light:tube,
+  }).refine(d=>
+    d.stripe<d.pitch&&d.fold<d.spacing&&d.frame>d.screen&&d.height>d.panel&&d.line<d.gap&&d.stay<d.rail,'Invalid station profile'),
+  hawker:z.strictObject({
+    shade:tube,cord:tube,collar:tube,lamp:tube,shop:span,board:span,plants:span.min(.3),leaf:span,
+    stall:span,post:tube,awning:span,detail:visibility,pitch:span.min(1),span:span,glass:span,rib:tube,
+    hip:tube.lt(.5),ridge:tube,vent:span,top:span,rise:span,
+  }).refine(d=>
+    d.cord<d.collar&&d.collar<d.shade&&d.shop>d.stall&&d.glass>.23&&d.glass<d.span&&3.41<d.vent&&d.vent<d.top,'Invalid hawker profile'),
+  parkDetails:z.strictObject({
+    jetty:visibility,pitch:span.min(1),lower:tube,middle:span,rail:span,bar:tube,post:tube,foot:tube,
+    slab:span.min(1),seam:tube,fishing:visibility,rod:tube,line:tube,leg:tube,slat:tube,floor:span,
+    roof:span,brace:tube,eave:span,hip:span,cap:span,shade:span,panels:count.min(6),hem:span,peak:span,
+    pad:span,inlay:span,top:span,slide:span,sides:count.min(6).max(20),sections:count.min(6).max(32),
+    sign:tube,detail:visibility,mulch:span,flowers:count.max(24),bush:span,
+  }).refine(d=>
+    d.lower<d.middle&&d.middle<d.rail&&d.rail<=1.2&&d.seam<d.slab&&d.line<d.rod&&3.6<d.floor&&d.floor<d.roof&&
+    d.eave<d.hip&&d.hip<d.cap&&d.hem<d.peak&&d.inlay<d.pad&&d.top>7.39&&d.slide<=.62,'Invalid parkDetails profile'),
+  strand:z.strictObject({
+    range:visibility,surf:visibility,foam:unit,shells:visibility,shell:unit,rocks:visibility,height:span,
+    rise:span,side:unit,depth:tube,mast:span,stern:span,bow:span,beam:span,heightOfMast:span,pole:tube,
+    jib:span,peak:span,tanker:unit,scale:span,variation:span,course:span,freighter:span,width:span,
+    hold:span,tiers:count.max(6),box:span,spacing:span,lamp:tube,
+  }).refine(d=>
+    d.shells<d.surf&&d.surf<d.range&&d.mast<d.bow&&d.beam<d.stern&&d.jib<d.peak&&d.peak<d.heightOfMast&&
+    d.scale+d.variation<=2&&d.hold<d.width,'Invalid strand profile'),
+  terminal:z.strictObject({
+    shaft:span,flute:visibility,rod:tube,brace:tube,lip:span,band:span,rings:count.min(6),radius:span,
+    center:visibility,gold:count,lawn:span,inlay:tube,mullions:span.min(2),post:tube,pitch:span.min(2),
+    drop:span,wing:span,rise:span,queue:span.min(1),pole:tube,belt:tube,monitor:tube,planting:span,
+  }).refine(d=>
+    d.gold<d.rings&&d.radius<d.shaft&&d.shaft<d.lawn&&d.band<10&&d.rise<d.drop&&2*d.wing<d.pitch,'Invalid terminal profile'),
+  atriumDetails:z.strictObject({
+    brace:tube,cross:tube,soffit:span,depth:span,base:tube,rail:span,grip:tube,post:span,rod:tube,
+    spray:tube,chance:unit,flower:tube,track:span,steel:tube,strut:tube,
+  }).refine(d=>
+    d.soffit<=d.depth&&d.base<d.post&&d.post<=d.rail&&d.rail<=1.2&&d.grip<d.base&&d.rod<d.grip,'Invalid atriumDetails profile'),
+  airside:z.strictObject({
+    joint:tube,slab:span.min(3),stand:visibility,belly:unit,upper:unit,windows:span.min(.5),width:span,
+    stripe:tube,engine:span,blades:count.min(8),twist:tube,blade:tube,roof:span,base:span,hub:span,
+    post:span,
+  }).refine(d=>
+    d.belly<d.upper&&d.width<d.windows&&d.base<d.roof&&d.post<d.hub,'Invalid airside profile'),
+  airframe:z.strictObject({
+    body:sections,nacelle:sections,
+    panels:z.array(z.strictObject({slot:z.enum(['alloy','enamel','tint','gold']),corners:z.array(corner).length(4)})).min(1).max(16),
+  }),
   escalator:z.strictObject({
     glass:span,top:span,rail:tube,tread:span,nosing:tube,edge:span,belt:tube,height:span,light:tube,
     depth:span,plant:span,trunk:tube,crown:span,
