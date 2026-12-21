@@ -115,3 +115,12 @@ Private source package, not a published dependency. Import from
   Match levels at joints. The compiler clips low approaches on the
   actual chords and seats supports beneath them. Limit: 512 intervals
   and 4,096 post positions per side per run. No geographic IDs required.
+
+### Curved shells and railings
+
+- [Lattice](src/lattice.ts): name the first ring of each pane pitch, starting
+  at 1. The compiler checks near and far closure and emits a stride,
+  coating count and rib rule per course. Stagger is measured in panes.
+  No floor, collision or opening is inferred from visible detail.
+- Balustrades specify cap, channel elevations, post spacing and pickets
+  per bay. Divide the actual outside edge length, not the centreline.

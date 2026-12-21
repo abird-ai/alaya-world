@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {slug} from './court.ts';
-import {deck} from '../packages/sdk/src/index.ts';
+import {balustrade,deck} from '../packages/sdk/src/index.ts';
 import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay} from './city-shapes.ts';
 
 const slope = z.number().min(-1).max(1);
@@ -59,7 +59,22 @@ const traffic = z.strictObject({
   lanes:z.array(z.strictObject({offset:size.min(1.5).max(9),speed:size.min(3).max(40),spacing:size.min(30)})).min(1).max(4),
 }).refine(t=>t.near<t.margin && t.margin<t.range &&
   t.lanes.every(({offset},i,a)=>!i || offset>=a[i-1].offset+2.5),'Invalid bridge traffic');
+const finish = z.strictObject({
+  range:z.number().positive().max(12000),
+  road:z.strictObject({half:size.max(30),approach:size.min(6),asphalt:color,divider:color,kerb:color}),
+  lines:z.strictObject({offsets:z.array(size).min(2).max(8),half:size.max(.2),dash:size.max(10),median:color,lane:color}),
+  lamp:z.strictObject({post:size,top:size.min(5).max(20),arm:size,bracket:size,source:size,glow:color}),
+  truss:z.strictObject({offset:size,depth:size.min(2).max(15),clearance:size.min(2.5),trestleEvery:z.int().min(2).max(12),leg:size,brace:size.min(5)}),
+  arch:z.strictObject({offset:size,crest:size,fall:size,steps:z.int().min(4).max(32),radius:size.max(2),foot:color}),
+  walk:z.strictObject({detail:z.tuple([visibility,visibility]),camera:visibility,paving:color,joints:color}),
+  rail:balustrade,
+}).refine(({road,lines,lamp,truss,arch,walk})=>road.approach<=road.half && lamp.post<road.approach &&
+  lamp.arm<lamp.bracket && lamp.bracket<lamp.post && lamp.source<lamp.post && arch.crest>arch.fall &&
+  truss.offset<road.half && truss.leg<road.half && arch.offset<road.half && walk.camera<=walk.detail[0] &&
+  lines.offsets.every((n,i)=>n+lines.half<lamp.post && (!i||n-lines.offsets[i-1]>2*lines.half)),'Invalid span finish');
+
 export const span = z.strictObject({
+  finish,
   place:slug,traffic,
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),

@@ -9,7 +9,7 @@ const same = (p:P,q:P) => p.x===q.x && p.z===q.z;
 const length = (p:P,q:P) => Math.hypot(q.x-p.x,q.z-p.z);
 const pair = z.tuple([coordinate,coordinate]);
 const count = z.int().min(1).max(64);
-const facing = z.strictObject({u:size,v:coordinate,du:coordinate,dv:coordinate})
+const facing = z.strictObject({song:z.enum(['red-eaves','palm-shade','across-the-blue']),u:size,v:coordinate,du:coordinate,dv:coordinate})
   .refine(s => Math.abs(Math.hypot(s.du,s.dv)-1)<.001,'Expected a unit facing');
 
 export const lowerWalk = z.strictObject({

@@ -132,7 +132,18 @@ export function workspace(path: string) {
     let layout = source && typeof source === 'object' && 'layout' in source ? json(dir, 'layout.json') : undefined;
     // Explicit bounded survey companions. Never follow a supplied path.
     if (layout && typeof layout === 'object') {
-      if ('airport' in layout && layout.airport==='airport.json') layout.airport=json(dir,'airport.json');
+      // One local component per supported slot. No includes inside components.
+      const component = (value: unknown) =>
+        typeof value === 'string' && /^[a-z][a-z0-9-]{0,47}\.json$/.test(value) ? json(dir,value) : value;
+      if ('airport' in layout && layout.airport==='airport.json') {
+        const airport = json(dir, 'airport.json');
+        if (airport && typeof airport === 'object' && 'atrium' in airport) airport.atrium = component(airport.atrium);
+        layout.airport = airport;
+      }
+      if ('peninsula' in layout) {
+        const p = layout.peninsula;
+        if (p && typeof p === 'object' && 'span' in p) p.span = component(p.span);
+      }
       if ('coast' in layout && layout.coast==='coast.json') layout.coast=json(dir,'coast.json');
       if ('inland' in layout && layout.inland==='inland.json') layout.inland=json(dir,'inland.json');
     }

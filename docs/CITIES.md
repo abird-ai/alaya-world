@@ -103,6 +103,12 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   `guide` and `circuit` are local place IDs. Check the corresponding
   layout and walk inputs together. The gallery owns its title, level
   names, descriptions, arrival cue and bridge captions.
+- Optional `climate` contains cloud and mist as [winter level, summer
+  delta], plus warmth and evergreen strength. Both endpoints must stay
+  between 0 and 1. Seasonal appearance never authorizes forecast queries.
+- `playlist` orders supported scores with local place captions. A street
+  stage selects a song ID, never a URL or script. `listed:false` preserves
+  an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
 
@@ -334,7 +340,9 @@ mapped outlines. A plain street city can use it without a layout:
   and add that file alongside it. Three adjacent surveys can be declared
   by literal name: `"coast":"coast.json"`, `"inland":"inland.json"`,
   `"airport":"airport.json"`
-  (64 KiB per file). No other paths. Pass the resolved layout object,
+  (64 KiB per file). The airport atrium and peninsula span can each
+  inline a model or name one adjacent slug + .json file. No recursive
+  references or directory traversal. Pass the resolved layout object,
   including the parsed selections, as the fifth argument to `compileCity`.
 - [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
   z south in metres. Ways use map IDs; node offsets use the selected road

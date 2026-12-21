@@ -109,6 +109,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Local dev.38: both regions, 18 Earth and 16 core tests, browser SDK and
   CLI. Rejected incomplete estuaries and inconsistent guides. SG 378,737
   bytes; SF unchanged.
+- [x] Local dev.39: assemble selected geography, guide art and local walks
+  without running regional code. Resolve the two landmark slots, lower
+  lattice courses and check railings, climate and song choices. Local
+  checks: 19 Earth tests, 17 SDK tests, CLI and SDK browser bundles.
+  Source and client must agree on the new finish and lattice fields.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

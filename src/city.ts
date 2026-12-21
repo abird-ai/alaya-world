@@ -26,7 +26,7 @@ const shot = z.strictObject({
 const place = z.strictObject({
   id: slug, name: text, path: z.union([z.literal(''), path]),
   start: z.union([slug, view, road]).optional(), entry: slug.optional(), center: point.optional(),
-  search: z.array(text).min(1).max(16).optional(),
+  listed: z.literal(false).optional(), search: z.array(text).min(1).max(16).optional(),
   aliases: z.array(path).max(12).optional(), tags: z.array(slug).max(8).optional(), area: slug.optional(),
   icon: z.enum(['bridge','water','leaf','landmark']), caption: text.optional(),
   story: z.strictObject({image: z.union([slug,z.literal(true)]).optional(), caption: text.optional(), address: text.optional()}).optional(),
@@ -44,7 +44,15 @@ const ids = z.array(slug).max(256);
 const extent = z.number().min(100).max(200000);
 const chart = z.strictObject({x: z.number(), z: z.number(), width: extent, height: extent, shore: slug.optional()});
 // Independent options, not a scene preset. References resolve in this city.
+const fraction = z.number().min(0).max(1);
+const season = z.tuple([fraction,z.number()]).refine(([base,change]) =>
+  base+change>=0 && base+change<=1,'Seasonal values must stay within 0–1');
+const track = z.strictObject({
+  score:z.enum(['first-light','window-seat','rain-trees','lantern-walk','sea-glass','night-ferry']),place:text,
+});
 const visit = z.strictObject({
+  climate:z.strictObject({cloud:season,mist:season,warm:fraction,evergreen:fraction}).optional(),
+  playlist:z.array(track).min(2).max(12).refine(rows=>new Set(rows.map(r=>r.score)).size===rows.length,'Duplicate track').optional(),
   range: z.number().min(500).max(12000), panorama: z.enum(['none','open','basin']),
   trails: z.enum(['none','follow','promenade']), waters: z.enum(['none','ocean','basin']),
   coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
