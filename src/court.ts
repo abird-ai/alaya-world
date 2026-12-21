@@ -99,11 +99,11 @@ export function compileCourt(metadata: unknown, source: unknown) {
   }
   const body = JSON.stringify({schema: 1, reader: 1, kind: 'outdoor-court', destination, frame, level,
     arrival, site: {id: seat.id, kind: 'meditate', point: seat.point}, tiles});
-  const {summary, bundle} = pack(body, 1, region.id, destination, frame.id);
+  const {summary, bundle, payload} = pack(body, 1, region.id, destination, frame.id);
   return {
     summary,
     inspection: {...summary, provenance, bounds, seam, level, arrival, seat, features, parts: tiles.map(t => t.walls.length)},
-    bundle,
+    bundle, payload,
   };
 }
 
@@ -113,6 +113,7 @@ export function pack(body: string, reader: number, region: string, destination: 
   const root = digest(body);
   return {
     summary: {compiler: version, reader, region, destination, frame, root, bytes},
+    payload: body,
     bundle: Buffer.from('alaya-court/1 application/json\n' + root + '\n' + body),
   };
 }

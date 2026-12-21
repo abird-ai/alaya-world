@@ -2,7 +2,9 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
   realpathSync, unlinkSync, watch, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {compileCourt, CourtError, slug} from './court.ts';
-import {compileCity} from './city.ts';
+import {createHash} from 'node:crypto';
+import {z} from 'zod';
+import {compileCity, cityPackage} from './city.ts';
 export {compileCity, cityCatalog, cityPackage} from './city.ts';
 import {compileWaterfront} from './waterfront.ts';
 import {compileResidential} from './residential.ts';
@@ -10,6 +12,12 @@ export {compileResidential, residentialLayout, residentialFamily} from './reside
 export {compileWaterfront, waterfrontLayout} from './waterfront.ts';
 export {svy21} from './singapore.ts';
 export {compilerVersion, compileCourt, courtLayout, CourtError, type CourtLayout} from './court.ts';
+
+const walkSources = z.strictObject({
+  districts: z.record(slug, slug),
+  notices: z.strictObject({mapData: z.string().min(1).max(512), scope: z.string().min(1).max(512)}),
+});
+const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 export const operations = {
   inspect: 'Inspect a district preview: frame, bounds, features, anchors, attribution and compiled identity.',
@@ -130,7 +138,60 @@ export function workspace(path: string) {
     }
     return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout);
   }
-  return Object.assign(run, {compile, watchDistrict, city});
+  // The CLI caller owns both paths. A region supplies only data, never
+  // commands, filenames or URLs to fetch during assembly.
+  function assemble(district: string, geography: string, output: string) {
+    const source = city(district), body = cityPackage(source);
+    const inputs = directory(geography, '.');
+    const files = new Map<string, Uint8Array>();
+    for (const [role, part] of Object.entries(source.packs)) {
+      if (!part) continue;
+      const name = role + '.bin', bytes = read(join(inputs, name), part.bytes);
+      if (bytes.length !== part.bytes || digest(bytes) !== part.sha256)
+        throw new CourtError('Unexpected geography: ' + name);
+      files.set(name, bytes);
+    }
+    const pictures = new Set(source.places.flatMap(({id, story}) =>
+      story?.image ? [story.image === true ? id : story.image] : []));
+    if (pictures.size !== Object.keys(source.images ?? {}).length)
+      throw new CourtError('Expected one image identity per guide picture');
+    let total = 0;
+    for (const key of pictures) {
+      const part = source.images?.[key];
+      if (!part || part.bytes > 1024*1024 || (total += part.bytes) > 16*1024*1024)
+        throw new CourtError('Missing or oversized guide picture: ' + key);
+      const bytes = read(join(directory(inputs, 'places'), key + '.jpg'), part.bytes);
+      if (bytes.length !== part.bytes || digest(bytes) !== part.sha256)
+        throw new CourtError('Unexpected guide picture: ' + key);
+      files.set('places/' + key + '.jpg', bytes);
+    }
+    let walks: string | undefined;
+    if (source.walks.length) {
+      const parsed = walkSources.safeParse(json(districtDirectory(district), 'walks.json'));
+      if (!parsed.success) throw new CourtError('Expected walk districts and notices in walks.json');
+      const {districts, notices} = parsed.data;
+      const destinations: Record<string, string> = source.layout?.estuary?.walks ?? {};
+      if (Object.keys(districts).length !== source.walks.length) throw new CourtError('Wrong walk count');
+      const entries = source.walks.map(role => {
+        const {summary, payload} = compile(districts[role] ?? '');
+        if (summary.region !== source.region || summary.destination !== destinations[role] || summary.reader === 1)
+          throw new CourtError('Unexpected walk: ' + role);
+        return [role, {root:summary.root, body:JSON.parse(payload)}];
+      });
+      const originalMetadata = new TextDecoder('utf-8', {fatal:true}).decode(read(join(root, 'LICENSE'), 8192));
+      const data = Buffer.from(JSON.stringify({...Object.fromEntries(entries), notices:{...notices, originalMetadata}}) + '\n');
+      files.set('walks.json', data);
+      walks = digest(data);
+    }
+    // Reserve a fresh directory after validation. Write the entry point
+    // last; a partial write cannot produce a selectable package.
+    try { mkdirSync(output); } catch { throw new CourtError('Expected a fresh output directory'); }
+    if (pictures.size) mkdirSync(join(output, 'places'));
+    files.set('city.json', body);
+    for (const [name, bytes] of files) writeFileSync(join(output, name), bytes, {flag:'wx'});
+    return {key:source.key, sha256:digest(body), walks};
+  }
+  return Object.assign(run, {compile, watchDistrict, city, assemble});
 }
 
 export {createPreview, previewTools, type PreviewArgs, type PreviewState, type PreviewTool} from './preview.ts';

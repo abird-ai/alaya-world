@@ -10,6 +10,7 @@ const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
   alaya-world [--workspace <region>] city|package <district>
+  alaya-world [--workspace <region>] assemble <district> <geography> <new-directory>
   alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
@@ -101,6 +102,8 @@ try {
     console.log(cityJSON(workspace(root).city(district)));
   } else if (command === 'package' && district && !extra.length) {
     process.stdout.write(cityPackage(workspace(root).city(district)));
+  } else if (command === 'assemble' && district && extra.length === 2) {
+    console.log(JSON.stringify(workspace(root).assemble(district, extra[0]!, extra[1]!)));
   } else if (command === 'catalog' && args.length > 1 && args.length <= 65 && args.length % 2 === 1) {
     const cities = [];
     for (let i = 1; i < args.length; i += 2) cities.push(workspace(args[i]!).city(args[i+1]!));

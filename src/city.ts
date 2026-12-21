@@ -56,6 +56,7 @@ const city = z.strictObject({
   bounds: z.strictObject({south: lat, north: lat, west: lon, east: lon}), grid, chart,
   timeZone: text, arrival: slug, walkFrame: z.string().max(100).regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/),
   traffic: z.enum(['left','right']), speed: z.enum(['km/h','mph']),
+  images: z.record(slug, pack).optional(),
   packs: z.strictObject({roads: pack, context: pack, detail: pack, relief: pack.optional(), buses: pack.optional()}),
   walks: ids, highlights: ids, prominent: ids, featured: ids, labelScale: z.number().min(0).max(10),
   roadLabels: z.array(z.tuple([text,text])).max(64),

@@ -1,6 +1,9 @@
+import {createHash} from 'node:crypto';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
-import {cityCatalog, cityPackage, compileCity} from '../src/index.ts';
+import {cityCatalog, cityPackage, compileCity, workspace} from '../src/index.ts';
 import {beach} from '../src/city-coast.ts';
 import {circuit} from '../src/city-marina.ts';
 import {gallery, gardenBridge} from '../src/city-gallery.ts';
@@ -58,18 +61,7 @@ test('a gallery must connect both escalator ends and fit the lift on a flat land
 });
 
 test('a city resolves local starts but cannot grant authority or address another city', () => {
-  const region = {...registry.regions.find(r => r.id === 'earth/us'), schema: 1,
-    kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
-  const pack = {bytes: 128, sha256: 'a'.repeat(64)};
-  const center = {lat: 40, lon: -100};
-  const map = {schema: 1, region: region.id, id: 'sample', key: 'sample', canonical: '/us/sample', center,
-    chart: {x: 0, z: 0, width: 800, height: 500}, timeZone: 'Etc/UTC', arrival: 'pier', walkFrame: 'sample/walk-v1',
-    grid: {projection: 'tangent', frame: 'sample-v1', x: -100, z: 40, east: 85000, south: 111000},
-    bounds: {south: 39, north: 41, west: -101, east: -99}, traffic: 'left', speed: 'mph',
-    packs: {roads: pack, detail: pack, context: pack}, walks: [], roadLabels: [], labelScale: 0,
-    highlights: ['pier'], prominent: [], featured: [], art: {}};
-  const home = {id: 'sample', name: 'Sample', path: '', entry: 'pier', icon: 'water'};
-  const pier = {id: 'pier', name: 'Pier', path: '/pier', start: {view: center, heading: 12}, icon: 'bridge'};
+  const {region, pack, map, home, pier} = sample();
   const build = (row = {}, change = {}) => compileCity(region,'sample',{...map,...change},[home,{...pier,...row}]);
   const source = build({search:['The Jetty']});
   const {places} = source;
@@ -168,4 +160,41 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(() => shore({crestBoards:[{...crest,along:101}]})).toThrow(/crest board/);
   expect(() => shore({sheds:[hut]})).toThrow(/Duplicate footprint/);
   expect(() => select({script:'file.js'})).toThrow(/layout.json/);
+});
+
+function sample() {
+  const region = {...registry.regions.find(r => r.id === 'earth/us'), schema: 1,
+    kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
+  const pack = {bytes: 128, sha256: 'a'.repeat(64)};
+  const center = {lat: 40, lon: -100};
+  const map = {schema: 1, region: region.id, id: 'sample', key: 'sample', canonical: '/us/sample', center,
+    chart: {x: 0, z: 0, width: 800, height: 500}, timeZone: 'Etc/UTC', arrival: 'pier', walkFrame: 'sample/walk-v1',
+    grid: {projection: 'tangent', frame: 'sample-v1', x: -100, z: 40, east: 85000, south: 111000},
+    bounds: {south: 39, north: 41, west: -101, east: -99}, traffic: 'left', speed: 'mph',
+    packs: {roads: pack, detail: pack, context: pack}, walks: [], roadLabels: [], labelScale: 0,
+    highlights: ['pier'], prominent: [], featured: [], art: {}};
+  const home = {id: 'sample', name: 'Sample', path: '', entry: 'pier', icon: 'water'};
+  const pier = {id: 'pier', name: 'Pier', path: '/pier', start: {view: center, heading: 12}, icon: 'bridge'};
+  return {region, pack, map, home, pier};
+}
+
+test('assembly uses only the pinned local parts and refuses drift or replacement', () => {
+  const {region, map, home, pier} = sample();
+  const bytes = Buffer.from('map'), pack = {bytes:bytes.length, sha256:createHash('sha256').update(bytes).digest('hex')};
+  mkdirSync('.cache', {recursive:true});
+  const root = mkdtempSync('.cache/city-'), dir = join(root, 'districts/sample');
+  try {
+    mkdirSync(dir, {recursive:true});
+    writeFileSync(join(root, 'region.json'), JSON.stringify(region));
+    writeFileSync(join(dir, 'places.json'), JSON.stringify([home,pier]));
+    const packs = {roads:pack, detail:pack, context:pack};
+    writeFileSync(join(dir, 'city.json'), JSON.stringify({...map, packs}));
+    for (const key of Object.keys(packs)) writeFileSync(join(root, key + '.bin'), bytes);
+    const run = workspace(root), output = join(root, 'selection');
+    expect(run.assemble('sample', root, output).key).toBe('sample');
+    expect(readFileSync(join(output, 'city.json')).equals(cityPackage(run.city('sample')))).toBe(true);
+    expect(() => run.assemble('sample', root, output)).toThrow(/fresh/);
+    writeFileSync(join(root, 'roads.bin'), 'new');
+    expect(() => run.assemble('sample', root, join(root,'changed'))).toThrow(/geography/);
+  } finally { rmSync(root, {recursive:true, force:true}); }
 });

@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.38 tool. `city` checks one district. `catalog` checks the
+Use the local dev.39 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -53,6 +53,28 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   the visible run. These rows neither enable driving nor change grade.
 - Compilation never installs a city. Review physical compatibility,
   database notices and art rights separately.
+
+## Assemble an offline distribution
+
+```sh
+alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
+```
+
+- Use the trusted CLI, not scripts from a proposed revision. No network, rendering,
+  remote URLs or publication. Supply an explicit directory of approved inputs and
+  a fresh destination. Do not use the output directory on failure.
+- `packs` names fixed roles: `roads.bin`, `context.bin`, `detail.bin` and the
+  selected `buses.bin` or `relief.bin`. Use the exact byte lengths and SHA-256s.
+  `images` binds guide image IDs to `places/<id>.jpg` the same way (1 MiB each,
+  16 MiB total). Image rights are independent of the regional source licence.
+- A city with geographic walks supplies `walks.json`: `districts` maps each role
+  to a local district slug; `notices` supplies map credit and scope. Assembly
+  compiles those districts, checks the destination and includes the regional
+  LICENSE, rather than trusting prebuilt walks from the input directory.
+- The output contains compact City 1 `city.json`, its checked files and, if
+  applicable, compiled `walks.json`. Stdout identifies the city and walk bytes
+  for review. The city body already binds the packs and images. Assembly is not
+  acceptance, a physical compatibility check, or a right to distribute assets.
 
 ## Author a city
 
