@@ -31,14 +31,15 @@ const island = z.strictObject({
     'pavement earth shell soffit light frond shade bark crown sun '+
     'rose tulip daisy fuchsia iris bed turf green dark'),
   helix: palette('steel graphite zinc bronze'),
-  iceCream: palette('ink mint cherry cream chrome mango'),
+  iceCream: palette('ink mint cherry cream chrome mango shadow tyre glass wafer cone lattice lip scoop',{flavours:7}),
   jewel: palette('pearl iron bronze'),
   kallang: palette('white silver steel bronze'),
   lakeside: palette('cream stone lead red green'),
   linkMall: palette('steel silver white glass ink'),
   marina: palette('white steel teal'),
   marinaShores: palette('ivory teak iron jade clay'),
-  olympicWalk: palette('pearl steel lagoon timber'),
+  olympicWalk: palette('pearl steel lagoon timber bulb blade tip paving stone brass foot light glass oak ash '+
+    'kerb rail soil slat lime leaf stem rose gold'),
   promontory: palette('pearl steel silver'),
   riverfront: palette('limestone granite cream slate sand grass'),
   shoppesCanal: palette('brass walnut', {tints: 3}),

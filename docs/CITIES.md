@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.48 tool. `city` checks one district. `catalog` checks the
+Use the local dev.49 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.48 host
+  The review file is not a network object. Use a matching dev.49 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - **Area 1:** omit `areas` for one small city body, or declare ownership
   in `city.json`, e.g. `"areas":{"old-port":["layout.harbor","art.details.pier"]}`.
@@ -315,6 +315,18 @@ mapped outlines. A plain street city can use it without a layout:
   plantings, observation deck and branching lattice. Bind each joint and
   finish at the selected scales; `tint` and `steel` vary by stem. Use
   dev.47 and the matching worker for these drawings.
+
+### Promontory
+
+- [Plaza](../src/city-plaza.ts), dev.49: measure sail positions and
+  van pose along the seawall, then inland. Retain the rotor clearance
+  and broad open approach. Align the radial seam with the daylight
+  ring. The blade pitch is independent of the simulation clock.
+- Mirror and door trim repeat on both sides of the van. The serving
+  hatch draws once. Each [Detail](../src/city-details.ts) uses local
+  metres and a budget of 16. Keep the wheels under the body, seven
+  flavours inside the counter and the stop clear of the serving side.
+  Mount, pose, fixture or service changes need a new selection.
 
 ### Fountain and public lookout
 

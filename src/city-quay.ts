@@ -1,7 +1,8 @@
 import {z} from 'zod';
 import {quay} from '../packages/sdk/src/index.ts';
 import {CourtError} from './court.ts';
-import {angle,color,coordinate,footprint,index,label,offsetsCm,point,size,survey,visibility} from './city-shapes.ts';
+import {plaza} from './city-plaza.ts';
+import {color,coordinate,footprint,index,label,offsetsCm,point,size,survey,visibility} from './city-shapes.ts';
 import type {marina} from './city-marina.ts';
 
 type P = z.output<typeof point>;
@@ -48,13 +49,6 @@ const museum = z.strictObject({
   return {...rest,foot:footprint(outline),cm:offsetsCm(outline),width,shop,walls,feet,canopy};
 });
 
-const plaza = z.strictObject({
-  name:label,direction:label,code:label,mast:size.min(5),low:size,high:size,tall:z.array(index).max(16),
-  palms:z.array(index).max(64),range:visibility,detail:visibility,legs:z.array(pair).length(4),
-  sails:z.array(pair).max(12),beds:z.array(z.tuple([size,size,z.int().min(-1).max(2)])).max(64),
-  van:z.strictObject({u:size,v:size,angle,sign:label,stop:pair}),
-}).refine(p => p.low>4 && p.high>=p.low && p.detail<p.range && p.legs.every(([x,z]) =>
-  Math.abs(x)>3.5 && Math.abs(x)<6 && Math.abs(z)>3.5 && Math.abs(z)<6),'Invalid plaza clearance');
 const run = z.strictObject({line:survey(2,64),links:z.array(count).min(1).max(16)})
   .refine(({line,links}) => links.reduce((n,k) => n+k,0)===line.length-1 &&
     line.every((p,i) => !i || length(line[i-1],p)>=1 && length(line[i-1],p)<=200),'Invalid boardwalk run');

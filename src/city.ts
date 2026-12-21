@@ -197,6 +197,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (waterfront) {
     if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
     const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
+    const {mirror,door,hatch}=site!.marina!.quay.plaza.van;
+    for(const id of [mirror,door,hatch]){
+      const [x,y,z,u,h,v]=kit.mount(id,16,paint.iceCream).bounds;
+      if(Math.max(-x,u)>2.4||Math.max(-z,v)>1.35||y<.3||h>2.4)
+        throw new CourtError('Detail outside van');
+    }
     const {bounds:[x,y,z,u,h,v]}=kit.mount(b.lamp,48,{...paint.marina,glow:promenade.glow});
     const width=Math.min(b.light-b.half,b.outer-b.light);
     if (Math.max(-x,u,-z,v)>=width || y<1.2 || h>5) throw new CourtError('Spillway lamp outside clearance');

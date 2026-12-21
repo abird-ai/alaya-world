@@ -145,6 +145,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   and 25 SDK tests passed; 17 client mesh comparisons matched.
 - [x] Local dev.48: [fountain](src/city-fountain.ts) and lookout profiles.
   Both compiles, 22 World and 25 SDK tests; 17 matched client views.
+- [x] Local dev.49: [Promontory](src/city-plaza.ts) profiles, repeated
+  trim and serving hatch mounts. Both regional compiles, 22 World and
+  25 SDK tests passed. Client matched 19 views.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.
