@@ -1,4 +1,6 @@
 export * from './shapes.ts';
+export {readDetail,type Detail} from './detail.ts';
+export {compileDetail} from './compile-detail.ts';
 export {hill,compileHill,embankment,compileEmbankment,type Hill,type Embankment} from './relief.ts';
 export {compilePier, pier, type Pier} from './pier.ts';
 export {compileQuay, quay, type Quay} from './quay.ts';
