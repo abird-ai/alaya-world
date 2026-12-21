@@ -1,7 +1,9 @@
 import {z} from 'zod';
+import {CourtError} from './court.ts';
 import {color,footprint as foot,index,point,size,survey,visibility} from './city-shapes.ts';
 import {along,at,members} from './city-structures.ts';
-import {frontageFrame,fronts} from './city-bay.ts';
+import {drawing,frontageFrame,fronts,walls,type Fronts} from './city-fronts.ts';
+import {barrel,barrelProfile,frame,sweep} from './city-roof.ts';
 
 const mapped = (n:number,max=n) => z.strictObject({outline:survey(n,max),sourceHeight:z.number().min(0).max(500)});
 const raised = point.extend({y:size});
@@ -28,8 +30,8 @@ export const pavilions = z.strictObject({
   kiosk:z.strictObject({height:size,detail:visibility,pitch:size,radius:size,wall:color,
     skirt:z.strictObject({sill:size,trim:size,lip:size,postBase:size})}),
   shelter:z.strictObject({height:size.min(5.42),projection:size,wall:color,roof:color}),
-  vault:z.strictObject({rise:size,steps,pitch:size,wall:color}),
-  arching:z.strictObject({detail:visibility,near:steps,far:steps,sill:size.min(.4),power:size,glass:color,rib:color}),
+  vault:z.strictObject({roof:barrel,pitch:size.min(1),wall:color,sill:size,rows:rows.max(16),ledge:size,cornice:size,depth:size,fin:size}),
+  arching:z.strictObject({detail:visibility,near:steps,far:steps,sill:size.min(.4),power:size,glass:color,rib:color,frame}),
 }).refine(({vestibule:v,doors:d}) =>
   d.glass<d.jamb && d.jamb<d.handle.depth && d.handle.offset<v.half && d.handle.from<d.handle.to &&
   d.handle.to<v.height && d.awning.lightInset<v.half && d.awning.from<d.awning.to &&
@@ -37,7 +39,6 @@ export const pavilions = z.strictObject({
 
 type Design = z.output<typeof pavilions>;
 type P = z.output<typeof point>;
-type Fronts = ReturnType<typeof fronts>;
 const mappedRing = {scale:1};
 
 function vestibule(m:ReturnType<typeof members>,r:P[],i:number,{vestibule:v,doors:d}:Design) {
@@ -125,22 +126,36 @@ function kiosk({front,cover}:Fronts,id:string,{outline:r,sourceHeight}:Design['q
   return cover(f,m.model(id,r[0],foot(r)));
 }
 
+function hall({front,compose}:Fronts,id:string,{outline:r,pairs,height:h,sourceHeight}:Design['halls'][number],v:Design['vault']) {
+  const {pitch,wall,roof:{rise,steps}} = v;
+  const f = front(r,'skypark',{kind:'vault',pairs,base:h,rise,steps,pitch,wall},{sourceHeight,height:h+rise});
+  const m = members(),cap = members();
+  m.band(mappedRing,mappedRing,-v.sill,h,wall,'glass',v.rows);cap.slab(mappedRing,h,'aluminium');
+  const items = Array.from({length:v.rows},(_,i)=>({y:(i+1)*h/v.rows,reach:i+1===v.rows?v.cornice:v.ledge,
+    depth:v.depth,color:'pearl'}));
+  return compose(f,[drawing(m.model(id,r[0],f.foot)),
+    walls(r,r.map((q,i)=>Math.ceil(frontageFrame(q,r[(i+1)%r.length]).length/pitch)),
+      {kind:'ledges',items},{kind:'fins',lo:-v.sill,hi:h,reach:v.fin,color:'aluminium'}),
+    drawing(cap.model(id+'-cap',r[0],f.foot)),{kind:'barrel',pairs,profile:barrelProfile(h,v.roof)}]);
+}
+
 export function pavilionModels(data:Design,paint:Record<string,Record<string,unknown>>) {
-  const kit = fronts(paint),{front} = kit,base = mappedRing;
-  const {shelter,vault,arching} = data;
+  const kit = fronts(paint),{front,cover,compose} = kit,base = mappedRing;
+  const {shelter,vault,arching:{frame,...arching}} = data;
   const shore = [
     sphere(kit,data),crystal(kit,data),atrium(kit,data.atrium),
-    ...data.halls.map(({outline,pairs,height,sourceHeight}) =>
-      front(outline,'skypark',{kind:'vault',pairs,base:height,...vault},{sourceHeight,height:height+vault.rise})),
+    ...data.halls.map((site,i) => hall(kit,'hall-'+i,site,vault)),
     ...data.quays.map((site,i) => kiosk(kit,'quay-'+i,site,data.kiosk)),
   ];
 
   const park = [
     ...data.glasshouses.map(({outline,sourceHeight,...house}) => {
+      const f = front(outline,'gardens',{kind:'glasshouse',...house,...arching},{sourceHeight,height:house.height});
+      if (f.skin.kind!=='glasshouse') throw new CourtError('Missing roof sections');
       const m = members();
-      m.band(base,base,-.08,arching.sill-.32,0x698d91,'crystal');m.edge(base,arching.sill,.32,'pearl');
-      return front(outline,'gardens',{kind:'glasshouse',...house,...arching},
-        {sourceHeight,height:house.height,model:m.model('sill-'+house.cut,outline[0],foot(outline))});
+      m.band(base,base,-.08,arching.sill-frame.skirt,frame.wall,'crystal');m.edge(base,arching.sill,frame.skirt,'pearl');
+      return compose(f,[drawing(m.model('sill-'+house.cut,outline[0],f.foot)),sweep(outline,f.skin,frame)],
+        {...outline[0],range:arching.detail});
     }),
     ...data.shelters.map(({outline,sourceHeight},i) => {
       const m = members(),n = outline.length;
@@ -152,8 +167,8 @@ export function pavilionModels(data:Design,paint:Record<string,Record<string,unk
       m.band(base,base,-.16,3.91,shelter.wall,'crystal',2);
       m.edge(base,4.75,4.75-3.91,'bronze');m.edge(base,5,.25,shelter.wall);
       m.slab(roof,5.35,shelter.roof);m.edge(roof,5.42,.48,'pearl');
-      return front(outline,'gardens',{kind:'covered'},{sourceHeight,height:shelter.height,
-        model:m.model('shelter-'+i,center,foot(outline))});
+      return cover(front(outline,'gardens',{kind:'covered'},{sourceHeight,height:shelter.height}),
+        m.model('shelter-'+i,center,foot(outline)));
     }),
   ];
   return {shore,park};

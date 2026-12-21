@@ -129,6 +129,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   the exact UTF-8 boundary and one byte over. Compiled seven surveyed
   fronts to shared drawings. Both cities reproduced; 21 World and 21
   SDK tests, CLI and browser SDK passed. No publication.
+- [x] Local dev.44 + SDK dev.20: all 31 [frontages](docs/CITIES.md#frontage-profiles)
+  compile to ordered drawings. Repeated trusses saved 40,677 bytes.
+  SG 490,235 and SF 216,186 bytes. CLI, browser SDK, 21 World and
+  23 SDK tests passed. No publication.
 - [ ] If a reviewed city exceeds 512 KiB, design bounded district parts
   under one city, frame and revision. Preserve whole routes and unique
   crossing ownership. Verify neighbor loading, offline return and rollback

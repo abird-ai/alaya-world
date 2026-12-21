@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {barrel,barrelProfile,skylight} from './city-roof.ts';
 import {gallery as arcade} from '../packages/sdk/src/index.ts';
 import {bounds,color,coordinate,footprint,index,label,offsetsCm,point,segment,size,survey,validSegment,visibility,way} from './city-shapes.ts';
 
@@ -63,7 +64,8 @@ const signs = z.strictObject({
   belts:z.tuple([label,label,label]),return:banner,exit:banner,descent:banner,crossing:banner,
 });
 const design = z.strictObject({
-  vault:z.strictObject({base:z.literal(15),rise:size,steps:count.min(3).max(32),bay:size.min(1)}),
+  vault:barrel.extend({base:z.literal(15),skylight}).refine(v=>v.skylight.edge*2<v.steps && v.base+v.rise<=500)
+    .transform(({base,skylight,...profile})=>({...barrelProfile(base,profile),skylight})),
   front:z.strictObject({
     range:visibility,detail:visibility,pitch:size.min(4),sill:size.min(5.5).max(7),rise:size.min(18).max(20),
     ribs:count.min(8),banks:count.max(6),central:count.max(4),wide:size,narrow:size,breakAt:size,marquee:label,

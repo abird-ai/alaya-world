@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.43 tool. `city` checks one district. `catalog` checks the
+Use the local dev.44 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -255,22 +255,27 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Frontage profiles
 
-- [Bay recipes](../src/city-bay.ts) select [Frontage 1](../packages/sdk/src/frontage.ts)
-  by complete SGC2 outline. Check the two coincident podiums by ring
-  length as well as origin. Bind the Sail crowns to the measured
-  heights; do not infer other tower contacts from the visible roof.
-- Preserve the river and quay visibility ranges. The pool and tower
-  plinths use Structure 1 before the skin. Keep the entry's approach,
-  canopy camera clearance and named palette slots with the design.
-  Neither the recessed entry nor the wheel adds a travel level.
-- dev.43 lowers the measured loggia, globe, lantern, ridge and kiosk
-  profiles to checked Structure drawings on `covered` outlines. Keep
-  the matching reader for ranged pickets, raked glass and roof hips.
-  The model sets no access or occupancy. Its paint slots can follow
-  palette edits, but a section change needs a new reviewed selection.
-- [Pavilions](../src/city-pavilions.ts) share the frontage reader. Keep
-  vestibule axes, lantern crowns, hall vaults and arch cuts in survey
-  order. The two arch sides can have different vertex counts.
+- [Measure](../packages/sdk/src/frontage.ts) a source profile against
+  the complete directed SGC2 outline. Check both podiums sharing a
+  corner and the Sail heights. Keep contact heights separate from art.
+- [Frontage 2](../src/city-fronts.ts) carries the survey, palette and
+  up to 24 ordered layers, not the source recipe. A focus and range
+  select near or far layers. Only the covered podium has no drawing.
+  Preserve the river, quay, shore and park visibility windows.
+- [Elevations](../packages/sdk/src/elevation.ts) repeat wall courses
+  by edge. [Screens and awnings](../src/city-screens.ts) follow the
+  directed bays; check camera clearance under each shade. Keep the
+  [glass recess](../src/city-entry.ts) and its sign in draw order,
+  with one approach outside. Neither stairs nor wheel add a travel level.
+- [River landmarks](../src/city-river.ts) mix structures, column courses,
+  mounted details and sampled folds. Repeat truss members by cadence
+  rather than listing every brace.
+- [Pavilions](../src/city-pavilions.ts) share the [barrel profile](../src/city-roof.ts)
+  with the gallery. Keep vault pairs in survey order. For conservatories,
+  pair the two sides by distance before sampling both rib grids.
+- Pair dev.44 drawings and gallery roofs with their matching client.
+  Named paint slots can follow palette edits. Changes to sections,
+  layers or samples need a new reviewed selection.
 
 ### Shared deck and grove
 
