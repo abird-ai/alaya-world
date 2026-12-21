@@ -1,26 +1,32 @@
 import {z} from 'zod';
+import {courses,truss} from '../packages/sdk/src/index.ts';
 import {angle,color,coordinate,footprint,offsetsCm,point,size,survey,visibility,way} from './city-shapes.ts';
 
 const count = z.int().min(1).max(32);
 const bed = z.strictObject({outline:survey(3,64),sourceHeight:z.number().min(0).max(100)});
 const path = z.strictObject({way,height:size.max(60),loop:survey(16)});
 const anchor = point.extend({height:size});
+const tube=size.max(.25);
 const skyway = z.strictObject({
-  path:survey(80),north:anchor,south:anchor,half:size,deck:size,rail:size,detail:visibility,
-  tie:size,clear:size,paving:color,edge:color,guard:color,wire:color,
-}).refine(s => s.deck>5 && s.rail>.75 && Math.min(s.north.height,s.south.height)>s.deck+s.rail &&
+  path:survey(80),north:anchor,south:anchor,half:size,deck:size,detail:visibility,
+  tie:size,clear:size,fascia:size.max(1),rails:z.array(z.tuple([size.max(2),tube])).min(1).max(6),
+  post:z.strictObject({height:size.max(2),radius:tube}),
+  stay:z.strictObject({pitch:count,drop:size.max(1),radius:tube}),
+}).refine(s => s.deck>5 && s.post.height>.75 && Math.min(s.north.height,s.south.height)>s.deck+s.post.height &&
+  s.rails.every(([h,r],i,a)=>(!i||h>a[i-1][0])&&h-r<=s.post.height)&&
+  Math.abs(s.rails.at(-1)![0]-s.post.height)<=s.rails.at(-1)![1]&&s.stay.drop<s.fascia&&
   s.tie<s.clear && s.path.every((q,i,a) => i===0 || i===a.length-1 ||
     a[i-1].x!==a[i+1].x || a[i-1].z!==a[i+1].z),'Invalid suspended path');
-const fraction = size.lt(1);
+const fraction = size.lt(1),spray=z.tuple([size,size,count.max(12)]);
 const lattice = z.strictObject({
   range:visibility,detail:visibility,flowers:visibility,near:count,far:count,rotation:angle,spread:fraction,
   goldFoot:size,silverBefore:coordinate,gold:color,gilt:color,silver:color,green:color,
-  waist:fraction,cup:fraction,hub:fraction,lip:fraction,braces:count.max(6),blooms:count,
-  terrace:z.strictObject({height:size.min(49),stem:size,hub:size,lip:size,apron:size,deck:size}),
+  terrace:z.strictObject({height:size.min(49),stem:size}),
+  flowersAtFoot:z.strictObject({inset:fraction,leaves:spray,blooms:spray}),
+  climbers:z.strictObject({count:count.max(12),waist:fraction,rise:fraction,radius:size,leaves:count.max(12)}),
+  base:courses,skirt:courses,deep:courses,sleeve:courses,cap:courses,deck:courses,frame:truss,
 }).refine(s => s.range>s.detail && s.detail>s.flowers && s.near>=s.far && s.far>=6 &&
-  s.waist<s.cup && s.cup<s.hub && s.hub<s.lip && s.lip<.91 && s.goldFoot>1 &&
-  s.terrace.stem<s.terrace.hub && s.terrace.hub<s.terrace.lip && s.terrace.lip<s.terrace.apron &&
-  s.terrace.deck<s.terrace.lip,'Invalid lattice or observation deck');
+  s.goldFoot>1 && s.climbers.waist<s.climbers.rise,'Invalid lattice or observation deck');
 
 function bounds(r:z.output<typeof point>[]) {
   const xs = r.map(p => p.x),zs = r.map(p => p.z);

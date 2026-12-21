@@ -1,6 +1,7 @@
 import {lowerWalk,park,pierEdge,quayside} from './city-quay.ts';
 import {shoppes} from './city-gallery.ts';
 import {z} from 'zod';
+import {courses,truss} from '../packages/sdk/src/index.ts';
 import {barrage} from './city-canopies.ts';
 import {helix} from './city-sweep.ts';
 import {parkway} from './city-parkway.ts';
@@ -70,10 +71,17 @@ const sands = z.strictObject({
 });
 const gardens = z.strictObject({
   center: point, grove: point, boundary: outline, court: point, sign: segment.safeExtend({front:sign,back:sign}),
-  canopy:z.strictObject({range:visibility,radius:size,bed:size,spokes:z.int().min(12).max(60).multipleOf(3)})
-    .refine(c=>c.bed>=3.9 && c.bed<4.64 && c.radius>11.36,'Invalid annular canopy'),
-  plaza:z.strictObject({range:visibility,radius:size,inlays:z.array(size).min(1).max(12)})
-    .refine(p=>p.inlays.every((r,i,a)=>r+.42<p.radius && (!i || r>a[i-1]+.42)),'Invalid plaza inlays'),
+  canopy:z.strictObject({range:visibility,bed:size,segments:z.int().min(12).max(96),
+    spokes:z.int().min(12).max(60).multipleOf(3),roof:courses,frame:truss,
+    planting:z.strictObject({radius:size,lift:size,reach:size,leaves:z.int().min(3).max(12)}),
+    tree:z.strictObject({base:size,height:size,trunk:size,branch:size,fork:size,count:z.int().min(1).max(24),
+      reach:size,mean:size,wave:size,radius:size,sides:z.int().min(3).max(24)}),
+  }).refine(c=>c.bed>=3.9 && c.bed<4.64 && c.planting.radius<c.bed &&
+    c.tree.fork>c.tree.base&&c.tree.fork<c.tree.height&&c.tree.mean-c.tree.wave>c.tree.fork,'Invalid annular canopy'),
+  plaza:z.strictObject({range:visibility,radius:size,inlays:z.array(size).min(1).max(12),
+    width:size,segments:z.int().min(12).max(96),floor:coordinate,ribbon:coordinate})
+    .refine(p=>p.floor<p.ribbon&&p.ribbon<0&&p.inlays.every((r,i,a)=>r+p.width<p.radius &&
+      (!i || r>a[i-1]+p.width)),'Invalid plaza inlays'),
   beds:z.strictObject({open:size,low:size,thin:chance,palm:chance,broad:chance,border:spacing,
     setback:size.max(10),detail:visibility,keepout:size}).refine(b=>b.keepout<b.open && b.open<b.low,'Invalid lawn'),
   planting, lowBefore: coordinate, clearings,

@@ -8,6 +8,14 @@ Private source package, not a published dependency. Import from
   input into a root and named parts. `joinAreas(root, read)` takes one
   release-bound reader for all parts; no partial result or inferred owners.
   See [the naming and byte rules](../../docs/CITIES.md).
+- [Radial 1](src/radial.ts): order courses as `[slab,r,y,paint]`,
+  `[edge,r,y,depth,paint]` or `[band,r,y,r,y,paint,finish?,rows?]`.
+  Radii in metres or `[base|stem|span,factor,inset?]` (signed offset);
+  levels in metres or `[heightFraction]`. A truss joint is
+  `[pitch,r,y,wave?]`; wave adds a sinusoidal height fraction by spoke.
+  Connect named joints in ribs then web with
+  `[from,to,radius,paint,step?]`; step selects every nth spoke or
+  `near` only. Run `checkRadial` on each scale, palette and spoke count.
 - Use local XZ metres in one frame. The owning kit supplies the height datum.
 - `compileDeck` checks the grade, its unit axis, coverage, contact rule
   and landings. Stations are signed dot products, not path indices.

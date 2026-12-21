@@ -1,4 +1,4 @@
-import {indexStructure} from '../packages/sdk/src/index.ts';
+import {checkRadial,indexStructure} from '../packages/sdk/src/index.ts';
 import {banks,quayModel} from './city-quay.ts';
 import {z} from 'zod';
 import {CourtError,slug} from './court.ts';
@@ -173,6 +173,15 @@ export function waterfrontModels(data:Marina,design:Art,ways:Record<string,numbe
   const ids = [ways.skyway,...paths.map(p => p.way),ways.barrage,ways.rhuBridge];
   if (!ways.skyway || new Set(ids).size!==ids.length) throw new CourtError('Invalid garden ways');
   const grove = {...plants,paths,skyway:{way:ways.skyway,...skyway}};
+  const {profile:l,trees}=plants,canopy=data.gardens.canopy;
+  try {
+    checkRadial({base:canopy.bed,stem:0,span:0,height:0},canopy.spokes,paint.gardens,[canopy.roof],canopy.frame);
+    for(const {foot:base,radius:stem,spread:span,height,tint,main} of trees){
+      const scale={base,stem,span,height},swatches={...paint.gardens,tint,steel:l.gold};
+      checkRadial(scale,l.near,swatches,[l.base,main?l.deep:l.skirt,l.sleeve,main?l.deck:l.cap],l.frame);
+      checkRadial(scale,l.far,swatches,[],l.frame);
+    }
+  } catch(e) { throw new CourtError('Gardens: '+String(e)); }
   const {barrage:b,suspension:s,promenade:p} = design;
   if (gates.length+1!==b.bays) throw new CourtError('Mismatched gates and spillways');
   const buildings = [hoists(gates,b),stadium(kallang,design.arena),folded(kallang,design.hall)];

@@ -140,6 +140,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.46 + SDK dev.22: [Area 1](docs/CITIES.md). Named
   whole-group ownership, 512 KiB per root and area. Two unchanged
   city projections across eight areas; CLI, 22 World and 24 SDK tests passed.
+- [x] Local dev.47 + SDK dev.23: Radial 1 for the Gardens court and
+  Supertrees, measured Skyway rails and stays. Both compiles, 22 World
+  and 25 SDK tests passed; 17 client mesh comparisons matched.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.

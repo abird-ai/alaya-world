@@ -24,7 +24,12 @@ const island = z.strictObject({
   designMuseum: palette('steel trim red'),
   downtown: palette('silver pearl iron brass'),
   gardenBayBridge: palette('ivory champagne bronze pewter silver light glass stone'),
-  gardens: palette('pearl silver bronze plum orchid'),
+  gardens: palette(
+    'pearl silver bronze plum orchid lime soil curb granite grass '+
+    'fern coral honey leaf pink orange glass trim brass apron '+
+    'roof screen terrace paving edge guard wire post plaza inlay '+
+    'pavement earth shell soffit light frond shade bark crown sun '+
+    'rose tulip daisy fuchsia iris bed turf green dark'),
   helix: palette('steel graphite zinc bronze'),
   iceCream: palette('ink mint cherry cream chrome mango'),
   jewel: palette('pearl iron bronze'),

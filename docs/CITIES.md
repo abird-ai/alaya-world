@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.46 tool. `city` checks one district. `catalog` checks the
+Use the local dev.47 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.46 host
+  The review file is not a network object. Use a matching dev.47 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - **Area 1:** omit `areas` for one small city body, or declare ownership
   in `city.json`, e.g. `"areas":{"old-port":["layout.harbor","art.details.pier"]}`.
@@ -309,7 +309,12 @@ mapped outlines. A plain street city can use it without a layout:
 - [Grove](../src/city-grove.ts): group concentric beds by stem, not
   height. Keep every source contact. Three more stems use closed path
   outlines. Check the ordered loops and raised path against SGR1;
-  the suspended deck is scenery, not a route.
+  the suspended deck is scenery, not a route. Specify ordered rail
+  [rise, thickness] pairs, post dimensions and stay pitch in samples.
+  Use [Radial 1](../packages/sdk/src/radial.ts) for the annular canopy,
+  plantings, observation deck and branching lattice. Bind each joint and
+  finish at the selected scales; `tint` and `steel` vary by stem. Use
+  dev.47 and the matching worker for these drawings.
 
 ### Connected galleries
 
