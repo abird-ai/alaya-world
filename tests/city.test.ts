@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {cityCatalog, cityPackage, compileCity, workspace} from '../src/index.ts';
+import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city-coast.ts';
 import {circuit} from '../src/city-marina.ts';
 import {gallery, gardenBridge} from '../src/city-gallery.ts';
@@ -69,6 +70,23 @@ test('City 1 counts compact UTF-8 bytes up to and including 512 KiB', () => {
   expect(cityPackage(city).length).toBe(limit);
   city.places[0]!.name += 'b';
   expect(() => cityPackage(city)).toThrow(/512 KiB/);
+});
+
+test('whole groups have one stable area owner and an independent compact UTF-8 budget',async()=>{
+  const city={key:'port',grid:{frame:'local'},walkFrame:'port/v1',
+    areas:{quay:['layout.pier']},layout:{pier:{caption:'é'},shore:{color:1}}};
+  city.layout.pier.caption+='x'.repeat(areaLimit-areaParts(city).get('port/quay')!.length);
+  const parts=areaParts(city);
+  expect(parts.get('port/quay')!.length).toBe(areaLimit);
+  const read=async(key:string)=>JSON.parse(new TextDecoder().decode(parts.get(key)!));
+  const root=await read('port');
+  expect(await joinAreas(root,read)).toEqual(city);
+  expect(root.layout.pier).toBeNull();
+  city.layout.pier.caption+='x';
+  expect(()=>areaParts(city)).toThrow(/port\/quay exceeds 512 KiB/);
+  expect(()=>areaParts({...city,areas:{a:['layout.pier'],b:['layout.pier']}})).toThrow(/repeated/);
+  expect(()=>areaParts({...city,areas:{a:['layout.pier','layout.pier.caption']}})).toThrow(/Overlapping/);
+  expect(()=>areaParts({...city,areas:{'north--end':['layout.shore']}})).toThrow(/Invalid area/);
 });
 
 test('a city resolves local starts but cannot grant authority or address another city', () => {

@@ -137,10 +137,12 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   and radial shells. Both cities reassembled exactly. Seven visits
   matched the previous meshes. CLI, browser SDK, 21 World and 24 SDK
   tests passed. No publication.
-- [ ] If a reviewed city exceeds 512 KiB, design bounded district parts
-  under one city, frame and revision. Preserve whole routes and unique
-  crossing ownership. Verify neighbor loading, offline return and rollback
-  before adoption. Do not truncate a city or split its place identities.
+- [x] Local dev.46 + SDK dev.22: [Area 1](docs/CITIES.md). Named
+  whole-group ownership, 512 KiB per root and area. Two unchanged
+  city projections across eight areas; CLI, 22 World and 24 SDK tests passed.
+- [ ] Before selective neighbor loading, isolate cross-area contacts and
+  check traversal, offline return and rollback with missing neighbors.
+  The initial reader preloads the complete selected city.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

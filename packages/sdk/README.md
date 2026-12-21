@@ -4,6 +4,10 @@ Private source package, not a published dependency. Import from
 `src/index.ts`. With the root's locked dependencies installed, run
 `bun test` and `bun run build` here. No atlas, host or renderer required.
 
+- [Area 1](src/areas.ts): `areaParts(city)` splits the approved compact
+  input into a root and named parts. `joinAreas(root, read)` takes one
+  release-bound reader for all parts; no partial result or inferred owners.
+  See [the naming and byte rules](../../docs/CITIES.md).
 - Use local XZ metres in one frame. The owning kit supplies the height datum.
 - `compileDeck` checks the grade, its unit axis, coverage, contact rule
   and landings. Stations are signed dot products, not path indices.

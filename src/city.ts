@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {areaParts} from '../packages/sdk/src/index.ts';
 import {CourtError, registered, slug} from './court.ts';
 import {detailBindings,details} from './city-details.ts';
 import {palettes} from './city-palettes.ts';
@@ -66,6 +67,7 @@ const lettering = z.strictObject({
   departures:lines(11), pairs:lines(4), shops:lines(5), entry:lines(1),
 }).partial();
 const city = z.strictObject({
+  areas: z.record(slug,z.array(z.string().max(200)).min(1).max(64)).optional(),
   schema: z.literal(1), region: text, id: slug, key: slug, canonical: path, center: point,
   bounds: z.strictObject({south: lat, north: lat, west: lon, east: lon}), grid, chart,
   timeZone: text, arrival: slug, walkFrame: z.string().max(100).regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/),
@@ -246,9 +248,7 @@ type City = ReturnType<typeof compileCity>;
 // Compact form of one reviewed catalog entry; no newline, wrapper or URLs.
 export function cityPackage(city: City) {
   cityCatalog([city]);
-  const bytes = new TextEncoder().encode(JSON.stringify(city));
-  if (bytes.length > 512*1024) throw new CourtError('City package exceeds 512 KiB');
-  return bytes;
+  return new TextEncoder().encode(JSON.stringify(city));
 }
 
 // One reviewed set. Directory, asset and route identities must agree before
@@ -260,6 +260,8 @@ export function cityCatalog(selections: City[]) {
     const {key,scene,id,layout,packs,walks,art} = city;
     if (keys.has(key)) throw new CourtError('Duplicate asset key: '+key);
     keys.add(key);
+    try { areaParts(city); }
+    catch (e) { throw new CourtError(String(e)); }
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
           layout || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||

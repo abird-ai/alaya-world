@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export {areaParts,joinAreas,areaLimit,bundleLimit} from './areas.ts';
 export {readDetail,type Detail} from './detail.ts';
 export {compileDetail} from './compile-detail.ts';
 export {hill,compileHill,embankment,compileEmbankment,type Hill,type Embankment} from './relief.ts';

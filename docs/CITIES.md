@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.45 tool. `city` checks one district. `catalog` checks the
+Use the local dev.46 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -25,11 +25,25 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   keyed by city ID. Paths to workspaces never appear in it.
 - `alaya-world --workspace ../alaya-world-sg package singapore > sg.bin`
   emits one City 1 body (`cityPackage(workspace(root).city(district))`):
-  compact UTF-8 JSON, no trailing newline, ≤512 KiB. Same bytes as
+  compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  Use a matching host: earlier tools stop at 384 KiB. Oversize cities fail
-  compilation to a package; [district delivery](../ROADMAP.md) is future work.
+  The review file is not a network object. Use a matching dev.46 host
+  for Area 1. Earlier hosts require their original unsplit selections.
+- **Area 1:** omit `areas` for one small city body, or declare ownership
+  in `city.json`, e.g. `"areas":{"old-port":["layout.harbor","art.details.pier"]}`.
+  Use stable `<city-key>/<local-name>` IDs: lowercase ASCII words and digits,
+  start with a letter, single hyphens, ≤48 characters per area name. Prefer
+  recognizable neighborhoods. Split out a smaller named place or use
+  `old-port-east` if needed. No ordinal chunks or automatic rebalancing.
+  The example illustrates paths; only existing compiled groups are valid.
+- Assign a whole object or array under `layout` or `art` once. No indices,
+  overlapping claims or duplicate geometry. Keep a crossing and its contacts
+  together. Shared resources, coordinates, guides and routes stay in the root.
+  Up to 32 areas, each with 1–64 paths. The root and each area must separately
+  fit **512 KiB (524,288 compact UTF-8 bytes)** including metadata.
+  `areaParts(city)` returns the exact keyed bytes. A preview cannot reassign
+  fields. Review a new selection to add an area or move a boundary.
 - Omit `scene` or use `streets` for flat streets, buildings, trees and
   street detail. Supply roads, context and detail packs in one frame;
   no site layout, relief, walks or buses. Use `art: {}` if no facades.
@@ -251,7 +265,7 @@ mapped outlines. A plain street city can use it without a layout:
   offsets from the first SGC2 vertex. Reject off-grid inputs; never
   round a model or replace the rest of a ring with its lookup key.
 - Both paths and sites retain their palette references. Review expanded
-  work and the final 512 KiB City 1 limit, not just source size.
+  work and the final 512 KiB per-part limit, not just source size.
 
 ### Frontage profiles
 
