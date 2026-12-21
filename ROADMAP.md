@@ -133,6 +133,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   compile to ordered drawings. Repeated trusses saved 40,677 bytes.
   SG 490,235 and SF 216,186 bytes. CLI, browser SDK, 21 World and
   23 SDK tests passed. No publication.
+- [x] Local dev.45 + SDK dev.21: [Terrace 2](docs/CITIES.md#shared-deck-and-grove)
+  and radial shells. Both cities reassembled exactly. Seven visits
+  matched the previous meshes. CLI, browser SDK, 21 World and 24 SDK
+  tests passed. No publication.
 - [ ] If a reviewed city exceeds 512 KiB, design bounded district parts
   under one city, frame and revision. Preserve whole routes and unique
   crossing ownership. Verify neighbor loading, offline return and rollback

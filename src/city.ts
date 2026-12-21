@@ -9,7 +9,7 @@ import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './city-waterfront.ts';
 import {compileLayout} from './city-layout.ts';
-import {skypark} from './city-terrace.ts';
+import {skypark,skyparkModels} from './city-terrace.ts';
 import {group, label, way} from './city-shapes.ts';
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
@@ -236,7 +236,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   };
   // Index only after footprint, palette and aggregate checks on complete models.
   const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
-  return {...map,art:{...art,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},layout:selected,places};
+  const terrace = hotel && marina && skyparkModels(hotel,marina.sands.museum);
+  return {...map,art:{...art,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
+    layout:selected,places};
 }
 
 type City = ReturnType<typeof compileCity>;

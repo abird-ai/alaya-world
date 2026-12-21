@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.44 tool. `city` checks one district. `catalog` checks the
+Use the local dev.45 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -279,11 +279,19 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Shared deck and grove
 
-- [Terrace 1](../packages/sdk/src/terrace.ts) uses the walk’s three
-  tower rings and cap. In [the binding](../src/city-terrace.ts),
-  `joins.first` names each walk ring’s first vertex in SGC2. Check the
-  remaining vertices in that direction and match heights. Do not
-  duplicate the walk geometry or close the gaps below the cap.
+- Author `art.skypark` inline or in `skypark.json`. Measure the three
+  towers and cap with the [Terrace 1 profile](../packages/sdk/src/terrace.ts).
+  `joins.first` names each walk ring’s first vertex in SGC2. Match
+  the full directed ring and heights. Do not duplicate walk geometry.
+- [Terrace 2](../src/city-terrace.ts) stores paired offsets per floor
+  and shared wall sections. The worker mirrors end strips and repeats
+  the dividers along each mapped front. The upper ring carries the
+  roof layers, rail, pool strip, planting runs and lookout models.
+  Leave the gaps below it open.
+- The museum binds a Structure drawing to the forecourt drum. Author
+  the supports and radial shell separately. Only the drum supplies
+  contact. These drawings require the matching dev.45 reader and a
+  reviewed selection; they are not independent palette edits.
 - [Grove](../src/city-grove.ts): group concentric beds by stem, not
   height. Keep every source contact. Three more stems use closed path
   outlines. Check the ordered loops and raised path against SGR1;
@@ -403,7 +411,7 @@ mapped outlines. A plain street city can use it without a layout:
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
   and add that file alongside it. Keep related pieces inline or use
   one adjacent `<slug>.json` per declared component (64 KiB each):
-  - City art: `waterfront`, `details`.
+  - City art: `waterfront`, `skypark`, `details`.
   - Layout: `airport`, `coast`, `inland`, `marina`, `downtown`.
   - Airport: `atrium`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`.
   - The CLI resolves only those slots. No directories, links, scripts,
