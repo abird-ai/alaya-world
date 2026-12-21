@@ -4,6 +4,24 @@ Status: [local court compilation and paired control](COURTS.md) work with
 a matching loopback application. The hosted workflow, draft sharing and
 managed browsers described below are planned, not available services.
 
+## Preview a compiled city in Solo
+
+For a supported text or paint edit, use the matching portable Solo host,
+the trusted World dev.39 CLI and a local regional checkout. From outside
+the source tree, compile one file into your private work directory:
+
+    alaya-world --workspace "$region" package singapore > "$work/city.bin"
+    bun --no-env-file --no-install "$host/serve.js" --city "$work/city.bin"
+
+Use `san-francisco` for the US checkout. Open the printed loopback URL in
+a disposable browser profile. Edit, compile and restart for a new review.
+The host checks the complete selection against its own baseline, including
+unchanged geometry, addresses, activities and physical inputs. It only
+serves this preview in memory; the browser can retain it for offline use.
+Stopping the host does not clear browser data. No private source, Live
+connection, publication or hosted draft is involved. Changes beyond the
+permitted text and paint slots need a new reviewed distribution.
+
 ## The contributor contract
 
 Use one regional world repository and its pinned public build tools to create
