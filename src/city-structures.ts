@@ -45,6 +45,7 @@ export function checkPaint({id,parts,floors}:Structure,colors?:Record<string,unk
     check(p.color);
     if ('tint' in p) check(p.tint);
     if (p.kind === 'strip' || p.kind === 'ripple') { check(p.trim.color); check(p.light.color); }
+    if (p.kind === 'flutes') { check(p.edge); check(p.light); check(p.trim); }
     if (p.kind === 'loft') { check(p.lid); check(p.ribs?.color); }
     if (p.kind === 'dome') check(p.ribs);
     if (p.kind === 'fold') { check(p.trim); check(p.rib); check(p.brace.color); check(p.brace.accent); }

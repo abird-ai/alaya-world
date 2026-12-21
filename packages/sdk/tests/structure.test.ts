@@ -50,6 +50,19 @@ test('raked bays have a directed head, bounded tiling and a nonempty roof slope'
   expect(() => build(rake,{...hip,peak:d})).toThrow(/Degenerate/);
 });
 
+test('radial shells keep their inner edge off the axis and count both skins and seams', () => {
+  const center={x:0,z:0},span={reach:9,rise:14};
+  const sections=[0,.6,1].map(run=>({width:.2,run,ramp:run,lift:0,cut:3*run,depth:1,scallop:2,camber:-1}));
+  const part={kind:'flutes',center,angle:0,radius:4,y:6,half:4,spans:Array(8).fill(span),sections,
+    color:1,tint:2,light:3,edge:4,trim:5};
+  const build=(parts:unknown[])=>compileStructure({id:'flutes',center,parts});
+  expect(indexStructure(build([part])).parts[0]).toMatchObject({center:0,sections});
+  expect(()=>build([{...part,radius:2}])).toThrow(/radial section/);
+  expect(()=>build([{...part,spans:Array(16).fill(span)}])).toThrow(/radial section/);
+  // 8 spans × (2 intervals × (16 skin + 2 side panels) + 8 end panels).
+  expect(()=>build(Array(24).fill(part))).toThrow(/budget/);
+});
+
 test('a radial truss closes its pattern and pays for every brace', () => {
   const center = {x:0,z:0},axis = {x:1,z:0};
   const rod = {a:[6,1],b:[6,-1],advance:true,every:2,radius:.1,color:'metal'};

@@ -45,8 +45,26 @@ const truss = z.strictObject({kind:z.literal('truss'),center:point,axis,y:height
   return count%every===0 && y-reach>=-50 && y+reach<=500 &&
     (a[0]!==b[0] || a[1]!==b[1] || advance && a[0]>0);
 }),'Invalid radial truss');
+// Two skins share a sampled section across evenly spaced radial spans.
+// Each span scales the run and rise independently; its edges may curl.
+const unit = z.number().min(0).max(1);
+const flutes = z.strictObject({
+  kind:z.literal('flutes'),center:point,angle,radius:size,y:height,half:count.max(16),
+  spans:z.array(z.strictObject({reach:size,rise:size})).min(3).max(48),
+  sections:z.array(z.strictObject({width:size,run:unit,ramp:unit,lift:height,
+    cut:z.number().min(0).max(500),depth:size,scallop:z.number().min(0).max(500),camber:height})).min(3).max(33),
+  color:paint,tint:paint,edge:paint,light:paint,trim:paint,
+}).refine(({sections,spans,radius,y})=>sections.every((s,i)=>{
+  if (s.width>Math.PI/spans.length || i && s.run<=sections[i-1].run) return false;
+  return spans.every(({reach,rise})=>{
+    const h=y+rise*s.ramp+s.lift;
+    return radius+reach*s.run>s.cut+s.scallop && h+Math.min(0,s.camber)>=-50 &&
+      h+s.depth+Math.max(0,s.camber)<=500;
+  });
+}),'Invalid radial section');
+
 const part = z.discriminatedUnion('kind', [
-  floor,truss,
+  floor,truss,flutes,
   z.strictObject({kind:z.literal('sheet'),a:position,b:position,c:position,d:position,color:paint,
     finish:finish.optional(),bays:count.optional(),rows:count.optional(),glaze:z.boolean().optional()}),
   z.strictObject({kind:z.literal('tactile'),a:point,b:point,c:point,d:point,y:height,color:paint}),
@@ -149,6 +167,7 @@ export const structure = z.strictObject({
         if (cost>8192) break;
       }
     } else if (p.kind === 'truss') cost += p.rods.reduce((n,r)=>n+2*p.count/r.every,0);
+    else if (p.kind === 'flutes') cost += p.spans.length*((p.sections.length-1)*(4*p.half+2)+2*p.half);
     else if (p.kind === 'strip') cost += 3*(p.front.length-1);
     else if (p.kind === 'ripple') cost += 3*(p.path.length-1)*p.count;
     else if (p.kind === 'pickets') cost += 2*p.count;

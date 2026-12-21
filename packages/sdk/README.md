@@ -56,6 +56,13 @@ Private source package, not a published dependency. Import from
     `y`, with horizontal direction `axis`. Endpoints are [radius, lateral
     offset] in metres. `advance` moves the far end one division forward;
     `every` must divide `count`. Each emitted rod costs two units.
+  - `flutes` sweeps a pair of skins around `center`. Give each span
+    its own `reach` and `rise`. A section samples the run and rise
+    fractions (`run`, `ramp`), lift and angular half-width in radians.
+    `scallop` retracts the sides; `camber` lifts them. `cut` and `depth`
+    offset the second skin inward and upward. Keep each skin clear
+    of the axis. Both skins, side seams and end panes count toward
+    the budget. See [radial examples](tests/structure.test.ts).
   - `stack` repeats up to eight flat floor variants on a fixed pitch.
     Indices in `sequence` select a variant per storey. Faces, rims,
     panels and fans use heights relative to the storey. The work budget
