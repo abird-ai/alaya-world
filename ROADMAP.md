@@ -118,6 +118,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   on plain streets, airport and suspension approaches. 20 Earth and 19
   core tests, CLI and browser SDK passed. Both city distributions reproduced.
   Portable Solo opened model edits online and offline; no public release.
+- [x] Local dev.41: [facade lettering](docs/CITIES.md#facade-lettering)
+  from each city, with fixed panel sizes. Both regions assembled. CLI,
+  browser SDK, 20 World and 19 SDK tests passed. No publication.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

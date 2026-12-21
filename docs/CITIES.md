@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.40 tool. `city` checks one district. `catalog` checks the
+Use the local dev.41 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -141,6 +141,19 @@ display on a plain street (substitute an existing place and surveyed pose):
   a matching Solo baseline. The library keys, placements, preview places,
   model bounds, reserved costs and paint names require a new selection.
   Keep older draft layouts with the compiler and shell that selected them.
+
+### Facade lettering
+
+`art.lettering` holds optional arrays of plain text. Omitted panels have
+no lettering. Use 1–48 characters per line; check readability in Solo.
+Keep the slots and line counts fixed for [preview](PREVIEW.md#preview-a-compiled-city-in-solo).
+
+- `hotel` and `entry`: one line each. `gate`: name and subtitle.
+  `crest`: three lines, top to bottom.
+- `concourse`: four terminal names, atrium, airport and garden.
+  `departures`: heading and ten preformatted rows, including spacing.
+- `pairs`: four disc labels, left to right on each panel.
+  `shops`: boutique, salon, cafe, books and gallery, in that order.
 
 ### Reusable facades
 

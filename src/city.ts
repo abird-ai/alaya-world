@@ -10,7 +10,7 @@ import {suspension, crossingModels} from './city-spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './city-waterfront.ts';
 import {compileLayout} from './city-layout.ts';
 import {skypark} from './city-terrace.ts';
-import {group, way} from './city-shapes.ts';
+import {group, label, way} from './city-shapes.ts';
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
 const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
@@ -60,6 +60,11 @@ const visit = z.strictObject({
   promenade: z.strictObject({guide: slug, circuit: slug}).optional(),
   levels: slug.optional(),
 });
+const lines = (n:number) => z.array(label).length(n);
+const lettering = z.strictObject({
+  hotel:lines(1), gate:lines(2), crest:lines(3), concourse:lines(7),
+  departures:lines(11), pairs:lines(4), shops:lines(5), entry:lines(1),
+}).partial();
 const city = z.strictObject({
   schema: z.literal(1), region: text, id: slug, key: slug, canonical: path, center: point,
   bounds: z.strictObject({south: lat, north: lat, west: lon, east: lon}), grid, chart,
@@ -76,7 +81,8 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({details:details.optional(),palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
+  art: z.strictObject({lettering: lettering.optional(), details: details.optional(),
+    palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 

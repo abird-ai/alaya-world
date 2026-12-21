@@ -96,6 +96,11 @@ test('a city resolves local starts but cannot grant authority or address another
     material:'weave',color:'#defabc'};
   const facade = {way:123,center:{x:1,z:2},tiers:[tier]};
   expect(() => build({}, {art:{palettes:{apron:{enamel:'#fff'}}}})).toThrow(/city.json/);
+  const signs = (lettering:unknown) => build({}, {art:{lettering}}).art.lettering;
+  expect(signs({gate:['The Pier','West Gate']})?.gate).toEqual(['The Pier','West Gate']);
+  expect(() => signs({gate:['Pier']})).toThrow(/lettering/);
+  expect(() => signs({hotel:['A\nB']})).toThrow(/lettering/);
+  expect(() => signs({other:['Pier']})).toThrow(/lettering/);
   const art = (...facades:unknown[]) => build({}, {art:{facades}});
   const layers = art(facade).art.facades[0]!.layers;
   expect(layers.map(l => [l.width,l.lo,l.hi,l.angle])).toEqual([[20,2,6,0],[18,6,10,.25],[16,10,14,.5]]);
