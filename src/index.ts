@@ -142,7 +142,7 @@ export function workspace(path: string) {
     }
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
-    components(fields(source).art,'waterfront');
+    components(fields(source).art,'waterfront','details');
     components(layout,'airport','coast','inland','marina','downtown');
     components(fields(layout).airport,'atrium');
     components(fields(layout).marina,'parkway','shoppes');

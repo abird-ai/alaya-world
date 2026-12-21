@@ -50,7 +50,7 @@ const toll = z.strictObject({
   plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64),
   apron:z.strictObject({entry:size,exit:size,before:sections,after:sections,hold:size,half:size.max(22),end:size,shift:size})
     .refine(a=>a.hold<Math.min(a.entry,a.exit) && a.end+a.shift<a.half,'Invalid toll taper'),
-  booths:z.strictObject({pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size}),
+  booths:z.strictObject({canopy:slug,island:slug,signal:slug,pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size}),
 }).refine(({apron:a,booths:b})=>b.pairs*b.pitch+.55<=Math.min(20,a.half),'Booths outside canopy')
   .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
 // Scenic lanes follow the already checked sections, not the driving graph.
@@ -63,13 +63,13 @@ const finish = z.strictObject({
   range:z.number().positive().max(12000),
   road:z.strictObject({half:size.max(30),approach:size.min(6),asphalt:color,divider:color,kerb:color}),
   lines:z.strictObject({offsets:z.array(size).min(2).max(8),half:size.max(.2),dash:size.max(10),median:color,lane:color}),
-  lamp:z.strictObject({post:size,top:size.min(5).max(20),arm:size,bracket:size,source:size,glow:color}),
+  lamp:z.strictObject({post:size,model:slug,glow:color}),
   truss:z.strictObject({offset:size,depth:size.min(2).max(15),clearance:size.min(2.5),trestleEvery:z.int().min(2).max(12),leg:size,brace:size.min(5)}),
   arch:z.strictObject({offset:size,crest:size,fall:size,steps:z.int().min(4).max(32),radius:size.max(2),foot:color}),
   walk:z.strictObject({detail:z.tuple([visibility,visibility]),camera:visibility,paving:color,joints:color}),
   rail:balustrade,
 }).refine(({road,lines,lamp,truss,arch,walk})=>road.approach<=road.half && lamp.post<road.approach &&
-  lamp.arm<lamp.bracket && lamp.bracket<lamp.post && lamp.source<lamp.post && arch.crest>arch.fall &&
+  arch.crest>arch.fall &&
   truss.offset<road.half && truss.leg<road.half && arch.offset<road.half && walk.camera<=walk.detail[0] &&
   lines.offsets.every((n,i)=>n+lines.half<lamp.post && (!i||n-lines.offsets[i-1]>2*lines.half)),'Invalid span finish');
 
@@ -84,7 +84,7 @@ export const span = z.strictObject({
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways, vista: ways, vistaStop: way, portals: z.strictObject({south: portal, north: portal}),
-  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle}), overlook: pose.extend({focus: point}),
+  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}), overlook: pose.extend({focus: point,viewer:slug}),
   vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}),
 }).refine(s => {
   const {south,north} = s.portals, {northEnd,trestles,fort} = s.roadway;

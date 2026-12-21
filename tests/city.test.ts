@@ -178,6 +178,18 @@ function sample() {
   return {region, pack, map, home, pier};
 }
 
+test('a plain city places a display without a site kit and pays for every instance',()=>{
+  const {region,map,home,pier}=sample();
+  const pose={x:1,y:9,z:2,angle:0,range:80};
+  const model={bounds:[-1,0,-1,1,2,1],budget:128,parts:[
+    {kind:'block',a:[-1,0,-1],b:[1,2,1],color:'#2288ff'}]};
+  const build=(n:number,place=home.id)=>compileCity(region,'sample',{...map,art:{details:{
+    lantern:{place,model,instances:Array(n).fill(pose)}}}},[home,pier]);
+  expect(build(2).art.details?.lantern.model.schema).toBe(1);
+  expect(()=>build(33)).toThrow(/budget/);
+  expect(()=>build(1,'missing')).toThrow(/mount/);
+});
+
 test('assembly uses only the pinned local parts and refuses drift or replacement', () => {
   const {region, map, home, pier} = sample();
   const bytes = Buffer.from('map'), pack = {bytes:bytes.length, sha256:createHash('sha256').update(bytes).digest('hex')};

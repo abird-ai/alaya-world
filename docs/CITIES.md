@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.39 tool. `city` checks one district. `catalog` checks the
+Use the local dev.40 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -111,6 +111,36 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### Replaceable local models
+
+Use `art.details` inline or put the dictionary in `details.json`. A key names
+one [Detail 1](../packages/sdk/README.md) drawing. For example, a stand-alone
+display on a plain street (substitute an existing place and surveyed pose):
+
+```json
+{"lamp":{"place":"pier","instances":[{"x":12,"y":6,"z":3,"angle":0,"range":90}],
+  "model":{"bounds":[-1,0,-1,1,2,1],"budget":12,"parts":[
+    {"kind":"drum","a":[0,0,0],"b":[0,1,0],"radius":0.3,"top":0.6,
+     "sides":6,"cap":true,"color":"#f4be79"}]}}}
+```
+
+- `place` selects the preview destination, not the model origin. For an
+  absolute display use one to 64 instances in city XYZ metres, yaw in
+  radians and range in metres. No palette or site provider required.
+  At most 32 models and 4,096 reserved display units across all instances.
+- For a site mount omit instances and bind its key from the assembly.
+  Mounts supply their local axes and paint slots. Train bodies repeat on
+  the guideway; the paired links mirror about the hall axis. Booth islands
+  follow grade while the canopy and lane signals follow one roof datum.
+  The [binding checks](../src/city.ts) cap each recurring use independently.
+- Each hall selects a ceiling section and can combine a hanging array
+  with a rear curtain or cascade. The first hall alone opens to the apron.
+  Check maximum swing against both floor clearance and ceiling.
+- [Preview](PREVIEW.md#preview-a-compiled-city-in-solo) changes to parts on
+  a matching Solo baseline. The library keys, placements, preview places,
+  model bounds, reserved costs and paint names require a new selection.
+  Keep older draft layouts with the compiler and shell that selected them.
 
 ### Reusable facades
 
@@ -339,7 +369,7 @@ mapped outlines. A plain street city can use it without a layout:
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
   and add that file alongside it. Keep related pieces inline or use
   one adjacent `<slug>.json` per declared component (64 KiB each):
-  - City art: `waterfront`.
+  - City art: `waterfront`, `details`.
   - Layout: `airport`, `coast`, `inland`, `marina`, `downtown`.
   - Airport: `atrium`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`.
   - The CLI resolves only those slots. No directories, links, scripts,

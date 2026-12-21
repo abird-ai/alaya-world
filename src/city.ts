@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, registered, slug} from './court.ts';
+import {detailBindings,details} from './city-details.ts';
 import {palettes} from './city-palettes.ts';
 import {facades} from './city-facades.ts';
 import {binding, checkBindings} from './city-structures.ts';
@@ -75,7 +76,7 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
+  art: z.strictObject({details:details.optional(),palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -184,6 +185,31 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  const kit=detailBindings(art.details,byId);
+  if (site?.airport) {
+    if (!paint || !('changi' in paint)) throw new CourtError('Missing terminal paint');
+    const {atrium:{transit,galleries},aisle}=site.airport;
+    kit.mount(aisle.bench,128,paint.changi);
+    for (const {pendants:p,height} of site.airport.halls) if (p) {
+      const {bounds:b}=kit.mount(p.model,16,{accent:p.colors[0]});
+      const swing=p.wave[0]+p.crest[0];
+      if (p.y-swing+b[1]<3 || p.y+swing+b[4]>height-4)
+        throw new CourtError('Hanging detail outside clearance: '+p.model);
+    }
+    kit.mount(galleries.skywalk,32,paint.jewel);
+    kit.mount(transit.car,64,{...paint.jewel,stripe:transit.stripe});
+  }
+  if (peninsula && crossings) {
+    if (!paint || !('gatePlaza' in paint)) throw new CourtError('Missing plaza paint');
+    const {finish:{lamp},toll:{booths}}=peninsula.span;
+    kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
+    kit.mount(booths.canopy,48,paint.gatePlaza);
+    kit.mount(booths.island,64,paint.gatePlaza);
+    kit.mount(booths.signal,24,paint.gatePlaza);
+    kit.mount(peninsula.span.cafe.eaves,512,paint.gatePlaza);
+    kit.mount(peninsula.span.overlook.viewer,24,paint.gatePlaza);
+  }
+  kit.check();
   const selected = site && {...site,marina,
     peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},

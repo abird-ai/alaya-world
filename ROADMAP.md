@@ -114,6 +114,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   lattice courses and check railings, climate and song choices. Local
   checks: 19 Earth tests, 17 SDK tests, CLI and SDK browser bundles.
   Source and client must agree on the new finish and lattice fields.
+- [x] Local dev.40 + SDK dev.17: [replaceable details](docs/CITIES.md#replaceable-local-models)
+  on plain streets, airport and suspension approaches. 20 Earth and 19
+  core tests, CLI and browser SDK passed. Both city distributions reproduced.
+  Portable Solo opened model edits online and offline; no public release.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

@@ -8,11 +8,26 @@ import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} fr
 const volume=({outline,sourceHeight}:z.output<typeof wall>)=>({...trace(outline),sourceHeight});
 const opening=wall.extend({first:index,last:index})
   .refine(c=>c.first+1<c.last && c.last<c.outline.length,'Invalid frontage cut');
+const phase=z.number().min(0).max(8);
+const wave=z.tuple([z.number().min(0).max(16),phase]);
+const pendants=z.strictObject({
+  model:slug,mirrored:z.boolean(),x:coordinate,y:size,z:size,wire:size.max(.1),
+  columns:index.min(1).max(32),rows:index.min(1).max(64),dx:z.number().min(0).max(10),dz:size.max(10),
+  sway:wave,wave:z.tuple([z.number().min(0).max(8),phase,phase]),crest:wave,colors:z.array(color).min(1).max(8),
+}).refine(p=>p.columns*p.rows*(p.mirrored?2:1)<=384 && (p.columns===1 || p.dx>0),'Invalid hanging array');
 const hall=z.strictObject({
   id:z.int().min(1).max(4),place:slug,u:coordinate,v:coordinate,facing:z.enum(['north','east','west']),
-  feature:z.enum(['gallery','cascade','foliage','flowers']),width:size.min(32).max(160),
+  window:z.boolean(),pendants:pendants.optional(),
+  ceiling:z.strictObject({drop:size.max(3),wave:z.number().min(0).max(2),frequency:phase,
+    beam:z.enum(['steel','wood']),reflectors:z.boolean()}).refine(c=>c.wave<=c.drop),
+  cascade:z.strictObject({half:index.min(1).max(64),pitch:size.max(2),gap:size,reach:size,wave:size,frequency:phase,low:size,high:size}).optional(),
+  curtain:z.strictObject({jets:z.array(coordinate).min(1).max(16),pitch:size.min(1),width:size,top:size,wave:size,frequency:phase,paint:color}).optional(),
+  width:size.min(32).max(160),
   depth:size.min(55).max(200),height:size.min(24).max(50),openings:z.array(opening).min(1).max(8),
-});
+}).refine(({window,cascade:c,curtain:t,pendants:p,width:w,depth:d,height:h})=>
+  (!window || !c && !t) && (!c || c.low<c.high && c.high<h-4 && c.half*c.pitch<c.gap && c.gap<w && c.wave<c.reach && c.reach+c.wave<d) &&
+  (!t || t.jets.every(x=>Math.abs(x)+1<w) && t.top+t.wave<h-4 && t.top-t.wave>12 && t.width<t.pitch) &&
+  (!p || Math.abs(p.x)+(p.columns-1)*p.dx+p.sway[0]<w && p.z+(p.rows-1)*p.dz<d),'Feature outside hall');
 const pair=z.tuple([coordinate,coordinate]);
 const route=z.array(pair).min(2).max(64);
 const apron=z.strictObject({
@@ -38,8 +53,7 @@ const concourse=z.strictObject({
 const galleries=z.strictObject({
   innerCourse:index.min(1).max(21),storey:size.min(3).max(9),underside:color,glazing:color,
   balconies:z.array(z.tuple([size,size])).min(1).max(8),
-  skywalk:z.strictObject({from:pair,to:pair,half:size,lower:size,upper:size,panes:index.min(1).max(80)})
-    .refine(s=>s.lower>4&&s.lower<s.upper&&s.from[0]<s.to[0]),
+  skywalk:slug,
 });
 const fountain=z.strictObject({
   sections:z.int().min(32).max(128).multipleOf(2),inlays:z.array(size).max(16),width:size.max(.5),
@@ -54,7 +68,7 @@ const terraces=z.strictObject({
 }).refine(t=>t.clearing[0]<=t.clearing[1]&&t.clearing[1]<t.segments,'Invalid clearing');
 const transit=z.strictObject({
   half:size.min(60).max(140),level:size.min(10).max(22),gauge:size.max(3.6),concrete:color,soffit:color,
-  cars:z.array(coordinate).min(1).max(8),stripe:color,
+  car:slug,cars:z.array(coordinate).min(1).max(8),stripe:color,
 }).refine(t=>t.cars.every((x,i)=>Math.abs(x)+5.8<t.half&&(!i||x-t.cars[i-1]>=11.6)),'Invalid train spacing');
 const atrium=wall.extend({
   shell:lattice,concourse,galleries,fountain,terraces,transit,
@@ -97,7 +111,7 @@ function fits(h:z.output<typeof hall>,origin:z.output<typeof point>,east:z.outpu
 export const airport=z.strictObject({
   origin:point,east:point,extent:bounds,detail:visibility,halls:z.array(hall).length(4),
   tower,atrium,apron,overlaps:z.array(wall).max(32),north:route,south:route,
-  aisle:z.strictObject({front:size,rear:size,opening:size.min(6).max(9),rows:size.min(20),columns:size.min(20)}),
+  aisle:z.strictObject({bench:slug,front:size,rear:size,opening:size.min(6).max(9),rows:size.min(20),columns:size.min(20)}),
 }).refine(({origin,east,east:{x,z},north,south,aisle,halls,atrium,apron,extent})=>{
   if (halls.length!==4 || !north.length || !south.length || atrium.roof.length!==23) return false;
   const [gallery]=halls, [u,v]=north[0], [a,b]=north.at(-1)!, [c,d]=south.at(-1)!;
@@ -107,11 +121,11 @@ export const airport=z.strictObject({
     south.every(([u,v],i)=>!i || (u-south[i-1][0])*x-(v-south[i-1][1])*z>0) &&
     a===atrium.u && c===a && b<pool-atrium.pool && d>pool+atrium.pool &&
     north.every(([u,v])=>v<=b && Math.abs(u-gallery.u)<aisle.opening) && south.every(([,v])=>v>=d) &&
-    gallery.feature==='gallery' && gallery.facing==='north' && gallery.u===0 &&
+    gallery.window && gallery.facing==='north' && gallery.u===0 &&
     v>back && v<gallery.v && Math.abs(u)<aisle.opening && apron.south<back && back-apron.south<=1 &&
     gallery.v<linkEnd && gallery.v>linkEnd-150 && atrium.columns.every(v=>v>gallery.v && v<linkEnd) &&
     extent.north<apron.north && extent.west< -apron.half && extent.east>apron.half &&
-    new Set(halls.map(h=>h.feature)).size===4 && new Set([...halls.map(h=>h.place),atrium.place]).size===5 &&
+    halls.slice(1).every(h=>!h.window) && new Set([...halls.map(h=>h.place),atrium.place]).size===5 &&
     halls.every((h,i)=>h.id===i+1 && fits(h,origin,east) && (i===0 || h.facing!=='north' &&
       h.v+h.width<extent.south && h.v-h.width>extent.north && h.u-h.depth>extent.west && h.u+h.depth<extent.east &&
       h.depth>aisle.front+aisle.rear));

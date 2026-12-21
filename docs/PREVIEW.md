@@ -6,8 +6,8 @@ managed browsers described below are planned, not available services.
 
 ## Preview a compiled city in Solo
 
-For a supported text or paint edit, use the matching portable Solo host,
-the trusted World dev.39 CLI and a local regional checkout. From outside
+For a text, paint or [local model](CITIES.md#replaceable-local-models) edit,
+use the matching portable Solo host, trusted World dev.40 CLI and a local regional checkout. From outside
 the source tree, compile one file into your private work directory:
 
     alaya-world --workspace "$region" package singapore > "$work/city.bin"
@@ -16,11 +16,13 @@ the source tree, compile one file into your private work directory:
 Use `san-francisco` for the US checkout. Open the printed loopback URL in
 a disposable browser profile. Edit, compile and restart for a new review.
 The host checks the complete selection against its own baseline, including
-unchanged geometry, addresses, activities and physical inputs. It only
+unchanged mounts, addresses, activities and physical inputs. It only
 serves this preview in memory; the browser can retain it for offline use.
 Stopping the host does not clear browser data. No private source, Live
 connection, publication or hosted draft is involved. Changes beyond the
-permitted text and paint slots need a new reviewed distribution.
+approved slots need a new reviewed distribution. For a model-only change,
+open the linked place. A drawing may add or remove members within its
+existing bounds and budget; it cannot move a support or grant access.
 
 ## The contributor contract
 
