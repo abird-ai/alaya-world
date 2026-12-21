@@ -155,6 +155,7 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   with bounded rails, lighting, courses, planting and shared life rings.
 - [x] Local dev.52: Waterfront, gallery and shore finish and dimension profiles.
 - [x] Local dev.53: Terminal, airframe, seafront, station and retail drawings.
+- [x] Local dev.54: Inland planting, pavilions, concert shell and hill details.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.

@@ -9,6 +9,26 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
+  summit: palette('hedge fence wire leaf stem red gold gate moulding buttress '+
+    'soffit ivory sandstone stone cornice crest paving wall coping stalk '+
+    'green fern bloom base hall bay facade shrub stair brick '+
+    'tablet marble border trim tile column capital vase pool water '+
+    'lily flower grass blue yellow pond pedestal plinth enclosure'),
+  tunnel: palette('floor root stem shade leaf lime green step riser landing '+
+    'apron trunk branch twig bud fern'),
+  symphony: palette('foot floor soffit tile hedge leaves stage shell beam backing '+
+    'speaker step shingle ridge stone rock cap foam mist plinth '+
+    'ledge teal jade copper paving wall post wire crest glass '+
+    'roof skylight slate gallery turf edge'),
+  orchids: palette('frond lip heart stem ginger leaves stalk shoot petal crown '+
+    'post vine arch rib leaf wire amber gold fern lily '+
+    'bud foliage cream coral black white bill beak eye'),
+  pavilion: palette('stem gold orange floor soffit tile spire lily pad bloom '+
+    'petal seat paddle buoy planks red yellow blue lodge roof '+
+    'ochre coral cyan amber cottage slate'),
+  spillway: palette('lawn path grass turf seam foam seat back glass slate'),
+  fairway: palette('rough light dark fringe green bank sand pit tee charcoal '+
+    'ivory flag post rope'),
   shelter: palette('rib light rail trim post'),
   retail: palette('apricot mint rose sky lemon chalk apron awning trim pier '+
     'edge silk light stem fringe silver glass'),

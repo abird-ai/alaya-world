@@ -13,6 +13,67 @@ const sections=z.array(z.tuple([station,span,z.number().min(0).max(5)])).min(2).
   .refine(a=>a.every(([t,,r],i)=>(!i||t>a[i-1][0])&&(r>0||i===a.length-1)));
 
 export const estuaryDrawings = z.strictObject({
+  summit:z.strictObject({
+    hedge:span.min(.5),height:span,depth:tube,post:span.min(1),rail:tube,wire:tube,spring:span,point:span,
+    lintel:span,curve:span,finial:tube,panels:count.min(8),cap:span,trim:tube,wing:size.max(80),
+    eave:size.max(80),span:span,ridge:size.max(80),roof:span,pitch:span,baluster:tube,circle:span,
+    column:tube,rings:count.min(4).max(24),dome:span,rise:span,range:visibility,setback:tube.max(.17),
+    taper:tube.max(.12),base:span,tower:span,batter:tube,pole:tube,brace:tube,gallery:span,railRadius:span,
+    glass:span,spire:span,mast:span,yard:tube,stay:tube,rope:tube,flags:span,
+  }).refine(d=>
+    d.wire<d.rail&&d.panels%2===0&&d.spring>=2.65&&d.spring+d.point<5.1&&d.lintel>=2.94&&d.lintel+d.curve<6.2&&
+    d.ridge<d.wing&&d.wing<d.eave&&12*d.pitch<d.wing&&d.roof>12.71&&d.circle<d.dome&&d.dome<=2.63&&
+    d.brace<d.pole&&d.tower<d.glass&&d.glass<d.railRadius&&d.railRadius<d.gallery&&d.gallery<d.base&&
+    d.spire>13.45&&d.mast>=21.8&&d.rope<d.stay&&d.stay<d.yard,'Invalid summit profile'),
+  tunnel:z.strictObject({
+    detail:visibility,vines:count.max(8),rise:span,variation:tube,reach:span,root:tube,links:count.max(24),
+    sway:tube,stem:tube,rail:tube,scale:span,fork:span,height:span,trunk:tube,branches:count.max(12),
+    branch:tube,twigs:count.max(10),spread:span,twig:tube,leaves:count.max(24),crown:span,
+  }).refine(d=>
+    d.stem<d.root&&d.twig<d.branch&&d.branch<d.trunk&&d.height>3.12&&d.height<9&&d.crown<d.spread,'Invalid tunnel profile'),
+  symphony:z.strictObject({
+    foot:span,columns:span,eave:span,finial:tube,post:tube,collar:tube,lattice:count.max(32),slat:tube,
+    balusters:count.max(32),bar:tube,rib:tube,hip:span,angle:span.max(1.56),width:span,flare:span,back:span,
+    depth:span,bow:span,rise:span,pitch:span,lip:span,arch:span,panels:count.min(8),brace:tube,rim:tube,
+    speaker:span,radius:tube,spacing:tube,fall:span,wave:tube,segments:count.min(4).max(16),stream:tube,
+    variation:tube,apron:span,inset:tube,
+  }).refine(d=>
+    d.columns<d.foot&&d.foot<d.hip&&d.hip<d.eave&&d.slat<d.post&&d.post<d.collar&&d.panels%4===0&&
+    d.brace<d.rim&&d.fall>d.wave&&d.variation<d.stream,'Invalid symphony profile'),
+  orchids:z.strictObject({
+    range:visibility,wide:span,thin:tube,span:span,detail:span,tip:unit,lean:tube,stem:tube,turn:span,
+    radius:tube,taper:tube,leaf:span,stalk:tube,post:tube,near:span,sections:count.min(6),rib:tube,
+    foliage:span,wire:tube,blossom:tube,body:span,width:tube,vertebrae:count.min(5),rise:span,neck:tube,
+    bill:tube,eye:tube,
+  }).refine(d=>
+    d.thin<d.wide&&d.span<d.tip&&d.detail<=d.near&&d.near<d.range&&4*d.taper<d.radius&&
+    d.wire<d.rib&&d.width<d.body&&d.eye<d.bill&&d.bill<d.neck,'Invalid orchids profile'),
+  bandstandRoof:z.strictObject({
+    tiers:z.array(z.tuple([span,span])).min(2).max(16),
+  }).refine(({tiers:t})=>t[0][0]<=6.9&&t[0][1]>3.64&&t.at(-1)![1]<10&&
+    t.every(([r,h],i)=>!i||r<t[i-1][0]&&h>t[i-1][1]),'Invalid bandstand roof'),
+  pavilion:z.strictObject({
+    range:visibility,pitch:span.min(.5),detail:visibility,reeds:count.max(12),spread:tube,reed:span,
+    sway:tube,stem:tube,tip:span,head:tube,bandstand:visibility,column:tube,beam:tube,brace:tube,rib:tube,
+    finial:span,leaf:tube,petal:tube,sides:count.min(8),length:span,beamWidth:tube,hull:unit,seat:tube,
+    shaft:tube,blade:tube,launch:visibility,plank:tube.min(.12),width:tube,yaw:offset,bay:span.min(1),
+    roof:span,rack:tube,
+  }).refine(d=>
+    d.detail<=d.range&&d.reed>d.sway&&d.reed<d.tip&&d.stem<d.head&&d.column<.24&&d.width<d.plank&&
+    d.beamWidth<d.length&&d.seat<d.hull&&d.shaft<d.blade&&d.roof>3.64,'Invalid pavilion profile'),
+  spillway:z.strictObject({
+    range:visibility,spacing:span.min(1),post:span,radius:tube,interval:count,low:tube,mid:span,high:span,
+    rail:tube,joint:span.min(1),seam:tube,row:span,amplitude:span,slat:tube,back:tube,wall:span,left:tube,
+    right:unit,column:tube,eave:span,hip:span,ridge:span,cupola:span,cap:span,spire:span,
+  }).refine(d=>
+    d.low<d.mid&&d.mid<d.high&&d.high<=d.post&&d.post<=1.2&&d.rail<d.radius&&d.row>d.amplitude&&
+    d.left<d.right&&d.hip<d.wall&&d.wall<d.eave&&5.05<d.ridge&&d.ridge<d.cupola&&d.cupola<d.cap&&d.cap<d.spire,'Invalid spillway profile'),
+  fairway:z.strictObject({
+    range:visibility,bank:tube,pit:tube,marker:tube,radius:tube,band:span,pole:tube,skew:tube,reach:span,
+    low:span,tip:span,point:span,top:span,post:span,thickness:tube,line:tube,rope:tube,
+  }).refine(d=>
+    d.bank<d.pit&&d.low<d.tip&&d.tip<d.point&&d.point<d.top&&Math.abs(5*d.band-d.top)<.001&&
+    d.line<d.post&&d.rope<d.thickness,'Invalid fairway profile'),
   shelter:z.strictObject({
     pitch:tube.min(.2),rib:tube,lamp:tube,rail:tube,repeat:span.min(.3),strip:span,trim:tube,height:span,
     band:tube,
