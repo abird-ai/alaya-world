@@ -125,6 +125,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   drums and discs, repeated waterfront mounts and indexed city models.
   20 World and 20 SDK tests, browser library and CLI passed. Both
   distributions assembled; 15 matched views retained identical meshes.
+- [ ] If a reviewed city exceeds 512 KiB, design bounded district parts
+  under one city, frame and revision. Preserve whole routes and unique
+  crossing ownership. Verify neighbor loading, offline return and rollback
+  before adoption. Do not truncate a city or split its place identities.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [ ] Release a pinned public tool and open the official hosted application's

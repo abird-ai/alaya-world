@@ -60,6 +60,17 @@ test('a gallery must connect both escalator ends and fit the lift on a flat land
   expect(gallery.safeParse({...plan,lift:{...plan.lift,right:-4.5}}).success).toBe(false);
 });
 
+test('City 1 counts compact UTF-8 bytes up to and including 512 KiB', () => {
+  const {region,map,home,pier} = sample();
+  const city = compileCity(region,'sample',map,[home,pier]);
+  const limit = 512*1024;
+  const room = limit-cityPackage(city).length;
+  city.places[0]!.name += 'é'+'a'.repeat(room-2);
+  expect(cityPackage(city).length).toBe(limit);
+  city.places[0]!.name += 'b';
+  expect(() => cityPackage(city)).toThrow(/512 KiB/);
+});
+
 test('a city resolves local starts but cannot grant authority or address another city', () => {
   const {region, pack, map, home, pier} = sample();
   const build = (row = {}, change = {}) => compileCity(region,'sample',{...map,...change},[home,{...pier,...row}]);

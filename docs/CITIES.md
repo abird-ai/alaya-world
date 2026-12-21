@@ -25,9 +25,11 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   keyed by city ID. Paths to workspaces never appear in it.
 - `alaya-world --workspace ../alaya-world-sg package singapore > sg.bin`
   emits one City 1 body (`cityPackage(workspace(root).city(district))`):
-  compact UTF-8 JSON, no trailing newline, ≤384 KiB. Same bytes as
+  compact UTF-8 JSON, no trailing newline, ≤512 KiB. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
+  Use a matching host: earlier tools stop at 384 KiB. Oversize cities fail
+  compilation to a package; [district delivery](../ROADMAP.md) is future work.
 - Omit `scene` or use `streets` for flat streets, buildings, trees and
   street detail. Supply roads, context and detail packs in one frame;
   no site layout, relief, walks or buses. Use `art: {}` if no facades.
@@ -249,7 +251,7 @@ mapped outlines. A plain street city can use it without a layout:
   offsets from the first SGC2 vertex. Reject off-grid inputs; never
   round a model or replace the rest of a ring with its lookup key.
 - Both paths and sites retain their palette references. Review expanded
-  work and the final 384 KiB City 1 limit, not just source size.
+  work and the final 512 KiB City 1 limit, not just source size.
 
 ### Frontage profiles
 

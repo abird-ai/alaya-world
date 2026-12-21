@@ -249,7 +249,7 @@ type City = ReturnType<typeof compileCity>;
 export function cityPackage(city: City) {
   cityCatalog([city]);
   const bytes = new TextEncoder().encode(JSON.stringify(city));
-  if (bytes.length > 384*1024) throw new CourtError('City package exceeds 384 KiB');
+  if (bytes.length > 512*1024) throw new CourtError('City package exceeds 512 KiB');
   return bytes;
 }
 
