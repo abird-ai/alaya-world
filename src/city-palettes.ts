@@ -9,6 +9,11 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
+  seawall: palette('buoy paving fringe turf finial retaining stone timber drain seam '+
+    'tread riser lamp marker grass mulch root lime leaf gold '+
+    'pink rim soil sprout shade rose orange'),
+  boardwalk: palette('apron edge marker timber paving slab tile planks border beam '+
+    'lamp'),
   apron: palette('enamel alloy dark gold iron'),
   bayWalk: palette('steel cap stone'),
   botanic: palette('white stone lead timber bronze'),

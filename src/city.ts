@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {estuaryDrawings} from './city-drawings.ts';
 import {areaParts} from '../packages/sdk/src/index.ts';
 import {CourtError, registered, slug} from './court.ts';
 import {detailBindings,details} from './city-details.ts';
@@ -83,7 +84,7 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({lettering: lettering.optional(), details: details.optional(),
+  art: z.strictObject({drawings:estuaryDrawings.optional(),lettering: lettering.optional(), details: details.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -134,6 +135,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
     throw new CourtError('Invalid or overlapping way group');
   const {skypark:hotel, suspension, palettes: paint} = data.art;
+  if (!!data.art.drawings!==(data.scene==='estuary'||data.scene==='singapore'))
+    throw new CourtError('Incompatible scene: mismatched drawings for '+data.id);
   if (paint && (data.scene === 'streets' || (data.scene === 'estuary' || data.scene === 'singapore') !== ('apron' in paint)))
     throw new CourtError('Incompatible scene palettes');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');

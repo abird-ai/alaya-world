@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.50 tool. `city` checks one district. `catalog` checks the
+Use the local dev.51 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -28,7 +28,7 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   compact UTF-8 JSON, no trailing newline. Same bytes as
   `JSON.stringify(catalog.cities.singapore)`. Review the body and its
   SHA-256 together. The application selects the digest, never a regional URL.
-  The review file is not a network object. Use a matching dev.50 host
+  The review file is not a network object. Use a matching dev.51 host
   for Area 1. Earlier hosts require their original unsplit selections.
 - `alaya-world --workspace ../alaya-world-sg areas singapore` reports
   `key`, `bytes` and `remaining` for each immutable part and the shared root.
@@ -372,6 +372,16 @@ mapped outlines. A plain street city can use it without a layout:
   Review the final stair and landing from both directions.
 - Keep earlier city layouts with their own compiler and shell.
   Compiling a plan does not qualify a route for public access.
+
+### Regional drawings
+
+- Set `art.drawings` to `drawings.json` for surveyed scenes. Keep
+  [drawing dimensions](../src/city-drawings.ts) in metres and finish
+  names in [palettes](../src/city-palettes.ts). Assign related paths to
+  the same area. Drawing revisions require selection with a matching
+  worker. Preview may repaint existing slots, not change measurements.
+- Keep navigation, camera and contacts on the surveyed layout. Check
+  adjacent views too: Bedok Jetty shares the boardwalk life ring.
 
 ### Quays and boardwalks
 

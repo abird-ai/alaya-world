@@ -151,6 +151,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.50: [exhibition hall](src/city-exhibition.ts), SDK dev.24
   solar and design finishes. 546,451-byte Singapore selection split into
   parts ≤231,023 bytes; 22 World and 25 SDK tests, 19 matched visits.
+- [x] Local dev.51: [Boardwalk and seawall drawings](src/city-drawings.ts)
+  with bounded rails, lighting, courses, planting and shared life rings.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.
