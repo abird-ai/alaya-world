@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../packages/sdk/src/index.ts';
+import {checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readDetailMounts,readLatticeSection,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -76,7 +76,11 @@ const court=z.union([legacyCourt,z.strictObject({floor:color,level:z.number().mi
   });
 const sign=z.tuple([z.enum(['atrium','garden']),coordinate,coordinate,coordinate,size,size])
   .refine(([,a,b,z,lo,hi])=>a!==b&&Math.max(Math.abs(a),Math.abs(b))<=16&&Math.abs(z)<=90&&lo>=3&&lo<hi&&hi<=12);
-const gallery=z.strictObject({skywalk:slug,signs:z.array(sign).max(12),perimeter:z.unknown()});
+const links=z.unknown().transform((input,ctx)=>{
+  try{return readDetailMounts(input,[60,8,20,170,22,110]);}
+  catch(e){ctx.addIssue({code:'custom',message:(e as Error).message});return z.NEVER;}
+});
+const gallery=z.strictObject({skywalk:slug,links:links.optional(),signs:z.array(sign).max(12),perimeter:z.unknown()});
 const legacyGallery=z.strictObject({
   innerCourse:index.min(1).max(21),storey:size.min(3).max(9),underside:color,glazing:color,
   balconies:z.array(z.tuple([size,size])).min(1).max(8),
@@ -109,17 +113,20 @@ const trestle=z.unknown().transform((input,ctx)=>{
 });
 const transit=z.union([legacyTransit,z.strictObject({trestle,concrete:color,soffit:color,car:slug,stripe:color})]);
 const atrium=wall.extend({
-  shell:lattice,concourse:court,galleries:z.union([gallery,legacyGallery]),fountain,terraces,transit,
+  shell:lattice,section:z.unknown().optional(),concourse:court,galleries:z.union([gallery,legacyGallery]),fountain,terraces,transit,
   place:slug,u:coordinate,detail:visibility,door:size.max(.2).optional(),pool:size.min(14).max(14.5),
-  roof:z.array(z.tuple([size,size,coordinate,size])).length(23),
+  roof:z.array(z.tuple([size,size,coordinate,size])).min(3).max(64),
   veil:z.array(z.tuple([size,size])).min(2).max(32).optional(),
   forecourt:bounds.optional(),planters:z.array(size).min(1).max(12).optional(),
   columns:z.array(coordinate).min(1).max(12).optional(),passage:placed.optional(),
   tracks:z.tuple([coordinate,coordinate]).optional(),piers:z.array(coordinate).min(2).max(16).optional(),
   banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}).optional(),
-}).refine(({roof,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
-  if (roof.length!==23) return false;
-  const [r,d,v,y]=roof[0], [w,end,offset,base]=roof[22];
+}).refine(({roof,section,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
+  if(roof.length<3||roof.length>64)return false;
+  const [r,d,v,y]=roof[0], [w,end,offset,base]=roof.at(-1)!;
+  if(section!==undefined){
+    if(!('trestle' in transit)||!('links' in g)||!g.links||w>110||roof.some(row=>row[3]<base||row[3]>80))return false;
+  }else if(roof.length!==23||'links' in g)return false;
   if('trestle' in transit){
     if(!('basin' in f)||tracks||piers)return false;
   }else if(!tracks||!piers||tracks[0]<-4.4||tracks[0]+3.8>=tracks[1]||tracks[1]>.5||tracks[1]+1.9>=v-r||
@@ -141,9 +148,20 @@ const atrium=wall.extend({
       (!i||a<g.balconies[i-1][0]&&b<g.balconies[i-1][1])))return false;
   return r===d && r<pool && roof.every(([x,z],i)=>!i || x>roof[i-1][0] && z>roof[i-1][1]) &&
     offset===0 && base>=12 && w>=97 && end>=70 && end<80;
-},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage,terraces:t,u,pool,fountain:f,shell,transit},ctx)=>{
-  if(!('plaza' in concourse)||!('perimeter' in g)||!roof[22])return;
-  const [width,depth,,top]=roof[22];
+},'Invalid atrium roof, pool or guideway').transform((site,ctx)=>{
+  const {shell,section,roof}=site;
+  try{
+    const frame=compileLattice(shell,roof.length);
+    const trim=section===undefined?undefined:readLatticeSection(section,roof,frame,['pearl','iron','bronze']);
+    return {...site,shell:frame,section:trim};
+  }catch(e){
+    ctx.addIssue({code:'custom',path:['shell'],message:(e as Error).message});
+    return z.NEVER;
+  }
+}).superRefine(({roof,section,concourse,galleries:g,passage,terraces:t,u,pool,fountain:f,shell,transit},ctx)=>{
+  if(!('plaza' in concourse)||!('perimeter' in g))return;
+  const [width,depth,,top]=roof.at(-1)!;
+  const [w,d]=roof[section?.spring??16];
   let opening=roof[0][0];
   if('basin' in f)try{
     const basin=readBasin(f.basin,{radius:pool,extent:26,paints:['water','seat','iron','bronze','pearl'],
@@ -153,11 +171,11 @@ const atrium=wall.extend({
   if('trestle' in transit)try{
     const {level,span:[a,b]}=transit.trestle;
     if(a< -140||a> -60||b<60||b>140||level<10||level>22)throw Error('Guideway outside airport span');
-    checkCrossing(transit.trestle,{width:roof[16][0],depth:roof[16][1],x:u,z:roof[0][2],aisle:8,orbit:pool+6,opening});
+    checkCrossing(transit.trestle,{width:w,depth:d,x:u,z:roof[0][2],aisle:8,orbit:pool+6,opening});
   }catch(e){ctx.addIssue({code:'custom',path:['transit','trestle'],message:(e as Error).message});}
   if('strip' in t)try{
     const strip=readPlantedStrip(t.strip,t.foliage.length);
-    checkBanks(strip,{x:u,z:roof[0][2],radius:pool+6,clear:8,width:roof[16][0],depth:roof[16][1]});
+    checkBanks(strip,{x:u,z:roof[0][2],radius:pool+6,clear:8,width:w,depth:d});
     if(strip.scatter.forms.some(k=>k!==3&&k!==4)||strip.steps.some(s=>s.understory&&s.understory[0]!==6))
       throw Error('Unexpected tree form');
   }catch(e){ctx.addIssue({code:'custom',path:['terraces','strip'],message:(e as Error).message});}
@@ -166,7 +184,7 @@ const atrium=wall.extend({
   catch(e){ctx.addIssue({code:'custom',path:['concourse','plaza'],message:(e as Error).message});}
   try{
     const {model:p}=readPerimeter(g.perimeter,{count:112,width,depth,
-      barrier:{width:roof[16][0],depth:roof[16][1],height:top,open:[0,1,54,55,56,57,110,111]}});
+      barrier:{width:w,depth:d,height:top,open:[0,1,54,55,56,57,110,111]}});
     for(const m of [...p.wall,...p.upper]){
       const paint=m[0]==='face'||m[0]==='band'?m[4]:m[5];
       if(typeof paint==='string'&&!['pearl','iron','bronze','boutique'].includes(paint))throw Error('Unknown paint: '+paint);
@@ -192,9 +210,9 @@ export const airport=z.strictObject({
   tower,atrium,apron,overlaps:z.array(wall).max(32),north:route,south:route,
   aisle:z.strictObject({bench:slug,front:size,rear:size,opening:size.min(6).max(9),rows:size.min(20),columns:size.min(20)}),
 }).refine(({origin,east,east:{x,z},north,south,aisle,halls,atrium,apron,extent})=>{
-  if (halls.length!==4 || !north.length || !south.length || atrium.roof.length!==23) return false;
+  if (halls.length!==4 || !north.length || !south.length) return false;
   const [gallery]=halls, [u,v]=north[0], [a,b]=north.at(-1)!, [c,d]=south.at(-1)!;
-  const pool=atrium.roof[0][2], back=gallery.v-gallery.depth,linkEnd=-atrium.roof[22][1];
+  const pool=atrium.roof[0][2], back=gallery.v-gallery.depth,linkEnd=-atrium.roof.at(-1)![1];
   return x>0 && Math.abs(Math.hypot(x,z)-1)<=.00001 &&
     north.every(([u,v],i)=>!i || (u-north[i-1][0])*z+(v-north[i-1][1])*x>0) &&
     south.every(([u,v],i)=>!i || (u-south[i-1][0])*x-(v-south[i-1][1])*z>0) &&
@@ -214,16 +232,16 @@ export const airport=z.strictObject({
   const issue=(message:string)=>ctx.addIssue({code:'custom',path:['atrium','passage'],message});
   if(passage?columns||colonnade||link!==undefined:!columns||!colonnade||link===undefined)
     issue('Supply either a passage or the complete legacy arcade');
-  else if(passage&&halls[0]&&atrium.roof[22]){
+  else if(passage&&halls[0]){
     // Stay under the raised road across this approach.
-    try{checkPassage(passage,{half:aisle.opening,length:9-atrium.roof[22][1]-halls[0].v,clear:5,height:5.58});}
+    try{checkPassage(passage,{half:aisle.opening,length:9-atrium.roof.at(-1)![1]-halls[0].v,clear:5,height:5.58});}
     catch(e){issue((e as Error).message);}
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  const schema='trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  const schema=garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
   return {schema,...frame,tower:{...control,...trace(base),
-      profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,shell:compileLattice(garden.shell,garden.roof.length),...trace(floor)},
+      profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),
     overlaps:overlaps.map(volume)};
 });

@@ -221,7 +221,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (site?.airport) {
     if (!paint || !('changi' in paint)) throw new CourtError('Missing terminal paint');
     const sketch=drawings&&'atriumDetails' in drawings?drawings.atriumDetails:undefined;
-    const profile=site.airport.schema===6?4:site.airport.schema===5?3:site.airport.schema>=3?2:1;
+    const profile=site.airport.schema>=6?4:site.airport.schema===5?3:site.airport.schema>=3?2:1;
     if(!sketch||('schema' in sketch?sketch.schema:1)!==profile)
       throw new CourtError('Mismatched airport and atriumDetails drawings');
     const {atrium:{transit,galleries},aisle}=site.airport;
@@ -232,7 +232,10 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       if (p.y-swing+b[1]<3 || p.y+swing+b[4]>height-4)
         throw new CourtError('Hanging detail outside clearance: '+p.model);
     }
-    kit.mount(galleries.skywalk,32,paint.jewel);
+    const skywalk=kit.mount(galleries.skywalk,32,paint.jewel);
+    const links='links' in galleries&&galleries.links;
+    if(links&&skywalk.bounds.some((v,i)=>v!==links.bounds[i]))
+      throw new CourtError('Skywalk mount does not match '+galleries.skywalk);
     const car=kit.mount(transit.car,64,{...paint.jewel,stripe:transit.stripe});
     if('trestle' in transit&&car.bounds.some((v,i)=>v!==transit.trestle.load.bounds[i]))
       throw new CourtError('Guideway mount does not match '+transit.car);
