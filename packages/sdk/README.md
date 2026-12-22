@@ -49,6 +49,19 @@ Private source package, not a published dependency. Import from
     in source order at `step` XYZ up to 64 times. Charge every copy.
   - The host owns the pose, paint bindings, permitted volume and budget.
     No support surfaces, actions, URLs, model nesting or executable input.
+- [Assembly 1](src/assembly.ts): `readAssembly(json)` checks an ordered
+  subset of Structure in local metres. Each group places its parts at
+  explicit [x,z] offsets. No nested references. Up to 64 groups, 128
+  placements and 2,048 surfaces after repetition (one per contour edge
+  or sheet, two per rod). Use RGB integers or host-bound paint slots.
+  - `grade`: slab finish only. `solid`: one edge reaching grade; its
+    closed contour and top own the barrier. A numeric layer selects an
+    overhead [minX,minY,minZ,maxX,maxY,maxZ] camera box, never a floor.
+  - [Lantern hall](examples/lantern-hall.json): fictional through hall
+    with rectangular piers, rooflights and pitched metal bays.
+    `checkPassage(model,{half:8,length:54,clear:5,height:5.58})` checks
+    the first paving slab against both thresholds (+z from the first),
+    the unobstructed half-width and the site envelope.
 - [`compileStructure`](src/structure.ts) admits an ordered visual model:
   boxes, faces, lofts, domes, rods, panels, rims, slabs, edges, capped
   courses, foliage fans and swept eaves.

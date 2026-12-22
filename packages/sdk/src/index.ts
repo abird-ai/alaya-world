@@ -18,3 +18,4 @@ export {compileStructure, indexStructure, structure, type Structure} from './str
 export {tiers} from './tiers.ts';
 export {compileDeck, deck, type Deck} from './deck.ts';
 export {balustrade, lattice, compileLattice} from './lattice.ts';
+export {readAssembly,checkPassage,type Assembly} from './assembly.ts';
