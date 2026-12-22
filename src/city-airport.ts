@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {compileLattice,lattice} from '../packages/sdk/src/index.ts';
+import {checkPassage,compileLattice,lattice,readAssembly} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -42,14 +42,25 @@ const tower=wall.extend({u:coordinate,v:coordinate,radius:size,sign:bounds,
 // Keep surveyed millimetres exact, including the scenery envelope.
 const mm=(height:number)=>Math.round(height*1000)/1000;
 const concourse=z.strictObject({
-  floor:color,paving:color,link:color,
+  floor:color,paving:color,link:color.optional(),
   inlay:z.strictObject({offset:size,width:size,start:coordinate,end:coordinate}).refine(a=>a.start<a.end),
   pots:z.strictObject({row:coordinate,radius:size.min(2).max(4),height:size.max(2),paint:color,soil:color}),
-  colonnade:z.strictObject({offset:size,radius:size.max(.6),height:size.min(3).max(6),half:size,glass:size,pitch:size.min(2)}),
-}).refine(({colonnade:c})=>c.offset+c.radius<c.half&&c.glass<c.half&&c.offset-c.radius>=5,'Invalid arcade')
-  .transform(({colonnade:c,...court})=>({...court,colonnade:{...c,
-    base:mm(c.height+.05),low:mm(c.height-.13),high:mm(c.height+.08),
-    pane:mm(c.height-.1),beam:mm(c.height-.16)}}));
+  colonnade:z.strictObject({offset:size,radius:size.max(.6),height:size.min(3).max(6),half:size,glass:size,pitch:size.min(2)})
+    .refine(c=>c.offset+c.radius<c.half&&c.glass<c.half&&c.offset-c.radius>=5,'Invalid arcade')
+    .transform(c=>({...c,base:mm(c.height+.05),low:mm(c.height-.13),high:mm(c.height+.08),
+      pane:mm(c.height-.1),beam:mm(c.height-.16)})).optional(),
+});
+const passage=z.unknown().transform((input,ctx)=>{
+  try{
+    const a=readAssembly(input);
+    for(const {parts,id} of a.groups)for(const {color} of parts)
+      if(typeof color==='string'&&!['pearl','iron','bronze'].includes(color))throw Error(id+': missing paint '+color);
+    return a;
+  }catch(e){
+    ctx.addIssue({code:'custom',message:(e as Error).message});
+    return z.NEVER;
+  }
+});
 const galleries=z.strictObject({
   innerCourse:index.min(1).max(21),storey:size.min(3).max(9),underside:color,glazing:color,
   balconies:z.array(z.tuple([size,size])).min(1).max(8),
@@ -75,7 +86,7 @@ const atrium=wall.extend({
   place:slug,u:coordinate,detail:visibility,door:size.max(.2),pool:size.min(14).max(14.5),
   roof:z.array(z.tuple([size,size,coordinate,size])).length(23),
   veil:z.array(z.tuple([size,size])).min(2).max(32),
-  forecourt:bounds,planters:z.array(size).min(1).max(12),columns:z.array(coordinate).min(1).max(12),
+  forecourt:bounds,planters:z.array(size).min(1).max(12),columns:z.array(coordinate).min(1).max(12).optional(),passage:passage.optional(),
   tracks:z.tuple([coordinate,coordinate]),piers:z.array(coordinate).min(2).max(16),
   banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}),
 }).refine(({roof,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
@@ -123,15 +134,25 @@ export const airport=z.strictObject({
     north.every(([u,v])=>v<=b && Math.abs(u-gallery.u)<aisle.opening) && south.every(([,v])=>v>=d) &&
     gallery.window && gallery.facing==='north' && gallery.u===0 &&
     v>back && v<gallery.v && Math.abs(u)<aisle.opening && apron.south<back && back-apron.south<=1 &&
-    gallery.v<linkEnd && gallery.v>linkEnd-150 && atrium.columns.every(v=>v>gallery.v && v<linkEnd) &&
+    gallery.v<linkEnd && gallery.v>linkEnd-150 && (atrium.columns?.every(v=>v>gallery.v && v<linkEnd)??true) &&
     extent.north<apron.north && extent.west< -apron.half && extent.east>apron.half &&
     halls.slice(1).every(h=>!h.window) && new Set([...halls.map(h=>h.place),atrium.place]).size===5 &&
     halls.every((h,i)=>h.id===i+1 && fits(h,origin,east) && (i===0 || h.facing!=='north' &&
       h.v+h.width<extent.south && h.v-h.width>extent.north && h.u-h.depth>extent.west && h.u+h.depth<extent.east &&
       h.depth>aisle.front+aisle.rear));
-},'Invalid terminal, frontage or public aisle').transform(({tower,atrium,halls,overlaps,...frame})=>{
+},'Invalid terminal, frontage or public aisle').superRefine(({atrium,halls,aisle},ctx)=>{
+  const {passage,columns,concourse:{colonnade,link}}=atrium;
+  const issue=(message:string)=>ctx.addIssue({code:'custom',path:['atrium','passage'],message});
+  if(passage?columns||colonnade||link!==undefined:!columns||!colonnade||link===undefined)
+    issue('Supply either a passage or the complete legacy arcade');
+  else if(passage&&halls[0]&&atrium.roof[22]){
+    // Stay under the raised road across this approach.
+    try{checkPassage(passage,{half:aisle.opening,length:9-atrium.roof[22][1]-halls[0].v,clear:5,height:5.58});}
+    catch(e){issue((e as Error).message);}
+  }
+}).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  return {schema:1 as const,...frame,tower:{...control,...trace(base),
+  return {schema:garden.passage?2:1,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,shell:compileLattice(garden.shell,garden.roof.length),...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),
     overlaps:overlaps.map(volume)};
