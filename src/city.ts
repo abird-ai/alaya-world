@@ -220,7 +220,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   }
   if (site?.airport) {
     if (!paint || !('changi' in paint)) throw new CourtError('Missing terminal paint');
-    if(!drawings||!('atriumDetails' in drawings)||(site.airport.schema>=3)!==('schema' in drawings.atriumDetails))
+    const sketch=drawings&&'atriumDetails' in drawings?drawings.atriumDetails:undefined;
+    const profile=site.airport.schema===5?3:site.airport.schema>=3?2:1;
+    if(!sketch||('schema' in sketch?sketch.schema:1)!==profile)
       throw new CourtError('Mismatched airport and atriumDetails drawings');
     const {atrium:{transit,galleries},aisle}=site.airport;
     kit.mount(aisle.bench,128,paint.changi);

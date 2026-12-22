@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {checkBanks,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readPerimeter,readPlantedStrip,readPlanting} from '../packages/sdk/src/index.ts';
+import {checkBanks,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readPerimeter,readPlantedStrip,readPlanting} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -82,12 +82,14 @@ const legacyGallery=z.strictObject({
   balconies:z.array(z.tuple([size,size])).min(1).max(8),
   skywalk:slug,
 });
-const fountain=z.strictObject({
+const legacyFountain=z.strictObject({
   sections:z.int().min(32).max(128).multipleOf(2),inlays:z.array(size).max(16),width:size.max(.5),
   water:z.strictObject({radius:size,level:size,paint:color}),seat:z.strictObject({radius:size,level:size,paint:color}),
   rails:z.array(z.tuple([size,size,size])).length(2),
   spray:z.strictObject({count:z.int().min(0).max(256),radius:size,spread:size,rise:size.max(4)}),
 }).transform(f=>({...f,post:mm(f.seat.level-.02)}));
+const finish=z.strictObject({paint:color});
+const fountain=z.union([legacyFountain,z.strictObject({basin:z.unknown(),water:finish,seat:finish})]);
 const planting={
   turf:color,stone:color,ends:color,edge:color,foliage:z.array(color).min(1).max(6),blooms:z.tuple([color,color]),
 };
@@ -105,14 +107,20 @@ const atrium=wall.extend({
   shell:lattice,concourse:court,galleries:z.union([gallery,legacyGallery]),fountain,terraces,transit,
   place:slug,u:coordinate,detail:visibility,door:size.max(.2).optional(),pool:size.min(14).max(14.5),
   roof:z.array(z.tuple([size,size,coordinate,size])).length(23),
-  veil:z.array(z.tuple([size,size])).min(2).max(32),
+  veil:z.array(z.tuple([size,size])).min(2).max(32).optional(),
   forecourt:bounds.optional(),planters:z.array(size).min(1).max(12).optional(),
   columns:z.array(coordinate).min(1).max(12).optional(),passage:placed.optional(),
   tracks:z.tuple([coordinate,coordinate]),piers:z.array(coordinate).min(2).max(16),
   banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}).optional(),
 }).refine(({roof,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
-  if (roof.length!==23 || !veil.length) return false;
+  if (roof.length!==23) return false;
   const [r,d,v,y]=roof[0], [w,end,offset,base]=roof[22];
+  if('basin' in f){
+    if(veil||!('strip' in t))return false;
+  }else if(!veil?.length||!veil.every(([h,x],i)=>x<pool&&(!i||h>veil[i-1][0]))||
+    Math.abs(veil.at(-1)![0]-y)>=.5||Math.abs(veil.at(-1)![1]-r)>=.2||
+    f.water.radius>=pool||f.seat.radius>=pool||f.water.level>=f.seat.level||
+    f.spray.radius+f.spray.spread>=pool||f.rails.some(([radius])=>radius>pool))return false;
   const modern='plaza' in concourse;
   if('strip' in t?!modern||banks!==undefined:
     !banks||banks.radius<=pool+6||banks.radius+t.tiers*banks.pitch+t.wave>=w||
@@ -124,15 +132,16 @@ const atrium=wall.extend({
       (!i||a<g.balconies[i-1][0]&&b<g.balconies[i-1][1])))return false;
   return r===d && r<pool && roof.every(([x,z],i)=>!i || x>roof[i-1][0] && z>roof[i-1][1]) &&
     offset===0 && base>=12 && w>=97 && end>=70 && end<80 &&
-    veil.every(([h,x],i)=>x<pool && (!i || h>veil[i-1][0])) && Math.abs(veil.at(-1)![0]-y)<.5 &&
-    Math.abs(veil.at(-1)![1]-r)<.2 && tracks[0]>=-4.4 && tracks[0]+3.8<tracks[1] && tracks[1]<=.5 && tracks[1]+1.9<v-r &&
+    tracks[0]>=-4.4 && tracks[0]+3.8<tracks[1] && tracks[1]<=.5 && tracks[1]+1.9<v-r &&
     piers.every(x=>Math.abs(x)>pool+3 && Math.abs(x)<w) &&
-    f.water.radius<pool && f.seat.radius<pool && f.water.level<f.seat.level &&
-    f.spray.radius+f.spray.spread<pool && f.rails.every(([radius])=>radius<=pool) &&
     piers.every(x=>Math.abs(x)<transit.half);
-},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage,terraces:t,u,pool},ctx)=>{
+},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage,terraces:t,u,pool,fountain:f,shell},ctx)=>{
   if(!('plaza' in concourse)||!('perimeter' in g)||!roof[22])return;
   const [width,depth,,top]=roof[22];
+  if('basin' in f)try{
+    readBasin(f.basin,{radius:pool,extent:26,paints:['water','seat','iron','bronze','pearl'],
+      opening:{radius:roof[0][0],height:roof[0][3],sections:shell.sections.far}});
+  }catch(e){ctx.addIssue({code:'custom',path:['fountain','basin'],message:(e as Error).message});}
   if('strip' in t)try{
     const strip=readPlantedStrip(t.strip,t.foliage.length);
     checkBanks(strip,{x:u,z:roof[0][2],radius:pool+6,clear:8,width:roof[16][0],depth:roof[16][1]});
@@ -199,7 +208,7 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  const schema='strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  const schema='basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
   return {schema,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,shell:compileLattice(garden.shell,garden.roof.length),...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),

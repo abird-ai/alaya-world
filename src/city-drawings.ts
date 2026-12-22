@@ -169,7 +169,9 @@ export const estuaryDrawings = z.strictObject({
     drop:span,wing:span,rise:span,queue:span.min(1),pole:tube,belt:tube,monitor:tube,planting:span,
   }).refine(d=>
     d.gold<d.rings&&d.radius<d.shaft&&d.shaft<d.lawn&&d.band<10&&d.rise<d.drop&&2*d.wing<d.pitch,'Invalid terminal profile'),
-  atriumDetails:z.union([z.strictObject({schema:z.literal(2),
+  atriumDetails:z.union([z.strictObject({schema:z.literal(3),
+    chance:unit,flower:tube,track:span,steel:tube,strut:tube,
+  }),z.strictObject({schema:z.literal(2),
     spray:tube,chance:unit,flower:tube,track:span,steel:tube,strut:tube,
   }),z.strictObject({
     brace:tube,cross:tube,soffit:span,depth:span,base:tube,rail:span,grip:tube,post:span,rod:tube,
