@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {checkPassage,compileLattice,lattice,readAssembly} from '../packages/sdk/src/index.ts';
+import {checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readPerimeter,readPlanting} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -41,7 +41,7 @@ const tower=wall.extend({u:coordinate,v:coordinate,radius:size,sign:bounds,
   (!i || r===t.profile[i-1][1] && lo===t.profile[i-1][3])), 'Broken tower course');
 // Keep surveyed millimetres exact, including the scenery envelope.
 const mm=(height:number)=>Math.round(height*1000)/1000;
-const concourse=z.strictObject({
+const legacyCourt=z.strictObject({
   floor:color,paving:color,link:color.optional(),
   inlay:z.strictObject({offset:size,width:size,start:coordinate,end:coordinate}).refine(a=>a.start<a.end),
   pots:z.strictObject({row:coordinate,radius:size.min(2).max(4),height:size.max(2),paint:color,soil:color}),
@@ -50,7 +50,7 @@ const concourse=z.strictObject({
     .transform(c=>({...c,base:mm(c.height+.05),low:mm(c.height-.13),high:mm(c.height+.08),
       pane:mm(c.height-.1),beam:mm(c.height-.16)})).optional(),
 });
-const passage=z.unknown().transform((input,ctx)=>{
+const placed=z.unknown().transform((input,ctx)=>{
   try{
     const a=readAssembly(input);
     for(const {parts,id} of a.groups)for(const {color} of parts)
@@ -61,7 +61,23 @@ const passage=z.unknown().transform((input,ctx)=>{
     return z.NEVER;
   }
 });
-const galleries=z.strictObject({
+const court=z.union([legacyCourt,z.strictObject({floor:color,level:z.number().min(-.05).max(.05),plaza:placed,beds:z.unknown()})])
+  .transform((value,ctx)=>{
+    if(!('plaza' in value))return value;
+    const {beds,plaza,...rest}=value;
+    try{
+      const plants=readPlanting(beds,plaza);
+      for(const bed of plants)if(bed.rows.some(r=>r[3]!==1&&r[3]!==6))throw Error('Unsupported tree slot: '+bed.group);
+      return {...rest,plaza,beds:plants};
+    }catch(e){
+      ctx.addIssue({code:'custom',path:['beds'],message:(e as Error).message});
+      return z.NEVER;
+    }
+  });
+const sign=z.tuple([z.enum(['atrium','garden']),coordinate,coordinate,coordinate,size,size])
+  .refine(([,a,b,z,lo,hi])=>a!==b&&Math.max(Math.abs(a),Math.abs(b))<=16&&Math.abs(z)<=90&&lo>=3&&lo<hi&&hi<=12);
+const gallery=z.strictObject({skywalk:slug,signs:z.array(sign).max(12),perimeter:z.unknown()});
+const legacyGallery=z.strictObject({
   innerCourse:index.min(1).max(21),storey:size.min(3).max(9),underside:color,glazing:color,
   balconies:z.array(z.tuple([size,size])).min(1).max(8),
   skywalk:slug,
@@ -82,29 +98,47 @@ const transit=z.strictObject({
   car:slug,cars:z.array(coordinate).min(1).max(8),stripe:color,
 }).refine(t=>t.cars.every((x,i)=>Math.abs(x)+5.8<t.half&&(!i||x-t.cars[i-1]>=11.6)),'Invalid train spacing');
 const atrium=wall.extend({
-  shell:lattice,concourse,galleries,fountain,terraces,transit,
-  place:slug,u:coordinate,detail:visibility,door:size.max(.2),pool:size.min(14).max(14.5),
+  shell:lattice,concourse:court,galleries:z.union([gallery,legacyGallery]),fountain,terraces,transit,
+  place:slug,u:coordinate,detail:visibility,door:size.max(.2).optional(),pool:size.min(14).max(14.5),
   roof:z.array(z.tuple([size,size,coordinate,size])).length(23),
   veil:z.array(z.tuple([size,size])).min(2).max(32),
-  forecourt:bounds,planters:z.array(size).min(1).max(12),columns:z.array(coordinate).min(1).max(12).optional(),passage:passage.optional(),
+  forecourt:bounds.optional(),planters:z.array(size).min(1).max(12).optional(),
+  columns:z.array(coordinate).min(1).max(12).optional(),passage:placed.optional(),
   tracks:z.tuple([coordinate,coordinate]),piers:z.array(coordinate).min(2).max(16),
   banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}),
 }).refine(({roof,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
   if (roof.length!==23 || !veil.length) return false;
   const [r,d,v,y]=roof[0], [w,end,offset,base]=roof[22];
+  const modern='plaza' in concourse;
+  if(modern?door!==undefined||forecourt||planters||!('perimeter' in g):
+    !door||w*door<7||!forecourt||!planters||!('balconies' in g)||
+    !planters.every(x=>x-concourse.pots.radius>=8&&x+concourse.pots.radius<forecourt.east)||
+    !g.balconies.every(([a,b],i)=>a<roof[g.innerCourse][0]&&b<roof[g.innerCourse][1]&&
+      (!i||a<g.balconies[i-1][0]&&b<g.balconies[i-1][1])))return false;
   return r===d && r<pool && roof.every(([x,z],i)=>!i || x>roof[i-1][0] && z>roof[i-1][1]) &&
-    offset===0 && base>=12 && w>=97 && w*door>=7 && end>=70 && end<80 &&
+    offset===0 && base>=12 && w>=97 && end>=70 && end<80 &&
     veil.every(([h,x],i)=>x<pool && (!i || h>veil[i-1][0])) && Math.abs(veil.at(-1)![0]-y)<.5 &&
     Math.abs(veil.at(-1)![1]-r)<.2 && tracks[0]>=-4.4 && tracks[0]+3.8<tracks[1] && tracks[1]<=.5 && tracks[1]+1.9<v-r &&
     piers.every(x=>Math.abs(x)>pool+3 && Math.abs(x)<w) && banks.radius>pool+6 &&
     banks.radius+t.tiers*banks.pitch+t.wave<w && banks.depth+t.tiers*banks.step+Math.abs(banks.offset)<end &&
-    planters.every(x=>x-concourse.pots.radius>=8&&x+concourse.pots.radius<forecourt.east) &&
-    g.balconies.every(([a,b],i)=>a<roof[g.innerCourse][0]&&b<roof[g.innerCourse][1]&&
-      (!i||a<g.balconies[i-1][0]&&b<g.balconies[i-1][1])) &&
     f.water.radius<pool && f.seat.radius<pool && f.water.level<f.seat.level &&
     f.spray.radius+f.spray.spread<pool && f.rails.every(([radius])=>radius<=pool) &&
     piers.every(x=>Math.abs(x)<transit.half);
-},'Invalid atrium roof, pool or guideway');
+},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage},ctx)=>{
+  if(!('plaza' in concourse)||!('perimeter' in g)||!roof[22])return;
+  const [width,depth,,top]=roof[22];
+  if(!passage)ctx.addIssue({code:'custom',path:['passage'],message:'Missing passage'});
+  try{checkPlaza(concourse.plaza,{half:70,north:62,south:102,clear:8,start:depth});}
+  catch(e){ctx.addIssue({code:'custom',path:['concourse','plaza'],message:(e as Error).message});}
+  try{
+    const {model:p}=readPerimeter(g.perimeter,{count:112,width,depth,
+      barrier:{width:roof[16][0],depth:roof[16][1],height:top,open:[0,1,54,55,56,57,110,111]}});
+    for(const m of [...p.wall,...p.upper]){
+      const paint=m[0]==='face'||m[0]==='band'?m[4]:m[5];
+      if(typeof paint==='string'&&!['pearl','iron','bronze','boutique'].includes(paint))throw Error('Unknown paint: '+paint);
+    }
+  }catch(e){ctx.addIssue({code:'custom',path:['galleries','perimeter'],message:(e as Error).message});}
+});
 
 // Check the retained jambs, not just the cut indices. Local x runs
 // along the frontage; depth points from the door into the hall.
@@ -141,7 +175,8 @@ export const airport=z.strictObject({
       h.v+h.width<extent.south && h.v-h.width>extent.north && h.u-h.depth>extent.west && h.u+h.depth<extent.east &&
       h.depth>aisle.front+aisle.rear));
 },'Invalid terminal, frontage or public aisle').superRefine(({atrium,halls,aisle},ctx)=>{
-  const {passage,columns,concourse:{colonnade,link}}=atrium;
+  const {passage,columns,concourse}=atrium;
+  const {colonnade,link}='plaza' in concourse?{colonnade:undefined,link:undefined}:concourse;
   const issue=(message:string)=>ctx.addIssue({code:'custom',path:['atrium','passage'],message});
   if(passage?columns||colonnade||link!==undefined:!columns||!colonnade||link===undefined)
     issue('Supply either a passage or the complete legacy arcade');
@@ -152,7 +187,7 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  return {schema:garden.passage?2:1,...frame,tower:{...control,...trace(base),
+  return {schema:'plaza' in garden.concourse?3:garden.passage?2:1,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,shell:compileLattice(garden.shell,garden.roof.length),...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),
     overlaps:overlaps.map(volume)};

@@ -169,11 +169,13 @@ export const estuaryDrawings = z.strictObject({
     drop:span,wing:span,rise:span,queue:span.min(1),pole:tube,belt:tube,monitor:tube,planting:span,
   }).refine(d=>
     d.gold<d.rings&&d.radius<d.shaft&&d.shaft<d.lawn&&d.band<10&&d.rise<d.drop&&2*d.wing<d.pitch,'Invalid terminal profile'),
-  atriumDetails:z.strictObject({
+  atriumDetails:z.union([z.strictObject({schema:z.literal(2),
+    spray:tube,chance:unit,flower:tube,track:span,steel:tube,strut:tube,
+  }),z.strictObject({
     brace:tube,cross:tube,soffit:span,depth:span,base:tube,rail:span,grip:tube,post:span,rod:tube,
     spray:tube,chance:unit,flower:tube,track:span,steel:tube,strut:tube,
   }).refine(d=>
-    d.soffit<=d.depth&&d.base<d.post&&d.post<=d.rail&&d.rail<=1.2&&d.grip<d.base&&d.rod<d.grip,'Invalid atriumDetails profile'),
+    d.soffit<=d.depth&&d.base<d.post&&d.post<=d.rail&&d.rail<=1.2&&d.grip<d.base&&d.rod<d.grip,'Invalid atriumDetails profile')]),
   airside:z.strictObject({
     joint:tube,slab:span.min(3),stand:visibility,belly:unit,upper:unit,windows:span.min(.5),width:span,
     stripe:tube,engine:span,blades:count.min(8),twist:tube,blade:tube,roof:span,base:span,hub:span,
