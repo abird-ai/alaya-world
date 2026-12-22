@@ -4,6 +4,45 @@ Private source package, not a published dependency. Import from
 `src/index.ts`. With the root's locked dependencies installed, run
 `bun test` and `bun run build` here. No atlas, host or renderer required.
 
+### Local frames and grids
+
+```ts
+import {ReferenceFrame, RigidPose, metricGrid} from './src/index.ts';
+
+const quay = ReferenceFrame.root();
+const boat = quay.child(t => new RigidPose({x: 2*t, y: 0, z: 0}));
+const seat = boat.child(new RigidPose({x: 1, y: 1, z: -2}));
+const {origin} = seat.relativeTo(quay, 3);       // {x: 7, y: 1, z: -2}
+const grid = metricGrid(1024, 2);                // 256 m
+const cell = grid.locate([origin.x, origin.z]); // [0, -1]
+```
+
+- [RigidPose](src/rigid.ts) maps child metres to parent metres. Supply
+  the origin and orthonormal X and Y axes in the parent; Z is X × Y.
+  Use `toParent` / `toLocal` for points, `rotate` / `unrotate` for directions.
+  For an east/up/south frame, `baselineFrame(start,end)` centres an XZ
+  plan on the directed segment, with +X along it and +Z to its right.
+- [ReferenceFrame](src/frames.ts) binds a pose or a trusted sampler to
+  one immutable parent (≤64 edges). Resolve `source.relativeTo(target, seconds)`
+  once, then reuse the pose for many points. Both branches use the same
+  clock; motion above their common frame is irrelevant. Independent roots
+  cannot be compared. Keep offsets local: ordinary numbers cannot recover
+  detail already rounded away. No velocities, physics or executable content.
+- [metricGrid](src/metric.ts) uses a positive integral power-of-two root
+  width in metres, level 0–30. Use signed `[x,z]` or `[x,y,z]` indices
+  (magnitude < 2⁵¹) only within their frame, grid and level. `index` is the
+  scalar form of `locate`. Cells include the lower edge, exclude the upper.
+  `intersect(min,max)` returns inclusive first and last indices for a closed
+  box; bound the work before iterating. `neighbors` returns edge or face
+  neighbors, not diagonals. Interpret `parent` one level up and `children`
+  one level down. At the root or depth limit these return `undefined` or
+  `[]`, respectively.
+
+These are local calculations, not published cell IDs or a streaming format.
+See [examples and boundary cases](tests/spatial.test.ts).
+
+### Assembly and drawing
+
 - [Area 1](src/areas.ts): `areaParts(city)` splits the approved compact
   input into a root and named parts. `joinAreas(root, read)` takes one
   release-bound reader for all parts; no partial result or inferred owners.

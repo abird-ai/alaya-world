@@ -1,4 +1,7 @@
 export * from './shapes.ts';
+export {RigidPose,baselineFrame,type Vector3} from './rigid.ts';
+export {ReferenceFrame} from './frames.ts';
+export {metricGrid,type Axes} from './metric.ts';
 export {courses,truss,checkRadial,type Courses,type Truss} from './radial.ts';
 export {areaParts,joinAreas,areaLimit,bundleLimit} from './areas.ts';
 export {readDetail,type Detail} from './detail.ts';
