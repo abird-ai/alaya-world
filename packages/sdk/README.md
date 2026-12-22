@@ -266,6 +266,17 @@ Private source package, not a published dependency. Import from
 
 ### Curved shells and railings
 
+- [Hall 1](src/hall.ts): `compileHall(source, slots)` resolves the lattice
+  schedule; `readHall(compiled, slots)` returns the same checked hall and
+  its open bays. Place `at` [x,z] in the host plane; `axis` offsets the
+  shell along local x. The eave supplies the floor radii at both densities.
+  Match the first perimeter ring to the spring and the wall to the eave.
+  Use 8–192 bays and at least one gap.
+  - List 1–9 unique parts in draw order. Require a perimeter. Add an
+    interior aisle with its own clear strip, a passage, plaza, signs,
+    mounted detail, basin, planted strip or trestle as needed. No nesting.
+  - The host checks survey joins, reserved space, routes, tree forms and
+    mounted model bounds. A checked hall alone is not access approval.
 - [Lattice](src/lattice.ts): name the first ring of each pane pitch, starting
   at 1. The compiler checks near and far closure and emits a stride,
   coating count and rib rule per course. Stagger is measured in panes.

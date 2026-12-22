@@ -224,7 +224,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const profile=site.airport.schema>=6?4:site.airport.schema===5?3:site.airport.schema>=3?2:1;
     if(!sketch||('schema' in sketch?sketch.schema:1)!==profile)
       throw new CourtError('Mismatched airport and atriumDetails drawings');
-    const {atrium:{transit,galleries},aisle}=site.airport;
+    const {atrium,aisle}=site.airport;
     kit.mount(aisle.bench,128,paint.changi);
     for (const {pendants:p,height} of site.airport.halls) if (p) {
       const {bounds:b}=kit.mount(p.model,16,{accent:p.colors[0]});
@@ -232,13 +232,22 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       if (p.y-swing+b[1]<3 || p.y+swing+b[4]>height-4)
         throw new CourtError('Hanging detail outside clearance: '+p.model);
     }
-    const skywalk=kit.mount(galleries.skywalk,32,paint.jewel);
-    const links='links' in galleries&&galleries.links;
-    if(links&&skywalk.bounds.some((v,i)=>v!==links.bounds[i]))
-      throw new CourtError('Skywalk mount does not match '+galleries.skywalk);
-    const car=kit.mount(transit.car,64,{...paint.jewel,stripe:transit.stripe});
-    if('trestle' in transit&&car.bounds.some((v,i)=>v!==transit.trestle.load.bounds[i]))
-      throw new CourtError('Guideway mount does not match '+transit.car);
+    const slots=paint.jewel;
+    function mount(id:string,bounds?:number[],stripe?:number){
+      const model=kit.mount(id,stripe===undefined?32:64,stripe===undefined?slots:{...slots,stripe});
+      if(bounds&&model.bounds.some((v,i)=>v!==bounds[i]))
+        throw new CourtError('Hall mount does not match '+id);
+    }
+    if('rooms' in atrium){
+      for(const {parts} of atrium.rooms)for(const p of parts){
+        if(p.kind==='detail')mount(p.id,p.mounts.bounds);
+        if(p.kind==='trestle')mount(p.id,p.model.load.bounds,p.stripe);
+      }
+    }else{
+      const {transit,galleries}=atrium;
+      mount(galleries.skywalk,'links' in galleries?galleries.links?.bounds:undefined);
+      mount(transit.car,'trestle' in transit?transit.trestle.load.bounds:undefined,transit.stripe);
+    }
   }
   if (peninsula && crossings) {
     if (!paint || !('gatePlaza' in paint)) throw new CourtError('Missing plaza paint');

@@ -1,5 +1,6 @@
 import {z} from 'zod';
-import {checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readDetailMounts,readLatticeSection,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../packages/sdk/src/index.ts';
+import {airportHalls} from './airport-halls.ts';
+import {compileHall,checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readDetailMounts,readLatticeSection,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -112,7 +113,8 @@ const trestle=z.unknown().transform((input,ctx)=>{
   catch(e){ctx.addIssue({code:'custom',message:(e as Error).message});return z.NEVER;}
 });
 const transit=z.union([legacyTransit,z.strictObject({trestle,concrete:color,soffit:color,car:slug,stripe:color})]);
-const atrium=wall.extend({
+// Airport 1–7: retire the fixed inventory with those source revisions.
+const legacyAtrium=wall.extend({
   shell:lattice,section:z.unknown().optional(),concourse:court,galleries:z.union([gallery,legacyGallery]),fountain,terraces,transit,
   place:slug,u:coordinate,detail:visibility,door:size.max(.2).optional(),pool:size.min(14).max(14.5),
   roof:z.array(z.tuple([size,size,coordinate,size])).min(3).max(64),
@@ -207,12 +209,24 @@ function fits(h:z.output<typeof hall>,origin:z.output<typeof point>,east:z.outpu
 }
 export const airport=z.strictObject({
   origin:point,east:point,extent:bounds,detail:visibility,halls:z.array(hall).length(4),
-  tower,atrium,apron,overlaps:z.array(wall).max(32),north:route,south:route,
+  tower,atrium:z.union([wall.extend({
+    place:slug,u:coordinate,detail:visibility,pool:size.min(14).max(14.5),rooms:z.array(z.unknown()).min(1).max(2),
+  }),legacyAtrium]),apron,overlaps:z.array(wall).max(32),north:route,south:route,
   aisle:z.strictObject({bench:slug,front:size,rear:size,opening:size.min(6).max(9),rows:size.min(20),columns:size.min(20)}),
+}).transform(({atrium,...site},ctx)=>{
+  if(!('rooms' in atrium))return {...site,atrium};
+  try{
+    const rooms=airportHalls(atrium.rooms,atrium.u,atrium.pool,site.halls[0].v,site.aisle.opening,compileHall);
+    return {...site,atrium:{...atrium,rooms:rooms.map(r=>r.hall)}};
+  }catch(e){
+    ctx.addIssue({code:'custom',path:['atrium','rooms'],message:(e as Error).message});
+    return z.NEVER;
+  }
 }).refine(({origin,east,east:{x,z},north,south,aisle,halls,atrium,apron,extent})=>{
   if (halls.length!==4 || !north.length || !south.length) return false;
   const [gallery]=halls, [u,v]=north[0], [a,b]=north.at(-1)!, [c,d]=south.at(-1)!;
-  const pool=atrium.roof[0][2], back=gallery.v-gallery.depth,linkEnd=-atrium.roof.at(-1)![1];
+  const roof='rooms' in atrium?atrium.rooms[0].roof:atrium.roof;
+  const pool=roof[0][2], back=gallery.v-gallery.depth,linkEnd=-roof.at(-1)![1];
   return x>0 && Math.abs(Math.hypot(x,z)-1)<=.00001 &&
     north.every(([u,v],i)=>!i || (u-north[i-1][0])*z+(v-north[i-1][1])*x>0) &&
     south.every(([u,v],i)=>!i || (u-south[i-1][0])*x-(v-south[i-1][1])*z>0) &&
@@ -220,13 +234,14 @@ export const airport=z.strictObject({
     north.every(([u,v])=>v<=b && Math.abs(u-gallery.u)<aisle.opening) && south.every(([,v])=>v>=d) &&
     gallery.window && gallery.facing==='north' && gallery.u===0 &&
     v>back && v<gallery.v && Math.abs(u)<aisle.opening && apron.south<back && back-apron.south<=1 &&
-    gallery.v<linkEnd && gallery.v>linkEnd-150 && (atrium.columns?.every(v=>v>gallery.v && v<linkEnd)??true) &&
+    gallery.v<linkEnd && gallery.v>linkEnd-150 && ('rooms' in atrium||!atrium.columns||atrium.columns.every(v=>v>gallery.v&&v<linkEnd)) &&
     extent.north<apron.north && extent.west< -apron.half && extent.east>apron.half &&
     halls.slice(1).every(h=>!h.window) && new Set([...halls.map(h=>h.place),atrium.place]).size===5 &&
     halls.every((h,i)=>h.id===i+1 && fits(h,origin,east) && (i===0 || h.facing!=='north' &&
       h.v+h.width<extent.south && h.v-h.width>extent.north && h.u-h.depth>extent.west && h.u+h.depth<extent.east &&
       h.depth>aisle.front+aisle.rear));
 },'Invalid terminal, frontage or public aisle').superRefine(({atrium,halls,aisle},ctx)=>{
+  if('rooms' in atrium)return;
   const {passage,columns,concourse}=atrium;
   const {colonnade,link}='plaza' in concourse?{colonnade:undefined,link:undefined}:concourse;
   const issue=(message:string)=>ctx.addIssue({code:'custom',path:['atrium','passage'],message});
@@ -239,7 +254,7 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  const schema=garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  const schema='rooms' in garden?8:garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
   return {schema,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),

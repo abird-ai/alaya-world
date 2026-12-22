@@ -1,5 +1,5 @@
 import {expect,test} from 'bun:test';
-import {compileLattice,lattice,readDetailMounts,readLatticeSection,type DetailMounts,type LatticeSection} from '../src/index.ts';
+import {compileHall,compileLattice,lattice,readDetailMounts,readLatticeSection,type DetailMounts,type LatticeSection} from '../src/index.ts';
 
 test('every course closes at both distances and coating stays on its own rings',()=>{
   const roof={
@@ -15,11 +15,12 @@ test('every course closes at both distances and coating stays on its own rings',
 
 test('a five-course lantern hall seats its ribs and mirrored lights in the outward frame',()=>{
   const profile=[[1,1,1,14],[3,2.5,.5,16],[6,5,0,15],[9,7,0,11],[10,9,0,6]];
-  const frame=compileLattice(lattice.parse({
+  const shell={
     sections:{near:48,far:24},stagger:0,courses:[{from:1,stride:2}],
     ribs:{every:4,solidThrough:1,radial:.1,diagonal:.08},
     frit:{from:2,coverage:[1],period:3,advance:1,paint:'#654321'},
-  }),profile.length);
+  };
+  const frame=compileLattice(lattice.parse(shell),profile.length);
   const trim:LatticeSection={spring:2,lip:[.1,.3,'gold'],panes:'gold',lift:.01,ribs:[.1,'oak','both']};
   const read=()=>readLatticeSection(trim,profile,frame,['gold','oak']);
   expect(read()).toEqual(trim);
@@ -34,6 +35,16 @@ test('a five-course lantern hall seats its ribs and mirrored lights in the outwa
   const lights:DetailMounts={bounds:[-1,0,-1,1,2,1],at:[[7,8,0,-1],[7,8,0,1]]};
   const mounts=()=>readDetailMounts(lights,[6,8,-2,9,11,2]);
   expect(mounts()).toEqual(lights);
+  const parts=[{kind:'detail',id:'lamp',mounts:lights},{kind:'perimeter',model:{
+    schema:1,gaps:[[23,2]],rings:[[6,5]],wall:[['face',0,0,6,'oak',['glass'],1]],upper:[]}}];
+  const room={schema:1,at:[5,-3],axis:0,count:24,roof:profile,shell,section:trim,level:0,floor:0,parts};
+  const build=()=>compileHall(room,['gold','oak']);
+  expect([...build().open]).toEqual([23,0]);
+  parts.push(parts[0]);
+  expect(build).toThrow(/duplicate/);
+  parts.pop();
+  profile[2][0]=6.25;
+  expect(build).toThrow(/wall join/);
   lights.at[0][3]=1;
   expect(mounts).toThrow(/overlapping/);
   lights.at[0][0]=6;
