@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {checkBanks,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readPerimeter,readPlantedStrip,readPlanting} from '../packages/sdk/src/index.ts';
+import {checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -99,10 +99,15 @@ const legacyTerraces=z.strictObject({
   wave:size.max(5),frequency:size.max(2),clearing:z.tuple([index,index]),density:z.number().min(0).max(1),
 }).refine(t=>t.clearing[0]<=t.clearing[1]&&t.clearing[1]<t.segments,'Invalid clearing');
 const terraces=z.union([legacyTerraces,z.strictObject({...planting,strip:z.unknown()})]);
-const transit=z.strictObject({
+const legacyTransit=z.strictObject({
   half:size.min(60).max(140),level:size.min(10).max(22),gauge:size.max(3.6),concrete:color,soffit:color,
   car:slug,cars:z.array(coordinate).min(1).max(8),stripe:color,
 }).refine(t=>t.cars.every((x,i)=>Math.abs(x)+5.8<t.half&&(!i||x-t.cars[i-1]>=11.6)),'Invalid train spacing');
+const trestle=z.unknown().transform((input,ctx)=>{
+  try{return readTrestle(input,['concrete','soffit','pearl','iron','bronze']);}
+  catch(e){ctx.addIssue({code:'custom',message:(e as Error).message});return z.NEVER;}
+});
+const transit=z.union([legacyTransit,z.strictObject({trestle,concrete:color,soffit:color,car:slug,stripe:color})]);
 const atrium=wall.extend({
   shell:lattice,concourse:court,galleries:z.union([gallery,legacyGallery]),fountain,terraces,transit,
   place:slug,u:coordinate,detail:visibility,door:size.max(.2).optional(),pool:size.min(14).max(14.5),
@@ -110,11 +115,15 @@ const atrium=wall.extend({
   veil:z.array(z.tuple([size,size])).min(2).max(32).optional(),
   forecourt:bounds.optional(),planters:z.array(size).min(1).max(12).optional(),
   columns:z.array(coordinate).min(1).max(12).optional(),passage:placed.optional(),
-  tracks:z.tuple([coordinate,coordinate]),piers:z.array(coordinate).min(2).max(16),
+  tracks:z.tuple([coordinate,coordinate]).optional(),piers:z.array(coordinate).min(2).max(16).optional(),
   banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}).optional(),
 }).refine(({roof,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
   if (roof.length!==23) return false;
   const [r,d,v,y]=roof[0], [w,end,offset,base]=roof[22];
+  if('trestle' in transit){
+    if(!('basin' in f)||tracks||piers)return false;
+  }else if(!tracks||!piers||tracks[0]<-4.4||tracks[0]+3.8>=tracks[1]||tracks[1]>.5||tracks[1]+1.9>=v-r||
+    !piers.every(x=>Math.abs(x)>pool+3&&Math.abs(x)<w&&Math.abs(x)<transit.half))return false;
   if('basin' in f){
     if(veil||!('strip' in t))return false;
   }else if(!veil?.length||!veil.every(([h,x],i)=>x<pool&&(!i||h>veil[i-1][0]))||
@@ -131,17 +140,21 @@ const atrium=wall.extend({
     !g.balconies.every(([a,b],i)=>a<roof[g.innerCourse][0]&&b<roof[g.innerCourse][1]&&
       (!i||a<g.balconies[i-1][0]&&b<g.balconies[i-1][1])))return false;
   return r===d && r<pool && roof.every(([x,z],i)=>!i || x>roof[i-1][0] && z>roof[i-1][1]) &&
-    offset===0 && base>=12 && w>=97 && end>=70 && end<80 &&
-    tracks[0]>=-4.4 && tracks[0]+3.8<tracks[1] && tracks[1]<=.5 && tracks[1]+1.9<v-r &&
-    piers.every(x=>Math.abs(x)>pool+3 && Math.abs(x)<w) &&
-    piers.every(x=>Math.abs(x)<transit.half);
-},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage,terraces:t,u,pool,fountain:f,shell},ctx)=>{
+    offset===0 && base>=12 && w>=97 && end>=70 && end<80;
+},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage,terraces:t,u,pool,fountain:f,shell,transit},ctx)=>{
   if(!('plaza' in concourse)||!('perimeter' in g)||!roof[22])return;
   const [width,depth,,top]=roof[22];
+  let opening=roof[0][0];
   if('basin' in f)try{
-    readBasin(f.basin,{radius:pool,extent:26,paints:['water','seat','iron','bronze','pearl'],
+    const basin=readBasin(f.basin,{radius:pool,extent:26,paints:['water','seat','iron','bronze','pearl'],
       opening:{radius:roof[0][0],height:roof[0][3],sections:shell.sections.far}});
+    opening=Math.max(opening,...basin.fall.rows.map(row=>row[1]));
   }catch(e){ctx.addIssue({code:'custom',path:['fountain','basin'],message:(e as Error).message});}
+  if('trestle' in transit)try{
+    const {level,span:[a,b]}=transit.trestle;
+    if(a< -140||a> -60||b<60||b>140||level<10||level>22)throw Error('Guideway outside airport span');
+    checkCrossing(transit.trestle,{width:roof[16][0],depth:roof[16][1],x:u,z:roof[0][2],aisle:8,orbit:pool+6,opening});
+  }catch(e){ctx.addIssue({code:'custom',path:['transit','trestle'],message:(e as Error).message});}
   if('strip' in t)try{
     const strip=readPlantedStrip(t.strip,t.foliage.length);
     checkBanks(strip,{x:u,z:roof[0][2],radius:pool+6,clear:8,width:roof[16][0],depth:roof[16][1]});
@@ -208,7 +221,7 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  const schema='basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  const schema='trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
   return {schema,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,shell:compileLattice(garden.shell,garden.roof.length),...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),
