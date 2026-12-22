@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {atriumFrame,checkAtrium,checkEntry,doorCuts,readConcourse} from './concourse.ts';
 import {barrel,barrelProfile,skylight} from './city-roof.ts';
-import {gallery as arcade} from '../packages/sdk/src/index.ts';
+import {baselineFrame,gallery as arcade} from '../packages/sdk/src/index.ts';
 import {bounds,color,coordinate,footprint,index,label,offsetsCm,point,segment,size,survey,validSegment,visibility,way} from './city-shapes.ts';
 
 const frame = segment.safeExtend({edge: index});
@@ -185,9 +185,7 @@ export const shoppes = z.strictObject({
   }
   // Express the first mapped node in the frontage frame. The approach
   // must overlap the roof landing and enclose the start of the deck.
-  const {start:p,end:q} = frame,dx = q.x-p.x,dz = q.z-p.z,w = Math.hypot(dx,dz);
-  const east = bridge.path[0].x-(p.x+q.x)/2,south = bridge.path[0].z-(p.z+q.z)/2;
-  const along = (east*dx+south*dz)/w,inland = (south*dx-east*dz)/w;
+  const {x:along,z:inland} = baselineFrame(frame.start,frame.end).local(bridge.path[0]);
   const [[l,a0],[m,b0],[u,b1],[r,a1]] = t.walk;
   if (lift.right>=t.turn || t.turn>=-2.5 || t.lobby.at(-1)![0]!==0 ||
       t.lobby.at(-1)![1]+t.roofApron!==halls[1][1] ||

@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
+import {radians as rad, wgs84} from './earth-frame.ts';
 
 export const way = z.string().regex(/^way\/[1-9]\d{0,12}$/);
 export const node = z.int().positive();
@@ -31,7 +32,7 @@ const layer = z.object({
   })).max(128),
 });
 
-const rad = Math.PI / 180, a = 6378137, f = 1 / 298.257223563, e = f * (2 - f);
+const {a,e} = wgs84;
 function meridian(p: number) {
   return a * ((1-e/4-3*e**2/64-5*e**3/256)*p
     - (3*e/8+3*e**2/32+45*e**3/1024)*Math.sin(2*p)

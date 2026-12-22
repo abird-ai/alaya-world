@@ -2,7 +2,7 @@
 import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
 import {areaLimit} from '../packages/sdk/src/areas.ts';
-import {cityAreas, cityCatalog, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
+import {cityAreas, cityCatalog, cityCells, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
 import type {PreviewTool} from './preview.ts';
 
 const args = process.argv.slice(2);
@@ -11,7 +11,9 @@ const [command, district, ...extra] = args;
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
   alaya-world [--workspace <region>] city|areas|package <district>
-  alaya-world [--workspace <region>] assemble <district> <geography> <new-directory>
+  alaya-world [--workspace <region>] cells <district> <level>
+  alaya-world [--workspace <region>] assemble|sectors <district> <geography> <new-directory>
+  alaya-world [--workspace <region>] rejoin <district> <candidate> <new-directory>
   alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
@@ -101,14 +103,17 @@ try {
     console.log(usage);
   } else if (command === 'city' && district && !extra.length) {
     console.log(cityJSON(workspace(root).city(district)));
+  } else if (command === 'cells' && district && extra.length === 1) {
+    if (!/^(0|[1-9]\d?)$/.test(extra[0]!)) throw new CourtError('Expected an integer Earth level');
+    console.log(JSON.stringify(cityCells(workspace(root).city(district),Number(extra[0])),null,2));
   } else if (command === 'areas' && district && !extra.length) {
     const parts = cityAreas(workspace(root).city(district));
     const rows = Array.from(parts, ([key,{length:bytes}]) => ({key,bytes,remaining:areaLimit-bytes}));
     console.log(JSON.stringify(rows,null,2));
   } else if (command === 'package' && district && !extra.length) {
     process.stdout.write(cityPackage(workspace(root).city(district)));
-  } else if (command === 'assemble' && district && extra.length === 2) {
-    console.log(JSON.stringify(workspace(root).assemble(district, extra[0]!, extra[1]!)));
+  } else if ((command === 'assemble' || command === 'sectors' || command === 'rejoin') && district && extra.length === 2) {
+    console.log(JSON.stringify(await workspace(root)[command](district, extra[0]!, extra[1]!)));
   } else if (command === 'catalog' && args.length > 1 && args.length <= 65 && args.length % 2 === 1) {
     const cities = [];
     for (let i = 1; i < args.length; i += 2) cities.push(workspace(args[i]!).city(args[i+1]!));

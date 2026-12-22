@@ -1,0 +1,136 @@
+import {areaLimit} from '../packages/sdk/src/areas.ts';
+import {cityAreas, type compileCity} from './city.ts';
+import {CourtError} from './court.ts';
+import {objectStore, sectorBuilder} from './sectors.ts';
+import {enclose, include, localCover, streetCover, type Box, type Cover} from './street-cover.ts';
+import type {Point} from './singapore.ts';
+
+type City = ReturnType<typeof compileCity>;
+
+// Compiled surveys have two encodings: offsets from the first vertex (cm)
+// or incremental displacements (steps). Preserve the complete directed path.
+function survey(shape: {foot: Point} & ({steps: number[]} | {cm: number[]})) {
+  const {foot} = shape, steps = 'steps' in shape;
+  const b = enclose([foot]), offsets = steps ? shape.steps : shape.cm;
+  let x = 0, z = 0;
+  for (let i = 0; i < offsets.length; i += 2) {
+    x = (steps ? x : 0)+offsets[i]; z = (steps ? z : 0)+offsets[i+1];
+    include(b,foot.x+x/100,foot.z+z/100);
+  }
+  return b;
+}
+
+// Keep existing whole assemblies as the unit of admission. Bind by typed
+// source field, never the spelling of a district, area or destination.
+function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
+  const owners = new Map<string,string>(), resident = new Set(Object.keys(city.areas ?? {}));
+  for (const [area,fields] of Object.entries(city.areas ?? {})) for (const field of fields) owners.set(field,area);
+  function place(field: string, box: Box, pad: number) {
+    const name = owners.get(field);
+    if (!name) return; // The common City 1 root already supplies it.
+    cover({kind:'area',name},box,pad);
+    resident.delete(name);
+  }
+  const layout = city.layout;
+  if (layout?.airport) {
+    const {extent,origin,east,detail} = layout.airport;
+    const corners = [extent.west,extent.east].flatMap(u => [extent.north,extent.south].map(v =>
+      ({x:origin.x+east.x*u-east.z*v,z:origin.z+east.z*u+east.x*v})));
+    const box = enclose(corners);
+    // The terminal drawing anchors the finish when the survey stays in the root
+    // or in a different area. A combined selection still has just one envelope.
+    place('layout.airport',box,detail);
+    if (owners.get('art.drawings.terminal') !== owners.get('layout.airport'))
+      place('art.drawings.terminal',box,detail);
+  }
+  if (layout?.coast) {
+    const c = layout.coast;
+    place('layout.coast',survey(c.park),120);
+    place('layout.coast',survey(c.shore),Math.max(...c.anchorage.rows.map(row => row.depth+row.spread)));
+    place('layout.coast',enclose(c.jetty.line),64);
+  }
+  if (layout?.downtown) {
+    const d = layout.downtown;
+    place('layout.downtown',d.chinatown,d.detail);
+    for (const site of [d.ion,...d.stations]) place('layout.downtown',survey(site),d.detail);
+  }
+  if (layout?.inland) {
+    const {hill,botanic,reservoir} = layout;
+    if (reservoir) place('layout.reservoir',reservoir.bounds,120);
+    for (const park of layout.inland.parks) {
+      const same = (p?: Point) => p && p.x === park.foot.x && p.z === park.foot.z;
+      if (same(hill?.park)) place('layout.hill',survey(park),120);
+      if (same(botanic?.park)) place('layout.botanic',survey(park),120);
+    }
+  }
+  if (layout?.marina) {
+    const m = layout.marina;
+    for (const [group,fronts] of Object.entries(m.fronts))
+      for (const front of fronts) place('layout.marina.fronts.'+group,survey(front),60);
+    place('layout.marina.gardens',enclose(m.gardens.boundary),100);
+    place('layout.marina.grove',enclose(m.grove.skyway.path),64);
+    for (const ring of m.grove.rings) place('layout.marina.grove',survey(ring),32);
+    for (const pier of m.quay.piers) place('layout.marina.quay',enclose(pier.line),48);
+    place('layout.marina.terrace',m.terrace.section.bounds,48);
+    place('layout.marina.shoppes',m.shoppes.bounds,80);
+    place('layout.marina.shoppes',enclose(m.shoppes.bridge.path),80);
+    const {quay,sweep,arms,approach} = m.helix;
+    place('layout.marina.helix',enclose([...quay,...sweep.spine,...arms.map(a => a.end)]),approach.width);
+    place('layout.marina.shore',m.shore.bounds,100);
+    place('layout.marina.water.launches',enclose(m.water.launches.path),48);
+    place('layout.marina.water.crews',enclose(m.water.crews.path),48);
+    place('layout.marina.water.dinghies',enclose(m.water.dinghies.path),48);
+  }
+  if (layout?.peninsula) {
+    const p = layout.peninsula, bay = new Set(layout.groups.bayBridge);
+    // Trace both banks and the connecting decks, including ramps, toll lanes
+    // and the walk to the overlook. The sight range is not the deck width.
+    for (const way of p.survey.ways)
+      place(bay.has(way.way) ? 'layout.peninsula.bay' : 'layout.peninsula.span',survey(way),way.half+64);
+    place('layout.peninsula.span',enclose([p.span.south,p.span.north,p.span.toll.plaza]),160);
+    place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
+    for (const wall of p.survey.walls) place('layout.peninsula.skyline',survey(wall),p.districts.range);
+    const {districts:d, harbor:{floats}} = p;
+    for (const point of [d.pier.center,d.wharf.center,d.gate.center,d.column.center,d.bends,d.flags.focus])
+      place('layout.peninsula.districts',enclose([point]),d.range);
+    place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
+    place('layout.peninsula.harbor',enclose([floats.start]),floats.interval*floats.count+floats.width);
+    for (const fleet of p.harbor.fleets) for (const {start,step,sway} of fleet.rows) {
+      const end = {x:start.x+step.x*(fleet.count-1),z:start.z+step.z*(fleet.count-1)};
+      place('layout.peninsula.harbor',enclose([start,end]),64+Math.abs(sway?.amplitude ?? 0));
+    }
+  }
+  if (walks && city.grid.projection === 'svy21') {
+    // Only bodies just compiled by the regional walk readers, never arbitrary input.
+    const map = JSON.parse(new TextDecoder().decode(walks));
+    for (const role of city.walks) {
+      const {frame,reader,blocks,walk,route} = map[role].body;
+      const points: Point[] = reader === 3 ? [...walk,...blocks.flatMap((b: {points: Point[]}) => b.points)] : route;
+      const box = enclose(points.map(p => ({x:p.x+frame.east-city.grid.x,z:p.z+city.grid.z-frame.north})));
+      place(reader === 3 ? 'art.drawings.estate' : 'layout.marina.promontory',box,100);
+    }
+  }
+  // No guessed placement for an unrecognized contribution.
+  return [...resident].sort();
+}
+
+// Input files come from the same digest-checked preparation as assemble.
+export function compileSectors(city: City, files: Map<string,Uint8Array>, cityDigest: string) {
+  const store = objectStore(), builder = sectorBuilder(store), cover = localCover(city.grid,builder.add);
+  const counts = streetCover(city.grid,files.get('roads.bin')!,files.get('context.bin')!,cover);
+  const resident = assemblies(city,files.get('walks.json'),cover);
+  const {index,stats} = builder.finish();
+  const parts = cityAreas(city), base = store.put(parts.get(city.key)!);
+  const areas = Object.fromEntries(Object.keys(city.areas ?? {}).sort().map(name =>
+    [name,store.put(parts.get(city.key+'/'+name)!)]));
+  const assets = Object.fromEntries(Array.from(files,([name,bytes]) => [name,store.put(bytes,true)]));
+  const directory = {schema:1,cityDigest,frame:city.grid.frame,walkFrame:city.walkFrame,counts,base,areas,resident,assets,index};
+  const body = Buffer.from(JSON.stringify(directory));
+  if (body.length > areaLimit) throw new CourtError('Sector directory exceeds 512 KiB');
+  const objects = store.objects;
+  const bytes = (list: Iterable<Uint8Array>) => Array.from(list).reduce((sum,b) => sum+b.length,0);
+  const streetBytes = bytes(Array.from(files).filter(([name]) => name.endsWith('.bin')).map(([,data]) => data));
+  const summary = {key:city.key,counts,...stats,streetBytes,areaBytes:bytes(parts.values()),resident,
+    objects:objects.size,totalBytes:bytes(objects.values())+body.length};
+  return {body,objects,summary,directory};
+}

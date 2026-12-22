@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.57 tool. `city` checks one district. `catalog` checks the
+Use the local dev.62 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -72,6 +72,178 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   the visible run. These rows neither enable driving nor change grade.
 - Compilation never installs a city. Review physical compatibility,
   database notices and art rights separately.
+
+## Inspect Earth cells
+
+Local inspection only. No street packs, generated files or published
+sectors required. From the World checkout:
+
+```sh
+bun src/cli.ts --workspace ../alaya-world-sg cells singapore 15
+bun src/cli.ts --workspace ../alaya-world-us cells san-francisco 15
+```
+
+`cityCells(workspace(root).city(district), level)` groups compiled place
+points by cell. Each group gives its key, geographic origin and offsets
+from that origin in east/up/south metres. A place can have both a map
+`center` and a `view` or street `approach`. Resolve `unresolvedStarts` from
+walk or road geometry; **never** substitute the map centre. Point samples
+are not footprints, availability, ownership, safe landings or fetch keys.
+
+### Grid operations
+
+```ts
+import {earthGrid, earthCoverage, earthFrame, earthPosition} from '@alaya/world';
+
+const point = {lat: 1.3, lon: 103.8};
+const cell = earthGrid.locate(point, 15); // '1301012001231200'
+const nearby = earthGrid.intersect(point, 390, 15);
+const local = earthFrame(earthGrid.center(cell)).toLocal(earthPosition(point));
+const selection = earthCoverage(nearby);
+selection.neighbors(cell); // only selected cells with a shared edge
+```
+
+- [Earth grid](../src/earth.ts): WGS84 geodetic degrees, latitude ±90,
+  longitude ±180. Use the ellipsoid **normal** on the unit sphere. The
+  poles have one meridian; ±180° coincide. Dominant axis selects a face
+  (+X, +Y, +Z, −X, −Y, −Z). Ties prefer X, then Y, then Z. Quadratic
+  face spacing reduces area variation. Internal edge ties go to the high
+  index; the outer edge stays on the selected face.
+- `address(cell)` ↔ `key({face,level,i,j})`. A string of 1–31 digits:
+  face then one quadrant per level, most significant first, digit =
+  i bit + twice the j bit. Preserve leading zeroes. Prefixes are ancestors,
+  not regional paths. These are **not** S2 IDs. `parent` stops at a face;
+  `children` stops at level 30. `neighbors` returns −i, +i, −j, +j order,
+  folding and reversing offsets across oriented seams. No diagonals.
+- `bounds` returns four corners in winding order, joined by great-circle
+  arcs. `intersect(point, radiusMetres, level)` tests a closed spherical
+  cap, including edge and vertex contacts. Radius uses the mean sphere
+  (6,371,008.8 m), not an ellipsoidal survey distance. A zero-radius
+  query may touch several cells; `locate` always chooses one.
+- `earthCoverage(leaves)` accepts distinct, non-overlapping keys at mixed
+  levels. `at(point)` returns the covering leaf or `undefined`.
+  `neighbors(leaf)` walks only touching branches, including finer leaves
+  on another face. Merge object references **before** indexing. Cap and
+  neighbor queries refuse more than 4,096 results rather than truncate;
+  an excessive edge walk also fails. Coarsen or partition the selection.
+- [Frames](../src/earth-frame.ts): `earthPosition(point, height)` and
+  `earthFrame(point, height)` use Earth-centred, Earth-fixed metres and
+  WGS84 ellipsoidal height (default zero). Local up includes curvature
+  relative to the origin; it is not terrain height. Preserve each pack's
+  own projection, vertical datum and support. See [seam tests](../tests/earth.test.ts).
+
+## Compile sparse sectors
+
+Local inspection, **not** a published format or an application
+distribution. Use the same reviewed inputs as [assemble](#assemble-an-offline-distribution)
+and a fresh output directory:
+
+```sh
+alaya-world --workspace ../alaya-world-sg sectors singapore "$geography" "$out"
+```
+
+`workspace(region).sectors(district, geography, out)` validates the entire
+selection first. It writes unique content to `objects/<sha256>`, writes
+`sectors.json` last and returns counts and byte costs. Keep the output
+in ignored scratch. Do not use a region-provided program or issue a
+network request to resolve a reference.
+
+```text
+sectors.json · one City 1 digest, grid and walk frame
+├─ base + areas      exact Area 1 objects; resident lists unplaced groups
+├─ assets            geography, optional walk map and guide images
+└─ index             prefix pages → occupied sector objects
+                       ├─ roads / features / trees → packed row numbers
+                       └─ areas → named assembly slots
+```
+
+- [Street envelopes](../src/street-cover.ts): take full SGR1 polylines,
+  SGC2 rings including tower extents, and trees. Use broad local bounds
+  with width allowances, converted to conservative spherical caps. Keep
+  original row numbers, not just OSM IDs: a way can have several records.
+- [Assembly envelopes](../src/city-sectors.ts): bind whole groups by
+  surveyed fields, paths and site extents, including both bridge banks.
+  No inferred ownership from map labels. The base, unplaced groups and
+  separate pack dependencies stay required. Local footprints do **not**
+  qualify unloading, distant visibility, collision or traversal.
+  The owners of `layout.airport` and `art.drawings.terminal` share one
+  rotated survey envelope, even when one is in the root. Group the
+  terminal, apron, airframe and atrium drawings, paints and dedicated
+  mounted model bodies with the terminal drawing. Keep shared models,
+  display placements and required site data available at startup.
+- [Packing](../src/sectors.ts): begin at Earth level 11. Above 64 KiB of
+  actual compact UTF-8, refine touching quadrants down to level 17. Keep
+  members common to all four at the parent. A sector can have descendants;
+  this is not a non-overlapping leaf list for `earthCoverage`. Index pages
+  store at most 128 entries and skip unary prefixes. Directory, each page,
+  each sector and each Area 1 object must fit 512 KiB including envelopes.
+  A dense unsplittable body above the ceiling fails the entire compile.
+- Bound one selection to 900,000 packed rows, one million envelopes,
+  eight million placement visits, 16,384 objects and 192 MiB of unique
+  object bytes. Geography and pictures also retain their individual
+  limits. No author-defined dependency edges. These are compiler ceilings,
+  not residency budgets.
+- For an offline query, follow matching prefixes, including ancestor
+  sectors. Union each role's rows and area names **before** binding.
+  Verify byte length and SHA-256 against the selected directory and pages.
+  Never load one copy of a building per cell. The full unique byte count
+  includes the directory, pictures and external packs. It is not the size
+  of a browser visit. Changing only paint can replace an assembly digest
+  and directory without changing a sector or page.
+
+### Query a mixed-resolution edge
+
+On a [verified candidate](#rejoin-a-complete-candidate), call
+[`sectorMembers(directory, readVerified, {lat, lon}, radiusMetres)`](../src/sector-query.ts).
+Supply a synchronous reader of local bytes checked against each reference's
+size and SHA-256. A missing matching object must throw, not produce an
+empty sector. This is offline inspection, not partial admission.
+
+- Follow every prefix touched by the closed cap. Include matching parent
+  sectors as well as finer neighbors. At radius zero an exact edge can
+  still require more than one cell.
+- The result has four sets: `areas` (including resident names), `roads`,
+  `features` and `trees`. Filter the selected atlas by row membership,
+  preserving its original order. Do not merge row numbers across roles
+  or selections. The [mixed-depth test](../tests/sectors.test.ts) covers
+  a coarse neighbor, two fine leaves and an inherited crossing.
+- Include the full local tile margin. Query distant scenery separately;
+  the walking radius alone does not cover the skyline.
+
+### Project area footprints
+
+For an area-only query over a [verified candidate](#rejoin-a-complete-candidate),
+use [`sectorFootprints(directory, readVerified)`](../src/sector-query.ts)
+at build time with the [same checked reader](#query-a-mixed-resolution-edge).
+The result maps each area to its occupied cells, including parent sectors;
+`null` means always resident. An absent leaf fails the projection.
+
+`sectorAreas(footprints, {lat, lon}, radiusMetres)` returns sorted names
+intersecting the closed cap, including resident names. A consumer can
+query just selected entries if it already holds every other dependency.
+Bind the projection to the same selection. This avoids reading packed
+row lists for a drawing lookup; it does not replace the packs, authorize
+partial assembly or add a wire format.
+
+## Rejoin a complete candidate
+
+```sh
+alaya-world --workspace ../alaya-world-sg rejoin singapore "$out" "$new"
+```
+
+- Use the same reviewed region and compiler as for `sectors`. The CLI
+  takes the packs, pictures and walk map from **candidate objects**, not
+  the original geography directory. It reproduces the expected graph
+  locally and checks the directory and every referenced object, including
+  index pages and sector leaves. No paths or sizes come from unchecked data.
+- The SDK joins the verified root and named areas. The resulting City 1
+  bytes must match the regional selection before any output is created.
+  A missing or changed dependency fails the whole operation.
+- `await workspace(region).rejoin(district, candidate, out)` and the CLI
+  produce the same fresh city directory and selection entry as
+  [assemble](#assemble-an-offline-distribution). Compare both outputs
+  before using the candidate. This is an offline check of the **full**
+  selection, not an independent trust source or a partial reader.
 
 ## Assemble an offline distribution
 

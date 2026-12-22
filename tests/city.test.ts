@@ -3,7 +3,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {join} from 'node:path';
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
-import {cityCatalog, cityPackage, compileCity, workspace} from '../src/index.ts';
+import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, workspace} from '../src/index.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city-coast.ts';
 import {estuaryDrawings} from '../src/city-drawings.ts';
@@ -230,6 +230,23 @@ function sample() {
   return {region, pack, map, home, pier};
 }
 
+test('Earth inspection distinguishes map centres and landings without changing City 1', () => {
+  const {region,map,home,pier} = sample();
+  const road = {...pier,id:'lane',path:'/lane',center:map.center,start:{road:'Ferry Lane'}};
+  const city = compileCity(region,'sample',map,[home,pier,road]);
+  const before = cityPackage(city);
+  const {cells,unresolvedStarts} = cityCells(city,15);
+  expect(unresolvedStarts).toEqual(['lane']);
+  expect(cells).toHaveLength(1);
+  const [{origin,anchors}] = cells;
+  expect(anchors.map(a => [a.place,a.role])).toEqual([
+    ['sample','view'],['pier','center'],['pier','view'],['lane','center'],
+  ]);
+  const point = earthFrame(origin).toParent(anchors[0].offset);
+  for (const axis of ['x','y','z'] as const) expect(point[axis]).toBeCloseTo(earthPosition(map.center)[axis],7);
+  expect(cityPackage(city)).toEqual(before);
+});
+
 test('a plain city places a display without a site kit and pays for every instance',()=>{
   const {region,map,home,pier}=sample();
   const pose={x:1,y:9,z:2,angle:0,range:80};
@@ -242,23 +259,51 @@ test('a plain city places a display without a site kit and pays for every instan
   expect(()=>build(1,'missing')).toThrow(/mount/);
 });
 
-test('assembly uses only the pinned local parts and refuses drift or replacement', () => {
+test('assembly and sector rejoin require the complete pinned local inputs', async () => {
   const {region, map, home, pier} = sample();
-  const bytes = Buffer.from('map'), pack = {bytes:bytes.length, sha256:createHash('sha256').update(bytes).digest('hex')};
+  function street(magic: string, counts: object, payload = 0) {
+    const header = JSON.stringify({frame:map.grid.frame,origin:[map.grid.x,map.grid.z],
+      axes:'east,south',units:'cm',sha256:map.packs.roads.sha256,...counts});
+    const bytes = Buffer.alloc(8+header.length+payload);
+    bytes.write(magic); bytes.writeUInt32LE(header.length,4); bytes.write(header,8);
+    return bytes;
+  }
   mkdirSync('.cache', {recursive:true});
   const root = mkdtempSync('.cache/city-'), dir = join(root, 'districts/sample');
   try {
     mkdirSync(dir, {recursive:true});
     writeFileSync(join(root, 'region.json'), JSON.stringify(region));
     writeFileSync(join(dir, 'places.json'), JSON.stringify([home,pier]));
-    const packs = {roads:pack, detail:pack, context:pack};
-    writeFileSync(join(dir, 'city.json'), JSON.stringify({...map, packs}));
-    for (const key of Object.keys(packs)) writeFileSync(join(root, key + '.bin'), bytes);
+    function pack(name: string, bytes: Buffer) {
+      writeFileSync(join(root,name+'.bin'),bytes);
+      return {bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+    }
+    const packs = {roads:pack('roads',street('SGR1',{ways:0,refs:0,nodes:0})),detail:pack('detail',Buffer.from('map')),
+      context:pack('context',street('SGC2',{features:0,points:0,trees:1,towers:[]},19))};
+    writeFileSync(join(dir, 'city.json'), JSON.stringify({...map, packs, areas:{pier:['art.facades']}}));
     const run = workspace(root), output = join(root, 'selection');
     expect(run.assemble('sample', root, output).key).toBe('sample');
     expect(readFileSync(join(output, 'city.json')).equals(cityPackage(run.city('sample')))).toBe(true);
     expect(() => run.assemble('sample', root, output)).toThrow(/fresh/);
+    const candidate = join(root,'candidate'), copy = join(root,'copy');
+    run.sectors('sample',root,candidate);
     writeFileSync(join(root, 'roads.bin'), 'new');
     expect(() => run.assemble('sample', root, join(root,'changed'))).toThrow(/geography/);
+    await run.rejoin('sample',candidate,copy);
+    for (const name of ['city.json','roads.bin','context.bin','detail.bin'])
+      expect(readFileSync(join(copy,name))).toEqual(readFileSync(join(output,name)));
+
+    // A corrupt leaf must fail even though the full reader only needs the packs.
+    const {index} = JSON.parse(readFileSync(join(candidate,'sectors.json'),'utf8'));
+    const {sectors} = JSON.parse(readFileSync(join(candidate,'objects',index.sha256),'utf8'));
+    const leaf = sectors[0][1], path = join(candidate,'objects',leaf.sha256), original = readFileSync(path);
+    writeFileSync(path,Buffer.alloc(leaf.bytes));
+    const retry = join(root,'retry');
+    await expect(run.rejoin('sample',candidate,retry)).rejects.toThrow(/sector object/);
+    writeFileSync(path,original);
+    await run.rejoin('sample',candidate,retry);
+    packs.roads = pack('roads',Buffer.from('map'));
+    writeFileSync(join(dir,'city.json'),JSON.stringify({...map,packs}));
+    expect(() => run.sectors('sample',root,join(root,'invalid'))).toThrow(/SGR1/);
   } finally { rmSync(root, {recursive:true, force:true}); }
 });

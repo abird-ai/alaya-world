@@ -1,6 +1,8 @@
 import {z} from 'zod';
 import {estuaryDrawings,peninsulaDrawings} from './city-drawings.ts';
 import {areaParts} from '../packages/sdk/src/index.ts';
+import {earthGrid} from './earth.ts';
+import {earthFrame, earthPosition, type Geographic} from './earth-frame.ts';
 import {CourtError, registered, slug} from './court.ts';
 import {detailBindings,details} from './city-details.ts';
 import {palettes} from './city-palettes.ts';
@@ -278,6 +280,39 @@ export function compileCity(region: unknown, district: string, source: unknown, 
 }
 
 type City = ReturnType<typeof compileCity>;
+
+// Inspection of declared points, never a coverage claim. Named walks and
+// street lookups need their own geometry; a map centre is not a landing.
+export function cityCells(city: City, level: number) {
+  if (!Number.isInteger(level) || level < 0 || level > earthGrid.maxLevel)
+    throw new CourtError('Expected an Earth level from 0 to '+earthGrid.maxLevel);
+  type Role = 'center' | 'view' | 'approach';
+  type Anchor = {place: string; role: Role; offset: ReturnType<typeof earthPosition>};
+  const groups = new Map<string, {origin: Geographic; frame: ReturnType<typeof earthFrame>; anchors: Anchor[]}>();
+  const unresolvedStarts: string[] = [];
+  function add(place: string, role: Role, point: Geographic) {
+    const cell = earthGrid.locate(point,level);
+    let group = groups.get(cell);
+    if (!group) {
+      const origin = earthGrid.center(cell);
+      group = {origin, frame: earthFrame(origin), anchors: []};
+      groups.set(cell,group);
+    }
+    group.anchors.push({place,role,offset:group.frame.toLocal(earthPosition(point))});
+  }
+  for (const {id,center,start} of city.places) {
+    if (center) add(id,'center',center);
+    if (typeof start === 'string') unresolvedStarts.push(id);
+    else if ('view' in start) add(id,'view',start.view);
+    else if (start.approach) add(id,'approach',start.approach);
+    else unresolvedStarts.push(id);
+  }
+  const cells = Array.from(groups.keys()).sort().map(cell => {
+    const {origin,anchors} = groups.get(cell)!;
+    return {cell,origin,anchors};
+  });
+  return {level,cells,unresolvedStarts};
+}
 
 export function cityAreas(city: City) {
   try { return areaParts(city); }

@@ -134,17 +134,33 @@ Separate imported facts, community corrections, architectural interpretation and
 experience additions. An upstream data refresh must not erase an authored temple
 or mistake an imagined garden for a verified geographic feature.
 
-Use a global geographic reference for atlas placement, regional metric frames for
-compilation, and nearby local coordinates for rendering. Contracts must state
-axis order, units, horizontal reference and vertical datum. Terrain elevations
-from incompatible references cannot be joined without a defined conversion.
+Use a global geographic reference for Earth atlas placement, regional metric
+frames for compilation, and nearby local coordinates for rendering. State
+axis order, units, horizontal reference and vertical datum in each contract.
+Joining incompatible elevation references requires a defined conversion.
+
+The [local SDK](../packages/sdk/README.md#local-frames-and-grids) needs no
+planetary coordinates. Optional parent frames express relative placement at
+one instant, not containment, authority or connectivity. Resolve nearby
+points through their closest common frame, not a universal origin. Keep
+geographic projection and datum conversion in the Earth kit.
 
 A country may need several metric frames. Do not use one country bounding box as
 a streaming unit or assume that all country geometry fits a single projection.
 Islands, territories and antimeridian crossings require explicit geometry.
 
+Use the [Earth grid](CITIES.md#grid-operations) for position-based
+queries across all regions. Its six face trees have no country or city
+level. Geometric adjacency needs no publisher catalog. A sparse selection
+can resolve coarser or finer neighbors without implying publication.
+
 Precincts and buildings can cross streaming-cell boundaries. Their semantic
 identity remains independent of the grid used to distribute their assets.
+Use [cells](CITIES.md#inspect-earth-cells) for declared anchors and
+[sectors](CITIES.md#compile-sparse-sectors) for a separate, local candidate
+from actual geometry. Keep shared geography and assemblies whole. Sector
+members refer to stable slots in one exact selection; the directory binds
+the slots to immutable objects. Never mix rows from different selections.
 
 ## 6. Compiler and public preview
 
@@ -213,9 +229,11 @@ Retirement is separate from selecting a new release.
 GitHub stores authorship and source history. Published content is delivered by a
 static origin or object store/CDN, with immutable addresses derived from digests.
 
-Use small hierarchical manifests: atlas, region, sector and relevant cell/object
-references. Do not download a planet-sized manifest or every building in a city
-when opening the application.
+Target a sparse spatial index with small pages of cell and object references.
+Regional publishing boundaries do not dictate grid levels. Resolve coverage
+by position, including unnamed places and seams between publishers. Do not
+download a planet-sized manifest on entry. Today's Area 1 selections still
+require all named parts of the selected city.
 
 Stage compact playable content first and detail within explicit resource budgets.
 Measure encoded size, decoded memory, GPU residency and temporary overlap during

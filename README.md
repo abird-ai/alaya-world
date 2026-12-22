@@ -2,7 +2,9 @@
 
 The public authoring home for a collaboratively built world of real places.
 **Status: local authoring.** The SDK and CLI compile [city selections](docs/CITIES.md)
-for Singapore and San Francisco. The [court tools](docs/COURTS.md) support
+for Singapore and San Francisco, including an offline
+[sparse sector candidate](docs/CITIES.md#compile-sparse-sectors).
+The [court tools](docs/COURTS.md) support
 original layouts and two Singapore walks. A matching local Solo app supports
 [paired browser control](docs/COURTS.md#connect-your-own-browser) and
 [watching one district](docs/COURTS.md#watch-one-district).
