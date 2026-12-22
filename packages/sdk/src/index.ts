@@ -22,3 +22,4 @@ export {readAssembly,checkPassage,checkPlaza,readPlanting,type Assembly,type Pla
 export {readPerimeter,type Perimeter} from './perimeter.ts';
 export {checkBanks,readPlantedStrip,type PlantedStrip} from './planted-strip.ts';
 export {readBasin,type Basin} from './basin.ts';
+export {readTrestle,checkCrossing,type Trestle} from './trestle.ts';

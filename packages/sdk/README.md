@@ -117,6 +117,22 @@ Private source package, not a published dependency. Import from
   - At most 256 sheets and 6,144 quad equivalents total. Charge one per
     section for the disk, each course and each fall interval, two per
     post and one per sheet before expanding.
+- [Trestle 1](src/trestle.ts): `readTrestle(json,paintSlots)` places
+  parallel decks along x in local metres. Only the pier loops are solid.
+  The shared overhead bounds do not grant access. See the [single-span
+  lanterns](tests/trestle.test.ts).
+  - Set `span` [left,right], top `level`, deck half-width, depth and
+    increasing z centres. Rails [offset, lift, depth, paint] follow each
+    centre. `margin` pads the two outside edges of the deck camera box.
+  - Set increasing x positions on the pier line at `z`. Each brace
+    [start y, end z, end y, radius, paint] must join a deck. Every deck
+    needs a pier or brace. Up to 4 decks, 16 piers and 640 structural
+    quad equivalents after repetition.
+  - Centre the mounted detail on `load.deck` (zero-based). Up to 8
+    non-overlapping x stations. Match `bounds` to the separately
+    budgeted detail. Camera bounds span the whole row, inset by `trim`
+    on each z side (0–10 cm). `checkCrossing` reserves a host aisle,
+    elliptical boundary, well opening and orbit.
 - [`compileStructure`](src/structure.ts) admits an ordered visual model:
   boxes, faces, lofts, domes, rods, panels, rims, slabs, edges, capped
   courses, foliage fans and swept eaves.
