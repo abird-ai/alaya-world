@@ -99,6 +99,24 @@ Private source package, not a published dependency. Import from
   - Front and back edges bound one solid at `contact`, not a stairway.
     `checkBanks(strip, site)` checks a mirrored pair against the aisle,
     elliptical boundary and [protected pool orbit](tests/planted-strip.test.ts).
+- [Basin 1](src/basin.ts): `readBasin(json,site)` checks a circular
+  basin against a host radius, apron extent, paint slots and optional
+  opening {radius,height,sections} at its coarsest resolution. See the
+  [jade well](tests/basin.test.ts).
+  - `sections` (12–128) samples one solid of height `contact`. Use plain
+    Radial bands for the flush apron. Water = [radius, level, paint].
+    Start the rim with a flat band from the solid radius over the water,
+    then an edge at that radius down to grade. Add bands or edges for
+    steps and rails. Posts [stride, first, low, high, width, paint] use
+    rim vertices; stride divides the section count. No added support.
+  - Fall rows [height, radius] rise from the water. At an opening the
+    final span must meet its radius within 8 cm and may overlap by 25 cm.
+    Each spray group seeds its own stream. Use [base, spread] for radius
+    and rise (squared random sample), [outset, level] for the foot and
+    [foot arc, tip arc] in radians for sweep. Keep full sheets over water.
+  - At most 256 sheets and 6,144 quad equivalents total. Charge one per
+    section for the disk, each course and each fall interval, two per
+    post and one per sheet before expanding.
 - [`compileStructure`](src/structure.ts) admits an ordered visual model:
   boxes, faces, lofts, domes, rods, panels, rims, slabs, edges, capped
   courses, foliage fans and swept eaves.
