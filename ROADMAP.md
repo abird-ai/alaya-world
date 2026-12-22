@@ -2,6 +2,9 @@
 
 Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 
+[Independent world authoring](.agents/plans/world-isolation/README.md) ·
+[Local work and checks](.agents/plans/world-isolation/TODO.md) · [Plan index](.agents/plans/TODO.md)
+
 ## Foundation order
 
 - [x] Define public/private boundaries and seed regional source records.
@@ -163,6 +166,31 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.57: validate launch, regatta and coach drawings; bound
   hull stations, seating, windows and surface repeats. Checked both
   regional assemblies, 24 compiler and 25 SDK tests.
+- [x] Local SDK dev.25: [rigid poses, relative frames and metric grids](packages/sdk/README.md#local-frames-and-grids).
+  Use the surveyed baseline for the gallery landing. Both regional
+  assemblies unchanged; 24 compiler and 29 SDK tests and browser bundle passed.
+- [x] Local dev.58: [Earth cells](docs/CITIES.md#inspect-earth-cells).
+  Quadratic cube projection, signed local frames, closed cap queries
+  and mixed-depth seams. 30 compiler and 29 SDK tests passed; both
+  full regional assemblies matched. No network or selection change.
+- [x] Local dev.59: [compile sparse sectors](docs/CITIES.md#compile-sparse-sectors)
+  from street geometry and survey envelopes. 32 World and 29 SDK tests;
+  full reassembly matched both regions. A bridge repaint replaced one
+  assembly, not the spatial pages. No partial client loading.
+- [x] Local dev.60: [rejoin the complete candidate](docs/CITIES.md#rejoin-a-complete-candidate).
+  Both regions matched direct assembly. The full reader matched all 118
+  arrivals, including geometry, contacts, cameras and route probes.
+  32 World and 29 SDK tests passed. No partial loading or hosted release.
+- [x] Local dev.61: [project area footprints](docs/CITIES.md#project-area-footprints).
+  A separate terminal finish matched all seven airport cells. Both
+  canonical selections rejoined unchanged. 33 World and 29 SDK tests
+  passed. A local browser trial deferred two drawings, not street packs.
+- [x] Local dev.62: [query mixed-resolution edges](docs/CITIES.md#query-a-mixed-resolution-edge).
+  33 World and 29 SDK tests passed. Both compiled sector graphs and
+  rejoined cities unchanged. Offline queries matched full scans at
+  132 edges. Keep distant scenery separate from walking coverage.
+- [ ] Qualify shared objects across a real multi-publisher seam.
+  Retain pack identity and dependency bounds.
 - [ ] Before selective neighbor loading, isolate cross-area contacts and
   check traversal, offline return and rollback with missing neighbors.
   The initial reader preloads the complete selected city.
