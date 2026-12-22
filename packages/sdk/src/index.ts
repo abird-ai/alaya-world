@@ -20,3 +20,4 @@ export {compileDeck, deck, type Deck} from './deck.ts';
 export {balustrade, lattice, compileLattice} from './lattice.ts';
 export {readAssembly,checkPassage,checkPlaza,readPlanting,type Assembly,type Planting} from './assembly.ts';
 export {readPerimeter,type Perimeter} from './perimeter.ts';
+export {checkBanks,readPlantedStrip,type PlantedStrip} from './planted-strip.ts';

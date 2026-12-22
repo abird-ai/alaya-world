@@ -79,6 +79,26 @@ Private source package, not a published dependency. Import from
     [band, from ring, to ring, height, paint]; [post or brace, ring,
     start height, end height, radius, paint]; [rim, ring, top, top,
     depth, paint]. See [cloister and plaza tests](tests/assembly.test.ts).
+- [Planted strip 1](src/planted-strip.ts): `readPlantedStrip(json, leafCount)`
+  checks up to 48 spans × 8 steps × 8 placements; at most 768 cells,
+  1,024 plants and 8,192 quads including ends and possible flower stems.
+  - Stations [front x,z, back x,z] advance in z on both edges, back x
+    greater than front x. Each cell must be convex. Step `to` fractions
+    increase to 1. Set the top `y` and start its wall at `low`, within
+    0.1 m below the previous top (ground for the first step).
+  - Reflect x by `side` before translation. Each placement has a uint32
+    seed and ordered [first, end) cell runs for canopy only. Use [base,
+    variation] scales for canopy, [form, base, variation] for understory.
+    The host supplies paint, 1–6 leaf colours, bloom style and tree forms.
+  - `rim` is [lift, depth], `ends` the end-wall repeat count. Sample
+    across the span on both edges and interpolate by `scatter.inset`.
+    Cycle forms by span. One fringe sheet per leaf colour: drop from
+    the lip, rise [base, variation], pull the two tips toward the back
+    corner and lift the second. Stem [fraction along leaf, base above
+    step, tip above leaf] anchors a possible bloom.
+  - Front and back edges bound one solid at `contact`, not a stairway.
+    `checkBanks(strip, site)` checks a mirrored pair against the aisle,
+    elliptical boundary and [protected pool orbit](tests/planted-strip.test.ts).
 - [`compileStructure`](src/structure.ts) admits an ordered visual model:
   boxes, faces, lofts, domes, rods, panels, rims, slabs, edges, capped
   courses, foliage fans and swept eaves.
