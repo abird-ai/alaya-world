@@ -510,6 +510,13 @@ mapped outlines. A plain street city can use it without a layout:
   increases in z and the south route in x; stop on opposite sides of the pool.
   Each roof course is [half width, half depth, offset, height]. The first
   meets the falling water and the last defines the ground ellipse.
+- [Airport 9](../src/airport-fitout.ts) pairs an ordered `atrium.rooms`
+  inventory with `fitout` 1. Match the four hall IDs in order. Use
+  [bays](../packages/sdk/src/bays.ts) in each hall’s threshold frame;
+  keep the centre 10 m open to the guide stop. Match the first door to
+  the gallery approach. Bridges follow stand order and do not grant
+  access. Retain `aisle.rows` and `columns` **only** for Airport 1–8,
+  until those sources and their selections retire.
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.

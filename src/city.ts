@@ -11,6 +11,7 @@ import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './city-waterfront.ts';
 import {compileLayout} from './city-layout.ts';
+import {seatMount} from './airport-fitout.ts';
 import {skypark,skyparkModels} from './city-terrace.ts';
 import {group, label, way} from './city-shapes.ts';
 
@@ -225,7 +226,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     if(!sketch||('schema' in sketch?sketch.schema:1)!==profile)
       throw new CourtError('Mismatched airport and atriumDetails drawings');
     const {atrium,aisle}=site.airport;
-    kit.mount(aisle.bench,128,paint.changi);
+    const bench=kit.mount(aisle.bench,seatMount.budget,paint.changi);
+    if(site.airport.schema===9&&bench.bounds.some((v,i)=>v!==seatMount.bounds[i]))
+      throw new CourtError('Seat mount does not match '+aisle.bench);
     for (const {pendants:p,height} of site.airport.halls) if (p) {
       const {bounds:b}=kit.mount(p.model,16,{accent:p.colors[0]});
       const swing=p.wave[0]+p.crest[0];

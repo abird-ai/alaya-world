@@ -266,6 +266,13 @@ Private source package, not a published dependency. Import from
 
 ### Curved shells and railings
 
+- [Bays 1](src/bays.ts): `readBays(library, kinds).place(wings)` resolves
+  local mounts in wing, side, run, anchor and member order. Each library
+  entry lists [kind, dx, dz] in metres. Each wing gives `sides` (−1, +1
+  or both) and `runs` of [entry, [[x,z], …]]. A mount lands at
+  [side × (x + dx), z + dz]. No nesting. Up to 32 entries, 32 members
+  per entry and 256 mounts per placement. The host supplies orientation,
+  footprints and clearances. See the [study](tests/assembly.test.ts).
 - [Hall 1](src/hall.ts): `compileHall(source, slots)` resolves the lattice
   schedule; `readHall(compiled, slots)` returns the same checked hall and
   its open bays. Place `at` [x,z] in the host plane; `axis` offsets the

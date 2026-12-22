@@ -1,6 +1,17 @@
 import {expect,test} from 'bun:test';
 import hall from '../examples/lantern-hall.json';
-import {checkPassage,checkPlaza,readAssembly,readPerimeter,readPlanting} from '../src/index.ts';
+import {checkPassage,checkPlaza,readAssembly,readBays,readPerimeter,readPlanting} from '../src/index.ts';
+
+test('bays mirror both anchors and local offsets in drawing order, within one shared budget',()=>{
+  const {place}=readBays({study:[['shelf',1,2],['desk',0,4]]},['shelf','desk']);
+  const wing={sides:[-1,1],runs:[['study',[[8,1],[9,11]]]]};
+  expect(place([wing]).map(p=>[p.kind,p.x,p.z])).toEqual([
+    ['shelf',-9,3],['desk',-8,5],['shelf',-10,13],['desk',-9,15],
+    ['shelf',9,3],['desk',8,5],['shelf',10,13],['desk',9,15],
+  ]);
+  expect(()=>place([{sides:[1],runs:[['unknown',[[1,1]]]]}])).toThrow(/run/);
+  expect(()=>place([wing,{sides:[1,-1],runs:[['study',Array(64).fill([1,1])]]}])).toThrow(/budget/);
+});
 
 test('an open hall shares a threshold, not a roof design',()=>{
   const a=readAssembly(structuredClone(hall));

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {airportFitout,type Fitout} from './airport-fitout.ts';
 import {airportHalls} from './airport-halls.ts';
 import {compileHall,checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readDetailMounts,readLatticeSection,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
@@ -212,12 +213,24 @@ export const airport=z.strictObject({
   tower,atrium:z.union([wall.extend({
     place:slug,u:coordinate,detail:visibility,pool:size.min(14).max(14.5),rooms:z.array(z.unknown()).min(1).max(2),
   }),legacyAtrium]),apron,overlaps:z.array(wall).max(32),north:route,south:route,
-  aisle:z.strictObject({bench:slug,front:size,rear:size,opening:size.min(6).max(9),rows:size.min(20),columns:size.min(20)}),
-}).transform(({atrium,...site},ctx)=>{
-  if(!('rooms' in atrium))return {...site,atrium};
+  aisle:z.strictObject({bench:slug,front:size,rear:size,opening:size.min(6).max(9),rows:size.min(20).optional(),columns:size.min(20).optional()}),
+  fitout:z.unknown().optional(),
+}).transform(({atrium,fitout:input,...site},ctx)=>{
+  let fitout:Fitout|undefined;
+  try{
+    const {rows,columns}=site.aisle;
+    if(input!==undefined){
+      if(!('rooms' in atrium))throw Error('Mixed terminal layouts');
+      fitout=airportFitout(input,site).source;
+    }else if(rows===undefined||columns===undefined)throw Error('Missing terminal layout');
+  }catch(e){
+    ctx.addIssue({code:'custom',path:['fitout'],message:(e as Error).message});
+    return z.NEVER;
+  }
+  if(!('rooms' in atrium))return {...site,fitout,atrium};
   try{
     const rooms=airportHalls(atrium.rooms,atrium.u,atrium.pool,site.halls[0].v,site.aisle.opening,compileHall);
-    return {...site,atrium:{...atrium,rooms:rooms.map(r=>r.hall)}};
+    return {...site,fitout,atrium:{...atrium,rooms:rooms.map(r=>r.hall)}};
   }catch(e){
     ctx.addIssue({code:'custom',path:['atrium','rooms'],message:(e as Error).message});
     return z.NEVER;
@@ -254,7 +267,7 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  const schema='rooms' in garden?8:garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  const schema=frame.fitout!==undefined?9:'rooms' in garden?8:garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
   return {schema,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),
