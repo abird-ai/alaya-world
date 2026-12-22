@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {atriumFrame,checkAtrium,checkEntry,doorCuts,readConcourse} from './concourse.ts';
 import {barrel,barrelProfile,skylight} from './city-roof.ts';
 import {gallery as arcade} from '../packages/sdk/src/index.ts';
 import {bounds,color,coordinate,footprint,index,label,offsetsCm,point,segment,size,survey,validSegment,visibility,way} from './city-shapes.ts';
@@ -63,13 +64,17 @@ const signs = z.strictObject({
   wings:z.tuple([banner,banner]),outbound:banner,lift:banner,street:banner,basement:banner,
   belts:z.tuple([label,label,label]),return:banner,exit:banner,descent:banner,crossing:banner,
 });
+const frontage = z.strictObject({
+  range:visibility,detail:visibility,pitch:size.min(4),sill:size.min(5.5).max(7),rise:size.min(18).max(20),
+  ribs:count.min(8),
+});
 const design = z.strictObject({
   vault:barrel.extend({base:z.literal(15),skylight}).refine(v=>v.skylight.edge*2<v.steps && v.base+v.rise<=500)
     .transform(({base,skylight,...profile})=>({...barrelProfile(base,profile),skylight})),
-  front:z.strictObject({
-    range:visibility,detail:visibility,pitch:size.min(4),sill:size.min(5.5).max(7),rise:size.min(18).max(20),
-    ribs:count.min(8),banks:count.max(6),central:count.max(4),wide:size,narrow:size,breakAt:size,marquee:label,
-  }),
+  front:z.union([frontage.extend({marquee:label}),frontage.extend({
+    banks:count.max(6),central:count.max(4),wide:size,narrow:size,breakAt:size,marquee:label,
+  })]),
+  concourse:z.unknown().optional(),
   arcade:z.strictObject({
     range:visibility,detail:visibility,shopPitch:size,framePitch:size,vault:z.array(pair).min(5).max(32),
     tenants:z.array(z.enum(['boutique','design','salon','books','gallery','reception','cafe'])).min(1).max(64),
@@ -80,10 +85,11 @@ const design = z.strictObject({
     tread:size.min(.14).max(.21),lobby:z.array(pair).length(4),turn:coordinate,aisle:size,
     walk:z.array(pair).length(4),skylight:z.tuple([pair,pair]),
   }),signs,
-}).refine(({arcade:a,front:f,transfer:t}) => {
+}).refine(({arcade:a,front:f,transfer:t,concourse}) => {
   const v = a.vault;
   return f.range>=a.range && a.range>a.detail && f.detail<f.range && f.sill+f.rise>25 &&
-    f.narrow>.32 && f.wide>f.narrow && f.breakAt>2*f.wide+1 &&
+    ('banks' in f ? concourse===undefined && f.narrow>.32 && f.wide>f.narrow && f.breakAt>2*f.wide+1 :
+      concourse!==undefined) &&
     v[0][0]===0 && v[0][1]===14.6 && v.at(-1)![0]===11 && v.at(-1)![1]===6.8 &&
     v.every(([x,y],i) => !i || v[i-1][0]<x && v[i-1][1]>y) &&
     t.aisle>5 && t.aisle<10.5 && new Set(t.names).size===3;
@@ -125,7 +131,7 @@ const bridge = gardenBridge.safeExtend({section,atrium,captions:z.tuple([label,l
         sign:sign && {side:sign[1],at:sign[2],text:sign[3]}};
     });
     const {steps,half,apron} = profile;
-    return {...bridge,hall:contact(hall,18),spans,steps,half,apron};
+    return {...bridge,hall:contact(hall,18),outline:hall,spans,steps,half,apron};
   });
 
 const same = (a:z.output<typeof point>,b:z.output<typeof point>) => a.x===b.x && a.z===b.z;
@@ -139,7 +145,7 @@ export const shoppes = z.strictObject({
     ctx.addIssue({code:'custom',message});
     return z.NEVER;
   }
-  const {theatre:{first,last,cut},frame,bridge} = mall,n = shell.length;
+  const {theatre:{first,last,cut},frame,bridge:{outline,...bridge}} = mall,n = shell.length;
   if (shell.some((p,i) => !validSegment(p,shell[(i+1)%n])) ||
       gallery.halls.some(([x,z]) => Math.abs(x)>500 || Math.abs(z)>500))
     return fail('Excessive gallery edge or hall extent');
@@ -159,6 +165,24 @@ export const shoppes = z.strictObject({
     return fail('Boat outside a straight canal reach');
   const lobby = plan.spine.findIndex(([s]) => s>lift.station);
   const depth = plan.spine[lobby][1];
+  let concourse;
+  if (design.concourse!==undefined) {
+    try {
+      concourse=readConcourse(design.concourse,{lift,turn:t.turn,frames:plan.frames.length,vault:a.vault}).model;
+      const {doors,court}=concourse;
+      const length=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
+      for(const side of ['south','expo'] as const){
+        const i=mall[side];
+        doorCuts(doors[side],length(shell[i],shell[i+1]),side);
+      }
+      const p=shell[first],q=shell[first+1];
+      doorCuts(doors.theatre,length({x:p.x+(q.x-p.x)*cut,z:p.z+(q.z-p.z)*cut},shell[last]),'theatre');
+      const wing=Math.hypot(plan.portals[1][1]-21,depth-12);
+      for(const side of ['northWing','southWing'] as const)doorCuts(doors[side],wing,side);
+      checkEntry(doorCuts(doors.central,16,'central'),t.lobby,depth);
+      checkAtrium(atriumFrame(outline,court.windows),bridge);
+    } catch(error) { return fail((error as Error).message); }
+  }
   // Express the first mapped node in the frontage frame. The approach
   // must overlap the roof landing and enclose the start of the deck.
   const {start:p,end:q} = frame,dx = q.x-p.x,dz = q.z-p.z,w = Math.hypot(dx,dz);
@@ -189,7 +213,7 @@ export const shoppes = z.strictObject({
   const boats = c.boats.map(([station,offset,paint,awning]) => ({station,offset,paint,awning}));
   const {pitch,...entry} = front;
   const {names,run,apron,tread,...transfer} = t;
-  return {...mall,shell:footprint(shell),cm:offsetsCm(shell),podium:contact(podium,0),oculus:contact(oculus,0),faces,
+  return {...mall,bridge,shell:footprint(shell),cm:offsetsCm(shell),podium:contact(podium,0),oculus:contact(oculus,0),faces,
     gallery:{...plan,title,levels,halls,lift,lobby,flights},transfer,
-    design:{front:entry,vault:design.vault,signs:design.signs,arcade:arc,canal:{drop,boats,center:(canvas[0]+canvas[1])/2}}};
+    design:{front:entry,concourse,vault:design.vault,signs:design.signs,arcade:arc,canal:{drop,boats,center:(canvas[0]+canvas[1])/2}}};
 });

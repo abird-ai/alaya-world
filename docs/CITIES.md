@@ -305,6 +305,10 @@ mapped outlines. A plain street city can use it without a layout:
   the dividers along each mapped front. The upper ring carries the
   roof layers, rail, pool strip, planting runs and lookout models.
   Leave the gaps below it open.
+  In `cladding.ends` and `dividers`, each strip joins two [rail, along,
+  normal] points in metres. Rail 0 is the front, rail 1 the back.
+  Close the return between them. Keep `return` / `divider` only for
+  sources predating explicit strips.
 - The museum binds a Structure drawing to the forecourt drum. Author
   the supports and radial shell separately. Only the drum supplies
   contact. These drawings require the matching dev.45 reader and a
@@ -371,6 +375,12 @@ mapped outlines. A plain street city can use it without a layout:
   entrances, gallery frame spacing, canal, transfer paths and signs.
   Lift, upper flight and roof opening share the flat central landing.
   Reserve the full apron on both ends of each straight belt.
+- [Concourse 1](../src/concourse.ts): supply `design.concourse` instead
+  of `front` bank counts and stack rules. Each door uses relative bay
+  widths and a stack in metres. Leave 2 m clear per opening and keep
+  the guided approach clear. Check the shaft and lantern at all stops,
+  and both inclined atrium windows across the full bridge width.
+  Retire pitch-based doors when no supported source uses them.
 - Supply the shell, podium, water and atrium in SGC2 order. The reversed
   shell edge fixes the local frame. The roof walk must reach the first
   mapped node. Match each outdoor link by direction, grade, width, class,

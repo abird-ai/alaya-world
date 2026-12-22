@@ -7,13 +7,21 @@ const anchor = (count:number) => foot.extend({count:z.literal(count),first:index
 const steps = z.int().min(2).max(32);
 const rows = z.int().min(1).max(128);
 const lobby = z.strictObject({sill:size,glass:size,top:size,rows}).refine(l=>l.glass<l.top,'Inverted lobby');
-const cladding = z.strictObject({
-  lobby,return:z.strictObject({lip:size,width:size,glass:color,back:color}),
-  divider:z.strictObject({reach:size,width:size,shade:color}),
+const rail = z.tuple([z.int().min(0).max(1),z.number().min(0).max(5),z.number().min(-20).max(20)]);
+const strip = z.tuple([rail,rail,z.union([color,z.enum(['steel','pearl','aluminium'])])])
+  .refine(([a,b])=>a.some((x,i)=>x!==b[i]),'Collapsed wall strip');
+const trim = z.strictObject({
+  lobby,
   balcony:z.strictObject({inset:size,depth:size,floor:color,edge:color}),
   belt:z.strictObject({offset:size,depth:size}),head:z.strictObject({offset:size,depth:size,color}),
 });
+const cladding = z.union([
+  trim.extend({ends:z.array(strip).min(1).max(16),dividers:z.array(strip).max(16)}),
+  trim.extend({return:z.strictObject({lip:size,width:size,glass:color,back:color}),
+    divider:z.strictObject({reach:size,width:size,shade:color})}),
+]);
 const sides = z.int().min(3).max(32);
+const pavilion = z.strictObject({radius:size.max(16),sides,fascia:size,rows});
 const deck = z.strictObject({
   lawn:color,rail:z.strictObject({height:size,depth:size,color}),cap:z.strictObject({out:size,height:size,depth:size}),
   basin:z.strictObject({level:size,lip:size,depth:size,edge:color}),
@@ -33,10 +41,10 @@ const museum = z.strictObject({
   m.stay.reach>m.waist && m.shell.root<=m.waist,'Invalid radial gallery');
 const layers = z.array(z.tuple([z.number(),z.number(),z.union([color,z.enum(['steel','pearl'])])])).max(16);
 const section = z.strictObject({
-  towers:z.array(z.strictObject({start:index,end:index,depth:size,bend:size})).length(3),
+  towers:z.array(z.strictObject({start:index,end:index,depth:size,bend:size,lobby:lobby.optional()})).length(3),
   height:size,roof:size,curve:size,crownDepth:size,roomWidth:size,storeys:index,group:index,belt:index,
   balcony:size,fin:size,bearing:size,lobbyInset:size,layers,
-  lookouts:z.array(z.strictObject({point:index,height:size})).max(16),
+  lookouts:z.array(z.strictObject({point:index,height:size,room:pavilion.optional()})).max(16),
   pool:z.strictObject({first:index,last:index,outer:size,inner:size,water:color}),
   planting:z.strictObject({inset:size,runs:z.array(z.strictObject({first:index,last:index,pitch:size})).max(16)}),
 });
@@ -50,11 +58,15 @@ function base(m:ReturnType<typeof members>,l:z.output<typeof lobby>,p:Paint) {
 
 // Paired rails carry the two glazed faces. Each return strip starts and
 // ends at a rail plus an along-wall and a normal offset, in metres.
-function walls(t:Terrace,c:z.output<typeof cladding>,p:Paint) {
-  const {fin}=t,{return:r,divider:d}=c;
+function wallStrips({fin}:Terrace,c:z.output<typeof cladding>,p:Paint) {
+  if ('ends' in c) {
+    const panel=([a,b,slot]:z.output<typeof strip>)=>({a,b,color:typeof slot==='string'?p[slot]:slot});
+    return {ends:c.ends.map(panel),dividers:c.dividers.map(panel)};
+  }
+  // Retire this inventory when no supported source uses return/divider.
+  const {return:r,divider:d}=c;
   const front=(z:number,x=0)=>[0,x,z],rear=(z:number)=>[1,0,z];
-  return {group:t.group,pitch:t.roomWidth,finish:'hotel',colors:[p.pearl,p.aluminium],
-    ends:[
+  return {ends:[
       {a:front(-r.lip),b:front(fin),color:p.pearl},
       {a:front(fin),b:rear(-fin),color:r.glass},
       {a:rear(-fin),b:rear(0),color:r.back},
@@ -64,8 +76,11 @@ function walls(t:Terrace,c:z.output<typeof cladding>,p:Paint) {
     dividers:[
       {a:front(0),b:front(-d.reach),color:d.shade},
       {a:front(-d.reach),b:front(-d.reach,d.width),color:p.aluminium},
-    ],
-    balcony:{...c.balcony,reach:t.balcony},belt:{...c.belt,every:t.belt,color:p.aluminium},
+    ]};
+}
+function walls(t:Terrace,c:z.output<typeof cladding>,p:Paint) {
+  return {group:t.group,pitch:t.roomWidth,finish:'hotel',colors:[p.pearl,p.aluminium],
+    ...wallStrips(t,c,p),balcony:{...c.balcony,reach:t.balcony},belt:{...c.belt,every:t.belt,color:p.aluminium},
     head:c.head,bearing:{height:t.bearing,color:p.steel}};
 }
 
@@ -76,7 +91,8 @@ export const skypark = z.strictObject({
   joins:z.tuple([anchor(6),anchor(5),anchor(8),anchor(35)]),terrace:section,cladding,deck,museum,
 }).transform(({terrace:t,joins,palette,cladding:c,deck,museum},ctx) => {
   const model = terrace.safeParse({...t,count:joins[3].count,
-    towers:t.towers.map((tower,i) => ({...tower,count:joins[i].count})),
+    towers:t.towers.map(({lobby,...tower},i) => ({...tower,count:joins[i].count})),
+    lookouts:t.lookouts.map(({point,height})=>({point,height})),
     layers:t.layers.map(([inset,lift,color]) => ({inset,lift,color:typeof color==='string' ? palette[color] : color})),
   });
   if (!model.success) {
@@ -85,18 +101,25 @@ export const skypark = z.strictObject({
     return z.NEVER;
   }
   const v=model.data,{lawn,rail,cap,room,tree,basin}=deck;
-  if (c.lobby.top>=v.height || v.roof+Math.max(cap.height,tree.height+tree.swing+tree.rise)>500 ||
-      v.lookouts.some(l=>l.height<=room.fascia)) {
+  if ('ends' in c && (![...c.ends,...c.dividers].every(([a,b])=>
+      [a,b].every(([,x,z])=>x<=v.roomWidth&&Math.abs(z)<=v.fin)) ||
+      !c.ends.some(([a,b])=>a[0]!==b[0]))) {
+    ctx.addIssue({code:'custom',path:['cladding'],message:'Invalid return between tower rails'});
+    return z.NEVER;
+  }
+  if (t.towers.some(tower=>(tower.lobby??c.lobby).top>=v.height) || v.roof+Math.max(cap.height,tree.height+tree.swing+tree.rise)>500 ||
+      t.lookouts.some(l=>l.height<=(l.room??room).fascia)) {
     ctx.addIssue({code:'custom',message:'Invalid plinth or rooftop clearance'});
     return z.NEVER;
   }
   const towers = v.towers.map(({depth,bend,...tower},i)=>{
     const m=members(),{x,z,count}=joins[i];
-    base(m,c.lobby,palette);m.slab(mapped,c.lobby.top,palette.aluminium);
+    const lobby=t.towers[i].lobby??c.lobby;
+    base(m,lobby,palette);m.slab(mapped,lobby.top,palette.aluminium);
     const rails=v.levels.map(({factor:f})=>[bend*(1-f),bend+v.crownDepth+(depth-bend-v.crownDepth)*f]);
     return {...tower,rails,plinth:m.model('plinth-'+i,{x,z},{x,z,count})};
   });
-  const lookouts = v.lookouts.map(({point,height},i)=>{
+  const lookouts = t.lookouts.map(({point,height,room=deck.room},i)=>{
     const m=members(),center={x:0,z:0},r=circle(center,room.radius,room.sides),top=v.roof+height;
     m.band(r,r,v.roof,top-room.fascia,palette.steel,'crystal',room.rows);
     m.edge(r,top,room.fascia,palette.pearl);m.slab(r,top,palette.pearl);
