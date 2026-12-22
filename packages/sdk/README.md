@@ -270,5 +270,16 @@ Private source package, not a published dependency. Import from
   at 1. The compiler checks near and far closure and emits a stride,
   coating count and rib rule per course. Stagger is measured in panes.
   No floor, collision or opening is inferred from visible detail.
+- [Lattice section](src/lattice-section.ts): pass the compiled frame,
+  3–64 [width radius, depth radius, z offset, height] rings and paint
+  slots to `readLatticeSection`. Centre the named `spring` and final
+  ring on z = 0. Give the opening `lip` [rise, depth, paint], the
+  `panes` paint, coating `lift` and `ribs` [drop, paint, near|both|none].
+  Limit each density to 6,144 quads including coatings and crossed rods.
+- [Detail mounts](src/detail.ts): `readDetailMounts` checks up to four
+  [x,y,z,side] translations inside a host box. Reflect x by side ±1
+  **after** translation. Keep the box on the positive x side; bind
+  `bounds` and a separate per-copy budget against the selected Detail.
+  See the [lantern hall](tests/lattice.test.ts).
 - Balustrades specify cap, channel elevations, post spacing and pickets
   per bay. Divide the actual outside edge length, not the centreline.

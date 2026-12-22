@@ -29,13 +29,37 @@ function fields(v:unknown,keys:string[]) {
 const tuple = (v:number[],n:number) => Array.isArray(v) && v.length===n && v.every(Number.isFinite);
 const count = (n:number,max:number) => Number.isInteger(n) && n>0 && n<=max;
 
+const bounds=(b:number[])=>tuple(b,6)&&b.every(x=>Math.abs(x)<=256)&&b[0]<b[3]&&b[1]<b[4]&&b[2]<b[5];
+
+export interface DetailMounts {
+  bounds:Detail['bounds'];
+  at:[...XYZ,-1|1][];
+}
+
+// Check in the outward frame before reflecting x. The host binds the
+// declared box to the selected model, independently of its paint.
+export function readDetailMounts(input:unknown,limit:Detail['bounds']):DetailMounts {
+  fields(input,['bounds','at']);
+  const {bounds:b,at}=input as DetailMounts;
+  check(bounds(limit)&&limit[0]>=0&&bounds(b)&&Array.isArray(at)&&count(at.length,4),'mount bounds');
+  for(const [i,p] of at.entries()){
+    check(tuple(p,4)&&(p[3]===1||p[3]===-1)&&b.every((x,j)=>j<3?
+      x+p[j]>=limit[j]:x+p[j-3]<=limit[j]),'mount clearance');
+    for(let j=0;j<i;j++){
+      const q=at[j];
+      check(q[3]!==p[3]||[0,1,2].some(k=>Math.abs(p[k]-q[k])>=b[k+3]-b[k]),'overlapping mounts');
+    }
+  }
+  return {bounds:b,at};
+}
+
 // Admission compares the entire mount (including slots, bounds and budget)
 // with an independently selected baseline. Only the parts may be replaced.
 export function readDetail(value:unknown): Detail {
   fields(value,['schema','bounds','slots','budget','parts']);
   const model=value as Detail,{bounds:b,slots,budget,parts}=model;
   check((model.schema===1 || model.schema===2) && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
-  check(tuple(b,6) && b.every(x=>Math.abs(x)<=256) && b[0]<b[3] && b[1]<b[4] && b[2]<b[5],'bounds');
+  check(bounds(b),'bounds');
   check(Array.isArray(slots) && slots.length<=16 && new Set(slots).size===slots.length &&
     slots.every(s=>typeof s==='string' && /^[a-z][a-zA-Z0-9]{0,31}$/.test(s)),'paint slots');
   function inside(p:XYZ,r=0) {
