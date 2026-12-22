@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readPerimeter,readPlanting} from '../packages/sdk/src/index.ts';
+import {checkBanks,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readPerimeter,readPlantedStrip,readPlanting} from '../packages/sdk/src/index.ts';
 import {slug} from './court.ts';
 import {angle,bounds,color,coordinate,index,point,size,trace,visibility,wall} from './city-shapes.ts';
 
@@ -88,11 +88,15 @@ const fountain=z.strictObject({
   rails:z.array(z.tuple([size,size,size])).length(2),
   spray:z.strictObject({count:z.int().min(0).max(256),radius:size,spread:size,rise:size.max(4)}),
 }).transform(f=>({...f,post:mm(f.seat.level-.02)}));
-const terraces=z.strictObject({
+const planting={
+  turf:color,stone:color,ends:color,edge:color,foliage:z.array(color).min(1).max(6),blooms:z.tuple([color,color]),
+};
+const legacyTerraces=z.strictObject({
+  ...planting,
   tiers:z.int().min(1).max(8),segments:z.int().min(8).max(48),base:size,rise:size.min(1).max(6),
   wave:size.max(5),frequency:size.max(2),clearing:z.tuple([index,index]),density:z.number().min(0).max(1),
-  turf:color,stone:color,ends:color,edge:color,foliage:z.array(color).min(1).max(6),blooms:z.tuple([color,color]),
 }).refine(t=>t.clearing[0]<=t.clearing[1]&&t.clearing[1]<t.segments,'Invalid clearing');
+const terraces=z.union([legacyTerraces,z.strictObject({...planting,strip:z.unknown()})]);
 const transit=z.strictObject({
   half:size.min(60).max(140),level:size.min(10).max(22),gauge:size.max(3.6),concrete:color,soffit:color,
   car:slug,cars:z.array(coordinate).min(1).max(8),stripe:color,
@@ -105,11 +109,14 @@ const atrium=wall.extend({
   forecourt:bounds.optional(),planters:z.array(size).min(1).max(12).optional(),
   columns:z.array(coordinate).min(1).max(12).optional(),passage:placed.optional(),
   tracks:z.tuple([coordinate,coordinate]),piers:z.array(coordinate).min(2).max(16),
-  banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}),
+  banks:z.strictObject({radius:size,pitch:size,depth:size,step:size,offset:coordinate,arc:size.max(1.5)}).optional(),
 }).refine(({roof,veil,door,pool,piers,tracks,banks,terraces:t,transit,galleries:g,fountain:f,planters,forecourt,concourse})=>{
   if (roof.length!==23 || !veil.length) return false;
   const [r,d,v,y]=roof[0], [w,end,offset,base]=roof[22];
   const modern='plaza' in concourse;
+  if('strip' in t?!modern||banks!==undefined:
+    !banks||banks.radius<=pool+6||banks.radius+t.tiers*banks.pitch+t.wave>=w||
+    banks.depth+t.tiers*banks.step+Math.abs(banks.offset)>=end)return false;
   if(modern?door!==undefined||forecourt||planters||!('perimeter' in g):
     !door||w*door<7||!forecourt||!planters||!('balconies' in g)||
     !planters.every(x=>x-concourse.pots.radius>=8&&x+concourse.pots.radius<forecourt.east)||
@@ -119,14 +126,19 @@ const atrium=wall.extend({
     offset===0 && base>=12 && w>=97 && end>=70 && end<80 &&
     veil.every(([h,x],i)=>x<pool && (!i || h>veil[i-1][0])) && Math.abs(veil.at(-1)![0]-y)<.5 &&
     Math.abs(veil.at(-1)![1]-r)<.2 && tracks[0]>=-4.4 && tracks[0]+3.8<tracks[1] && tracks[1]<=.5 && tracks[1]+1.9<v-r &&
-    piers.every(x=>Math.abs(x)>pool+3 && Math.abs(x)<w) && banks.radius>pool+6 &&
-    banks.radius+t.tiers*banks.pitch+t.wave<w && banks.depth+t.tiers*banks.step+Math.abs(banks.offset)<end &&
+    piers.every(x=>Math.abs(x)>pool+3 && Math.abs(x)<w) &&
     f.water.radius<pool && f.seat.radius<pool && f.water.level<f.seat.level &&
     f.spray.radius+f.spray.spread<pool && f.rails.every(([radius])=>radius<=pool) &&
     piers.every(x=>Math.abs(x)<transit.half);
-},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage},ctx)=>{
+},'Invalid atrium roof, pool or guideway').superRefine(({roof,concourse,galleries:g,passage,terraces:t,u,pool},ctx)=>{
   if(!('plaza' in concourse)||!('perimeter' in g)||!roof[22])return;
   const [width,depth,,top]=roof[22];
+  if('strip' in t)try{
+    const strip=readPlantedStrip(t.strip,t.foliage.length);
+    checkBanks(strip,{x:u,z:roof[0][2],radius:pool+6,clear:8,width:roof[16][0],depth:roof[16][1]});
+    if(strip.scatter.forms.some(k=>k!==3&&k!==4)||strip.steps.some(s=>s.understory&&s.understory[0]!==6))
+      throw Error('Unexpected tree form');
+  }catch(e){ctx.addIssue({code:'custom',path:['terraces','strip'],message:(e as Error).message});}
   if(!passage)ctx.addIssue({code:'custom',path:['passage'],message:'Missing passage'});
   try{checkPlaza(concourse.plaza,{half:70,north:62,south:102,clear:8,start:depth});}
   catch(e){ctx.addIssue({code:'custom',path:['concourse','plaza'],message:(e as Error).message});}
@@ -187,7 +199,8 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  return {schema:'plaza' in garden.concourse?3:garden.passage?2:1,...frame,tower:{...control,...trace(base),
+  const schema='strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  return {schema,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,shell:compileLattice(garden.shell,garden.roof.length),...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),
     overlaps:overlaps.map(volume)};
