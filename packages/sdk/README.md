@@ -266,6 +266,12 @@ Private source package, not a published dependency. Import from
 
 ### Curved shells and railings
 
+- [Carving 1](src/carving.ts): `readCarving(model, palette, radius, height)`
+  checks a relief in metres [along, across, up]. Draw in group, side
+  (−1, +1 or both), then part order. Use palette keys or RGB integers.
+  No nesting. Both sides share an 8,192-quad limit. The host supplies
+  the cylindrical bounds and contact, independent of surface detail.
+  See the [mirrored finial](tests/assembly.test.ts).
 - [Bays 1](src/bays.ts): `readBays(library, kinds).place(wings)` resolves
   local mounts in wing, side, run, anchor and member order. Each library
   entry lists [kind, dx, dz] in metres. Each wing gives `sides` (−1, +1

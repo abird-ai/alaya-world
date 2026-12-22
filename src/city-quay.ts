@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {quay} from '../packages/sdk/src/index.ts';
+import {checkLookout,readBayFitout} from './bay-fitout.ts';
 import {CourtError} from './court.ts';
 import {museum,exhibition} from './city-exhibition.ts';
 import {plaza} from './city-plaza.ts';
@@ -27,7 +28,7 @@ const run = z.strictObject({line:survey(2,64),links:z.array(count).min(1).max(16
     line.every((p,i) => !i || length(line[i-1],p)>=1 && length(line[i-1],p)<=200),'Invalid boardwalk run');
 const level = z.number().min(-.02).max(.02);
 export const quayside = z.strictObject({
-  museum,plaza,paving:survey(2,32),
+  museum,plaza,fitout:z.unknown().optional(),paving:survey(2,32),
   timber:run.safeExtend({half:size.min(1).max(5),level}),
   piers:z.array(run.safeExtend({at:index,setback:z.number().min(0).max(10)})).min(1).max(8),
   pier:z.strictObject({half:size.min(1).max(4),level,cut:z.tuple([coordinate,size,coordinate,size])}),
@@ -80,9 +81,17 @@ export function quayModel({shore,terrace,riverfront,quay:q}:Marina,basin:P[],way
   const rails = edge.slice(1).map((p,i) => ({
     count:Math.ceil(length(edge[i],p)/pier.pitch),rail:i+1<pier.open[0] || i+1>pier.open[1],
   }));
+  let fitout;
+  if(q.fitout!==undefined||'carving' in merlion){
+    if(!('carving' in merlion)||q.fitout===undefined)throw new CourtError('Mixed bay layouts');
+    try{
+      fitout=readBayFitout(q.fitout,q.museum.cafe);
+      checkLookout(merlion,riverfront.park,edge,rails,pier.gap);
+    }catch(e){throw new CourtError((e as Error).message);}
+  }
   const {jet,center}=merlion;
   const splash = center.x+jet.start+jet.reach;
-  if (!edge.some((p,i) => {
+  if (!fitout&&!edge.some((p,i) => {
     const a = edge[i-1];
     if (!i || (a.z>center.z)===(p.z>center.z)) return false;
     const x = a.x+(center.z-a.z)*(p.x-a.x)/(p.z-a.z);
@@ -101,7 +110,7 @@ export function quayModel({shore,terrace,riverfront,quay:q}:Marina,basin:P[],way
     return {...path,at,setback,landing:!same(timber.line[at],r.line[0])};
   });
   return {
-    ...q,museum:exhibition(q.museum,paint),basin:{foot:water,cm:offsetsCm(basin)},paving:{line:paving,way:ways.olympic},boulevard:ways.boulevard,
+    ...q,fitout,museum:exhibition(q.museum,paint),basin:{foot:water,cm:offsetsCm(basin)},paving:{line:paving,way:ways.olympic},boulevard:ways.boulevard,
     timber:{...route(timber,boards),half:timber.half,level:timber.level},piers:branches,
     lookout:{first:pier.first,rails,gap:pier.gap},
   };

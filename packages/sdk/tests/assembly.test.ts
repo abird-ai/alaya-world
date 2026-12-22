@@ -1,6 +1,23 @@
 import {expect,test} from 'bun:test';
 import hall from '../examples/lantern-hall.json';
-import {checkPassage,checkPlaza,readAssembly,readBays,readPerimeter,readPlanting} from '../src/index.ts';
+import {checkPassage,checkPlaza,readAssembly,readBays,readCarving,readPerimeter,readPlanting} from '../src/index.ts';
+
+test('a mirrored finial fits its own mount and charges both sides',()=>{
+  const pearl={kind:'oval',center:[0,1,3],radii:[.6,.5,.75],color:'glaze'};
+  const pin={kind:'pin',x:0,z:1,low:0,high:3,root:.4,tip:.1,color:0xa06446};
+  const group={sides:[-1,1],parts:[pin,pearl]};
+  const art={schema:1,groups:[group]};
+  const read=()=>readCarving(art,{glaze:0xffefb4},1.6,3.75);
+  expect(read().groups[0]!.parts).toHaveLength(2);
+  pearl.center[1]=1.1;
+  expect(read).toThrow(/outside mount/);
+  pearl.center[1]=1;
+  pearl.color='missing';
+  expect(read).toThrow(/paint/);
+  pearl.color='glaze';
+  art.groups=Array(2).fill({sides:[-1,1],parts:Array(22).fill(pearl)});
+  expect(read).toThrow(/budget/);
+});
 
 test('bays mirror both anchors and local offsets in drawing order, within one shared budget',()=>{
   const {place}=readBays({study:[['shelf',1,2],['desk',0,4]]},['shelf','desk']);

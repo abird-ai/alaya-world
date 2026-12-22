@@ -28,3 +28,4 @@ export {readTrestle,checkCrossing,type Trestle} from './trestle.ts';
 export {readHall,type Hall,type HallPart,type CheckedHall} from './hall.ts';
 export {compileHall} from './compile-hall.ts';
 export {readBays,type Bays,type Wing,type Mount} from './bays.ts';
+export {readCarving,type Carving} from './carving.ts';

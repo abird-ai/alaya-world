@@ -345,6 +345,12 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Fountain and public lookout
 
+- [Bay 1](../src/bay-fitout.ts): pair `quay.fitout` with
+  `riverfront.merlion.carving`. Check the telescope, benches, promenade
+  and Red Dot fittings against their hosts. Keep the relief inside the
+  plinth radius and park height. The jet crosses an open pier span;
+  both the dry base and outermost ripple must clear every pier segment.
+  Retire the fixed inventory when no supported source uses a bare quay.
 - [Fountain](../src/city-fountain.ts), dev.48: use metres along the jet,
   across the face and up. Keep plinth waves inside the base and scales
   on the trunk. Fins share one mirrored sweep. Order the mane cutoffs;

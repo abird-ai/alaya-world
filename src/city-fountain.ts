@@ -7,9 +7,24 @@ const parts=z.array(z.strictObject({
   center:z.tuple([offset,offset,offset]),radii:z.tuple([radius,radius,radius]),color,
 })).min(1).max(12);
 
-// Local metres: along the jet, across the face, up from the quay.
-export const fountain=z.strictObject({
+const jet=z.strictObject({start:offset,height:size.max(10),reach:size.max(30),rise:offset,fall:size.max(20),
+    water:color,spray:color,foam:color,nozzle:radius,flare:radius,pulse:fraction,lobes:steps,twist:size,
+    drops:z.strictObject({count:z.int().min(1).max(128),start:fraction,run:fraction,cycle:z.int().min(1).max(64),
+      width:radius,wave:radius,lift:radius,length:radius,depth:radius,fall:radius}),
+    ripples:z.strictObject({count:steps.max(8),radius,width:radius,step:radius,base:offset,top:offset})});
+const base={
   name:label,center:point,height:size,span:size,
+};
+const plinth=z.strictObject({radius,edge:color,top:color,level:offset,depth:radius});
+const sculpture=z.strictObject({
+  ...base,plinth,carving:z.unknown(),palette:z.record(z.string().regex(/^[a-z][a-z0-9]{0,31}$/),color),jet,
+});
+const stream=(j:z.output<typeof jet>)=>Math.abs(j.height+j.rise-j.fall)<.2&&j.nozzle>j.pulse&&
+  j.drops.start+j.drops.run<=1&&j.ripples.width<j.ripples.step&&j.ripples.top>=j.ripples.base;
+
+// Retire the fixed part inventory when no supported district uses it.
+const legacy=z.strictObject({
+  ...base,
   palette:z.strictObject({stone:color,shade:color,pearl:color,shadow:color,mane:color}),
   tail:parts,head:parts,cheeks:parts,jaw:parts,muzzle:parts,
   plinth:z.strictObject({radius,edge:color,top:color,waves:z.array(color).length(6),level:offset,depth:radius,
@@ -26,16 +41,13 @@ export const fountain=z.strictObject({
   brow:z.strictObject({x:offset,sweep:offset,bow:radius,z:offset,width:radius,y:offset,tilt:offset,lift:radius,arch:radius}),
   whiskers:z.strictObject({count:steps.max(8),radius:fraction,root:row(),tip:row()}),
   tooth:z.strictObject({x:offset,z:offset,tip:radius,root:radius,low:offset,high:offset}),
-  jet:z.strictObject({start:offset,height:size.max(10),reach:size.max(30),rise:offset,fall:size.max(20),
-    water:color,spray:color,foam:color,nozzle:radius,flare:radius,pulse:fraction,lobes:steps,twist:size,
-    drops:z.strictObject({count:z.int().min(1).max(128),start:fraction,run:fraction,cycle:z.int().min(1).max(64),
-      width:radius,wave:radius,lift:radius,length:radius,depth:radius,fall:radius}),
-    ripples:z.strictObject({count:steps.max(8),radius,width:radius,step:radius,base:offset,top:offset})}),
+  jet,
 }).refine(({jet:j,plinth:p,body:b,mane:m,fin:f,tooth:t})=>
-  Math.abs(j.height+j.rise-j.fall)<.2&&j.nozzle>j.pulse&&j.drops.start+j.drops.run<=1&&
-  j.ripples.width<j.ripples.step&&j.ripples.top>=j.ripples.base&&p.swell.radius<=p.radius&&
+  stream(j)&&p.swell.radius<=p.radius&&
   p.swell.radius>p.swell.inset*p.waves.length&&b.scales.columns>=4&&f.cut<f.height&&f.taper<f.reach&&
   m.near>=m.far&&m.front<m.back&&m.ends.every(y=>y<m.top)&&t.low<t.high,
   'Invalid carving, wave profile or jet landing');
+
+export const fountain=z.union([sculpture.refine(s=>stream(s.jet),'Invalid jet landing'),legacy]);
 
 function row(){return z.strictObject({x:offset,z:offset,y:offset,pitch:fraction});}
