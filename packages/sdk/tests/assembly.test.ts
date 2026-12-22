@@ -1,6 +1,6 @@
 import {expect,test} from 'bun:test';
 import hall from '../examples/lantern-hall.json';
-import {checkPassage,readAssembly} from '../src/index.ts';
+import {checkPassage,checkPlaza,readAssembly,readPerimeter,readPlanting} from '../src/index.ts';
 
 test('an open hall shares a threshold, not a roof design',()=>{
   const a=readAssembly(structuredClone(hall));
@@ -12,6 +12,32 @@ test('an open hall shares a threshold, not a roof design',()=>{
   expect(()=>checkPassage(a,site)).toThrow(/terracotta: aisle/);
   a.groups[2]!.at[0]=[-6,1];
   expect(()=>checkPassage(a,site)).toThrow(/terracotta: aisle or join/);
+});
+
+test('a circular cloister keeps its doorway across the seam and charges every course',()=>{
+  const site={count:24,width:18,depth:18};
+  const p={schema:1,rings:[[16,16],[13,13]],gaps:[[23,2],[11,2]],
+    wall:[['face',0,0,4,'stone',['glass'],1]],
+    upper:[['band',0,2,4,'stone'],['post',2,4,5,.06,'iron']]};
+  expect([...readPerimeter(p,site).open]).toEqual([23,0,11,12]);
+  expect(()=>readPerimeter(p,{...site,barrier:{width:16,depth:16,height:4,open:[0,1,11,12]}})).toThrow(/surveyed openings/);
+  expect(()=>readPerimeter({...p,gaps:[[23,2],[1,1]]},site)).toThrow(/overlapping/);
+  expect(()=>readPerimeter({...p,upper:[['band',0,1,1,'stone']]},site)).toThrow(/upper.0/);
+  expect(()=>readPerimeter({...p,upper:Array(24).fill(p.upper[1])},{...site,count:192})).toThrow(/budget/);
+});
+
+test('planted caps cannot outgrow a bowl, occupy the aisle or multiply without limit',()=>{
+  const a=readAssembly({schema:1,overheads:[],groups:[{id:'bed',at:[[5,2],[-6,2]],layer:'solid',
+    parts:[{kind:'edge',y:.6,depth:.65,color:0,base:{center:{x:0,z:0},radius:1,sides:8}}]}]});
+  const bounds={half:8,north:0,south:6,start:0,clear:4};
+  checkPlaza(a,bounds);
+  const b={group:'bed',soil:1,rows:[[.5,8,1,1]]};
+  expect(readPlanting([b],a)).toHaveLength(1);
+  expect(()=>readPlanting([{...b,rows:[[1,4,1,1]]}],a)).toThrow(/bed.rows/);
+  a.groups[0]!.at[0]=[4,2];
+  expect(()=>checkPlaza(a,bounds)).toThrow(/aisle/);
+  a.groups[0]!.at=Array(20).fill([5,2]);
+  expect(()=>readPlanting([{...b,rows:[[.5,32,1,1]]}],a)).toThrow(/budget/);
 });
 
 test('reject unbound work before placing or drawing a hall',()=>{

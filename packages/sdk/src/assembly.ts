@@ -111,6 +111,51 @@ export function readAssembly(input:unknown):Assembly {
   return a;
 }
 
+// Optional planted caps on placed circular solids. A row gives radius,
+// count, scale and host tree slot. The cap never supplies a new surface.
+export interface Planting {group:string;soil:number;rows:[number,number,number,number][]}
+export function readPlanting(input:unknown,a:Assembly):Planting[]{
+  const beds=input as Planting[];
+  check(list(beds,0,32),'planting');
+  let instances=0;
+  const used=new Set<string>();
+  for(const [i,b] of beds.entries()){
+    check(keys(b,3)&&list(b.rows,1,8)&&Number.isInteger(b.soil)&&b.soil>=0&&b.soil<=0xffffff,'planting.'+i);
+    const g=a.groups.find(g=>g.id===b.group),edge=g?.parts[0];
+    check(g?.layer==='solid'&&edge?.kind==='edge'&&!Array.isArray(edge.base)&&!used.has(b.group),'planting.'+i+': solid');
+    used.add(b.group);
+    for(const [j,row] of b.rows.entries()){
+      check(tuple(row,4),b.group+'.rows.'+j);
+      const [r,n,s,k]=row;
+      check(r>=0&&r<edge.base.radius&&Number.isInteger(n)&&n>=1&&n<=32&&(r>0||n===1)&&
+        size(s)&&s<=4&&Number.isInteger(k)&&k>=0&&k<=31,b.group+'.rows.'+j);
+      check((instances+=n*g.at.length)<=512,'planting budget');
+    }
+  }
+  return beds;
+}
+
+// Ground finishes and planted islands inside a host's surveyed rectangle.
+// Keep the approach strip and both end joins clear of every round barrier.
+export function checkPlaza(a:Assembly,site:{half:number;north:number;south:number;clear:number;start:number}){
+  const {half,north,south,clear,start}=site;
+  check(size(half)&&size(clear)&&clear<half&&north<=start&&start<south&&!a.overheads.length,'plaza bounds');
+  const islands:{x:number;z:number;r:number}[]=[];
+  for(const {id,layer,parts,at} of a.groups)for(const p of parts){
+    check('base' in p,id+': plaza member');
+    for(const [x,z] of at){
+      const r=p.base;
+      if(layer==='solid'){
+        check(!Array.isArray(r)&&p.y<=2,id+': island');
+        const u=x+r.center.x,v=z+r.center.z;
+        check(Math.abs(u)-r.radius>=clear&&Math.abs(u)+r.radius<=half&&v-r.radius>=start&&v+r.radius<=south&&
+          islands.every(q=>Math.hypot(q.x-u,q.z-v)>q.r+r.radius),id+': aisle or overlap');
+        islands.push({x:u,z:v,r:r.radius});
+      }else check(Array.isArray(r)&&r.every(q=>Math.abs(x+q.x)<=half&&z+q.z>=north&&z+q.z<=south),id+': paving');
+    }
+  }
+}
+
 // Two open ends, x across the threshold, +z along the passage. Preserve
 // the full approach at both joins, not just a walkable centre sample.
 export function checkPassage(a:Assembly,site:{half:number;length:number;clear:number;height:number}) {

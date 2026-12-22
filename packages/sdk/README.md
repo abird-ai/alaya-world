@@ -62,6 +62,23 @@ Private source package, not a published dependency. Import from
     `checkPassage(model,{half:8,length:54,clear:5,height:5.58})` checks
     the first paving slab against both thresholds (+z from the first),
     the unobstructed half-width and the site envelope.
+  - `checkPlaza(model,site)` confines paving and circular solids to the
+    rectangle and keeps islands out of the approach. `readPlanting(beds,model)`
+    binds each cap to one solid group. Rows are [radius, count, scale, slot];
+    at most 512 trees including all placements. No new walking surface.
+- [Perimeter 1](src/perimeter.ts): `readPerimeter(json,site)` checks a
+  closed run against the host floor. Ring 0 is the floor, ring 1 the
+  barrier's inside. Supply decreasing [width radius, depth radius] pairs
+  for rings 1 onward. Gaps are [first bay, count] and can cross bay zero.
+  Optional host constraints preserve the exact openings and barrier.
+  - `wall` starts with an outer face at grade. All wall parts skip gaps.
+    At range retain its faces only. `upper` spans all bays above 2.4 m
+    at close range; no contact. Limit 192 bays, 8,192 surfaces including
+    repeated parts, two per post or brace.
+  - Tuples: [face, ring, low, high, paint, cycling finishes, rows];
+    [band, from ring, to ring, height, paint]; [post or brace, ring,
+    start height, end height, radius, paint]; [rim, ring, top, top,
+    depth, paint]. See [cloister and plaza tests](tests/assembly.test.ts).
 - [`compileStructure`](src/structure.ts) admits an ordered visual model:
   boxes, faces, lofts, domes, rods, panels, rims, slabs, edges, capped
   courses, foliage fans and swept eaves.
