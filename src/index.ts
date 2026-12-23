@@ -130,6 +130,11 @@ export function workspace(path: string) {
       if (!name || name === 'court.json' || name === 'osm.geojson') changed();
     });
   }
+  function walkFiles(district:string) {
+    const parsed = walkSources.safeParse(json(districtDirectory(district), 'walks.json'));
+    if (!parsed.success) throw new CourtError('Expected walk districts and notices in walks.json');
+    return parsed.data;
+  }
   function city(district: string) {
     const dir = districtDirectory(district);
     // Only object-valued slots may refer to a file. The fixed slot graph
@@ -151,7 +156,17 @@ export function workspace(path: string) {
     components(fields(layout).airport,'atrium');
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey');
-    return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout);
+    // Resolve both companions from the selected walk, never from a second
+    // district or family path supplied by the city.
+    let estate;
+    if (fields(layout).estate==='apex') {
+      const id=walkFiles(district).districts.apex, walk=compile(id);
+      if (walk.summary.reader!==3) throw new CourtError('Expected residential walk');
+      const family=slug.parse(JSON.parse(walk.payload).family.id);
+      const library=directory(directory(root,'library'),family);
+      estate={walk,exterior:json(library,'exterior.json'),garden:json(districtDirectory(id),'garden.json')};
+    }
+    return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout,estate);
   }
   // The CLI caller owns both paths. A region supplies only data, never
   // commands, filenames or URLs to fetch during assembly.
@@ -184,13 +199,13 @@ export function workspace(path: string) {
     }
     let walks: string | undefined;
     if (source.walks.length) {
-      const parsed = walkSources.safeParse(json(districtDirectory(district), 'walks.json'));
-      if (!parsed.success) throw new CourtError('Expected walk districts and notices in walks.json');
-      const {districts, notices} = parsed.data;
+      const {districts, notices} = walkFiles(district);
       const destinations: Record<string, string> = source.layout?.estuary?.walks ?? {};
       if (Object.keys(districts).length !== source.walks.length) throw new CourtError('Wrong walk count');
       const entries = source.walks.map(role => {
         const {summary, payload} = compile(districts[role] ?? '');
+        if (role==='apex' && source.layout?.estate && source.layout.estate.root!==summary.root)
+          throw new CourtError('Changed estate walk during assembly');
         if (summary.region !== source.region || summary.destination !== destinations[role] || summary.reader === 1)
           throw new CourtError('Unexpected walk: ' + role);
         return [role, {root:summary.root, body:JSON.parse(payload)}];

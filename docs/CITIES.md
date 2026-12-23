@@ -462,6 +462,9 @@ mapped outlines. A plain street city can use it without a layout:
 - [Pavilions](../src/city-pavilions.ts) share the [barrel profile](../src/city-roof.ts)
   with the gallery. Keep vault pairs in survey order. For conservatories,
   pair the two sides by distance before sampling both rib grids.
+  `arching.sillDepth` is the positive depth below grade. In
+  `shelter.section`, raise the glass, belt, head, soffit and rim in order.
+  The rim must overlap the head without cutting through the belt.
 - Pair dev.44 drawings and gallery roofs with their matching client.
   Named paint slots can follow palette edits. Changes to sections,
   layers or samples need a new reviewed selection.
@@ -485,15 +488,28 @@ mapped outlines. A plain street city can use it without a layout:
   the supports and radial shell separately. Only the drum supplies
   contact. These drawings require the matching dev.45 reader and a
   reviewed selection; they are not independent palette edits.
-- [Grove](../src/city-grove.ts): group concentric beds by stem, not
-  height. Keep every source contact. Three more stems use closed path
-  outlines. Check the ordered loops and raised path against SGR1;
-  the suspended deck is scenery, not a route. Specify ordered rail
-  [rise, thickness] pairs, post dimensions and stay pitch in samples.
+- [Grove 1](../src/city-grove.ts): supply `height`, `tint` and `radius`
+  (metres or `{"foot":fraction}`) per stem. Each bed has one bearing
+  ring; give every other ring a `plinth` height. Never change SGC2
+  `sourceHeight` to adjust the design. The first ring fixes the axis,
+  the widest fixes the foot. Set `deck:true` for the observation deck.
+  Golden stems take an explicit foot inside each closed path. Keep
+  the whole path clear, including between samples.
+- Bind the two Skyway ends to distinct supporting crowns. Check the
+  ordered loops and raised path against SGR1; the suspended deck is
+  scenery, not a route. Specify ordered rail [rise, thickness] pairs,
+  post dimensions and stay pitch in samples.
   Use [Radial 1](../packages/sdk/src/radial.ts) for the annular canopy,
   plantings, observation deck and branching lattice. Bind each joint and
   finish at the selected scales; `tint` and `steel` vary by stem. Use
-  dev.47 and the matching worker for these drawings.
+  dev.47 or later for the radial drawings.
+- [Garden furnishing 1](../src/garden.ts) binds court contact, suspended
+  signs, tree heights and border plantings. Preserve the bridge landing
+  width and a one-metre lane from the elbow along the approach. Use
+  matching local World and worker builds; changes require reselection.
+  Retire the unversioned grove and pavilion defaults when pre-profile
+  sources leave support; retire the furnishing fallback when the last
+  selection without it leaves support.
 
 ### Exhibition hall
 
@@ -579,6 +595,22 @@ mapped outlines. A plain street city can use it without a layout:
   Plain streets omit drawings. Pitches, repeats and dimensions are bounded;
   keep units, ratios and level order as in the corresponding drawing.
   City walk finishes do not replace the standalone court payloads.
+
+### Residential exteriors
+
+- Set `layout.estate` to `"apex"` to select [Estate 1](../src/estate.ts).
+  The compiler resolves `garden.json` beside the selected walk and
+  `exterior.json` beside its family. No second district, family or URL.
+  Keep `layout.estate`, `art.drawings.estate` and `art.palettes.estate`
+  together in one area.
+- The compiled design binds the exact Reader 3 root. The walk owns
+  footprints, levels, party walls, signs, garden route and bed centres.
+  Check the exterior against the family and drawing together: ground
+  relief, readable plates, clear screens and a crown within the cap.
+  Keep each planter inside the reserved 1.55 m half-width.
+- Select a matching worker for construction or contact changes. A
+  palette edit cannot change either. Omit the selector for older cities;
+  the standalone walk needs neither companion.
 
 ### Quays and boardwalks
 
@@ -714,10 +746,20 @@ mapped outlines. A plain street city can use it without a layout:
   gives the hall axis. ION’s upper volume is separate from the podium.
   Project each exit node onto its side or use the midpoint. Both jambs
   must fit. Only the arcade shortens a wall, never the station stairs.
-- [Coast 2](../src/city-coast.ts): give `shore.first` and a contiguous
+- [Coast 2–6](../src/city-coast.ts): give `shore.first` and a contiguous
   `shore.line`, the complete `park` ring and the trimmed `walk`. Supply
   ordered [x,z] pairs on the centimetre grid without repeating the first
   point. The worker compares every position before rendering.
+- [Coast 3](../src/park.ts) adds `furniture`. Its zero-based `landing`
+  must join the first pier point at an interior walk vertex. The worker
+  also checks the mapped node ID. Keep signs, fixed shelters and the
+  picnic shade clear of every walk segment and both arms of the pier.
+- Size the shelter posts, table aisle, lantern and camera box against
+  `drawings.parkDetails`. The same section drives mapped and repeated
+  shelters. Station cycles use the original way distance, never a clipped
+  window. Site changes require a matching worker and physical review.
+  Omit `furniture` only for Coast 2. Retire that adapter when no supported
+  source or selection uses Coast 2.
 - Beach and anchorage indices use the full
   mainland ring, increasing east to west. Each reach is [start, end]
   or [start, end, rock tip]. Leave gaps for piers and inlets. Verify
@@ -731,15 +773,90 @@ mapped outlines. A plain street city can use it without a layout:
   stub end and width without extending pedestrian access.
 - Provide full `outline` rings for shelters and arcades. Only shelter
   roofs are replaced; columns, tables and the playground stay solid.
-  Arcade `open` lists serving edges; signs use [edge, metres along].
+  Signs use [edge, metres along].
+- [Coast 4](../src/arcades.ts) adds `arcades` alongside `furniture`.
+  Supply `fronts` for each terrace and market. Each triple selects
+  an edge, signed bay count and zero-based starting position in the
+  repeating designs. Positive counts serve customers. Negative counts
+  add screened windows on terraces only. Omitted edges are walls.
+  Keep the whole recess inside the measured ring, including concave
+  returns. Check clear width after both jambs, not just the edge length.
+  Retire `open` and inferred bays with the last Coast 2–3 source; retire
+  the corresponding rendering defaults with the last such selection.
+- Pair `arcades` with `drawings.hawker` for shop depth, pendant hardware,
+  canopy span and roof pitch. Frontage edits require physical review.
   Terrace roofs use [first vertex, last vertex, high edge in metres].
   Market hips span vertices a to b with optional fractional cuts (0 to 1).
   The first sets building height; a four-sided annex can use its own depth.
+- [Coast 5](../src/park.ts) adds `playground.structure` and
+  `planting.landscape` together. Keep `furniture` and `arcades`.
+  Replace the old shared reach, swing and slide heights with two
+  independent runs. Check the tower, slide mouths, landing contacts
+  and rubber mat against `drawings.parkDetails`.
+- Reserve the full play area, dog lawn and 3 m planting beds inside
+  the park, off the walk. Check the two clearings against the mapped
+  cycleway at bind time. Planting changes require physical review.
+  Retire shared-run input and the original grounds adapter with the
+  last supported Coast 2–4 source and selection.
+- [Coast 6](../src/strand.ts) adds `marine` to a complete Coast 5.
+  Pair sand, granite, formation and vessel profiles with `drawings.strand`.
+  Keep the tide bands ordered through both wave extremes. Groynes need
+  at least two edges. Neither the mat of sand nor the rocks create land.
+- The channel excludes vessel centres. Generated rows skip those stations;
+  fixed placements inside are errors. Project along the surveyed beach
+  axis and place each centre beyond the last shore crossing. Reserve
+  9 m for a sailboat or 43 m for a ship against the shore and both pier
+  arms, independently of the channel. Changing the design or stationing
+  requires a new selection. Retire the centre-only placement path and
+  original profiles with the last supported Coast 2–5 source and selection.
 - [Inland 1](../src/city-inland.ts) pairs all park, water and building
   outlines with their layout keys. Supply each ring once, in pack order.
   Give each surveyed way its line and half-width. The pavilion spur and
   bridge must share the selected node. Trail coordinates precede offsets;
   omit the repeated first point of the circuit.
+- [Garden Pavilion 1](../src/garden-pavilion.ts) pairs
+  `botanic.bandstand.pavilion` with `inland.garden.seed`. Omit both for
+  older selections. Keep the full directed approach, forecourt, design,
+  planting and symphony drawing in the same area. This is not the
+  reservoir spur.
+- The east stair faces the first footway node. Keep the upper grille
+  supported, the lower rail open on that face and the hedge and flower
+  rings broken at the steps. The spire sets the camera collision ceiling;
+  the mapped outline stays solid. Use a matching worker for contact edits.
+- [Concert 1](../src/concert.ts) adds `botanic.stage.concert`. Omit for
+  older gardens. Bind the full stage and lake outlines (`lake` indexes
+  `botanic.lakes` from zero), unshifted shore footway, service ways in
+  `groups.palmValley` order and `art.drawings.symphony` together. Preserve
+  direction, class, width, grade, flags and public foot access.
+- `deck.height` sets the stage contact height for the camera. The deck
+  adds no support and the avenues grant no new driving access. Apply
+  the palm cycle after reserving beds. Use a matching worker for edits.
+- [Garden Walk 1](../src/garden-walk.ts) adds `botanic.walk`. Omit for
+  older gardens. Pair the design with the orchid and symphony drawings,
+  Inland 1 hall, garden and water rings, and the complete orchid way.
+  Supply the other nine directed ways in `paths`. Omit the repeated last
+  node of the sundial circuit; the compiler restores it for the atlas.
+- Select waterfall, white swans and black swans by distinct zero-based
+  lake indexes. Use the shared bank design outside the concert lake.
+  The service, bridge and barrier rules still come from the selected
+  packs. Use a matching worker and a new selection for physical edits.
+- [Journey 1](../src/journey.ts): optional `estuary.activity.journey`
+  selects cues, framing, and up to 12 ordered trail spines, each at
+  most eight directed legs. Only surveyed public paths can participate.
+  Check strict progress along the chosen axis, bounds and adjacent
+  endpoints. No additional access. Earlier selections omit the field.
+- [Hill Assembly 1](../src/hill-assembly.ts): optional `fort.assembly`.
+  Directed way traces in approach order (entry, exit, bend), upper and
+  lower stair landings, six greens, garden approach and aisle. Pair with
+  the Inland 1 stair, tunnel and six-point wall and Relief 1 bench. Keep
+  both faces of each arch clear. A covered anchor is not a new route.
+- [Lake Assembly 1](../src/lake-assembly.ts): optional `lakeside.assembly`.
+  Check the entire centreline against both banks, the pavilion against
+  the roof drawing and oriented fork, and register tower, lodge and
+  shelter against Inland 1. Use the same design for deck support and
+  footings. Only the mapped spur leads onto the floor. No access from
+  drawn jetties, moorings, boats or planting. Omit absent assemblies on
+  earlier sources, never mix surveys between selections.
 - Inland and the long Coast 2 traces store successive centimetre steps.
   Keep earlier layouts with their matching tool and shell. Coast 1
   offsets from the first point are not steps.
@@ -807,6 +924,12 @@ mapped outlines. A plain street city can use it without a layout:
   Pair the split half of the lane list with the merge half by booth.
   Check class, width, flags, grade, every centimetre step and junction.
   A compressed trace is an identity check, not a source of travel rights.
+- `span.connection` 1: signed SGR1 ways in portal-out order,
+  final north segment count, split/merge pairs, window half-extents,
+  label radii, plaza margins and planting setbacks. Lower to a single
+  survey inventory before checking direction, joins and stops. Omit
+  `approach`, `vista`, `vistaStop` and `groups.tollLanes` when present.
+  Retain these unsigned fields on older sources only.
 - Keep the east walk separate from the other deck ways. Check portal
   nodes, rails and heights at both ends. The bay anchor is a distance
   from the start along the span. Boat rows advance by `step` per vessel;

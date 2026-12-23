@@ -13,6 +13,7 @@ const headlands = z.strictObject({corner: point, landTo: coordinate, west: point
     east.z < west.z && west.z <= corner.z, 'Invalid headland cut');
 const range = z.number().positive().max(10000);
 const mass = z.strictObject({
+  sky:z.tuple([range,size.max(80),range]).refine(([base,,limit])=>limit>base).optional(),
   cell:size.min(30),half:size,growth:size,cap:size,high:size,low:size,
   min:range,facade:range,middle:range,far:range,land:range,
 }).refine(m=>m.half<=m.cap && 2*m.cap<=m.cell && m.low<m.high && m.min<m.facade && m.facade<m.middle &&
@@ -73,7 +74,18 @@ const finish = z.strictObject({
   truss.offset<road.half && truss.leg<road.half && arch.offset<road.half && walk.camera<=walk.detail[0] &&
   lines.offsets.every((n,i)=>n+lines.half<lamp.post && (!i||n-lines.offsets[i-1]>2*lines.half)),'Invalid span finish');
 
+const signedWay=z.int().min(-0xffffffff).max(0xffffffff).refine(n=>n!==0);
+const approachOrder=z.array(signedWay).min(1).max(64);
+const connection=z.strictObject({
+  schema:z.literal(1),south:approachOrder,north:approachOrder,stop:z.int().min(1).max(128),
+  pairs:z.array(z.tuple([way,way])).min(1).max(32),
+  extent:z.tuple([range.max(1000),range.max(4000)]),
+  labels:z.tuple([size.max(60),size.max(90),size.max(6)]),
+  plaza:z.tuple([size.max(250),range.max(900),range.max(900)]),
+  clear:z.tuple([size.max(48),size.max(48),size.max(48)]),
+});
 export const span = z.strictObject({
+  connection:connection.optional(),
   finish,
   place:slug,traffic,
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
@@ -83,9 +95,17 @@ export const span = z.strictObject({
   labels: z.strictObject({start: label, end: label, plaza: label, trail: label}),
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
-  approach: ways, vista: ways, vistaStop: way, portals: z.strictObject({south: portal, north: portal}),
+  approach: ways.optional(), vista: ways.optional(), vistaStop: way.optional(), portals: z.strictObject({south: portal, north: portal}),
   profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}), overlook: pose.extend({focus: point,viewer:slug}),
   vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}),
+}).transform((s,ctx)=>{
+  const c=s.connection;
+  if (c ? s.approach || s.vista || s.vistaStop : !s.approach || !s.vista || !s.vistaStop) {
+    ctx.addIssue({code:'custom',message:'Expected one approach selection'});
+    return z.NEVER;
+  }
+  const approach=c?c.south.map(Math.abs):s.approach!,vista=c?c.north.map(Math.abs):s.vista!;
+  return {...s,approach,vista,vistaStop:c?vista.at(-1)!:s.vistaStop!};
 }).refine(s => {
   const {south,north} = s.portals, {northEnd,trestles,fort} = s.roadway;
   const ramp = s.profile.south;

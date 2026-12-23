@@ -9,6 +9,11 @@ const mapped = (n:number,max=n) => z.strictObject({outline:survey(n,max),sourceH
 const raised = point.extend({y:size});
 const rows = z.int().min(1).max(128);
 const steps = z.int().min(3).max(32);
+// Defaults retire with the last pre-section pavilion source.
+const section = z.strictObject({
+  foot:size.max(1),rows:rows.max(12),glass:size,belt:size,head:size,soffit:size,rim:size,depth:size,
+}).refine(s => s.glass<s.belt && s.belt<s.head && s.head<s.soffit && s.soffit<s.rim &&
+  s.rim-s.depth<=s.head && s.rim-s.depth>s.belt,'Invalid shelter section');
 export const pavilions = z.strictObject({
   sphere:mapped(20).extend({entry:index,base:size,rise:size,steps,glass:color,cap:color,
     plinth:z.strictObject({scale:size.max(2),level:size,depth:size,edge:color,sill:size,lip:size,rim:size})}),
@@ -29,9 +34,11 @@ export const pavilions = z.strictObject({
   }),
   kiosk:z.strictObject({height:size,detail:visibility,pitch:size,radius:size,wall:color,
     skirt:z.strictObject({sill:size,trim:size,lip:size,postBase:size})}),
-  shelter:z.strictObject({height:size.min(5.42),projection:size,wall:color,roof:color}),
+  shelter:z.strictObject({height:size,projection:size,wall:color,roof:color,
+    section:section.default({foot:.16,rows:2,glass:3.91,belt:4.75,head:5,soffit:5.35,rim:5.42,depth:.48}),
+  }).refine(s => s.section.rim<=s.height,'Shelter exceeds mapped contact'),
   vault:z.strictObject({roof:barrel,pitch:size.min(1),wall:color,sill:size,rows:rows.max(16),ledge:size,cornice:size,depth:size,fin:size}),
-  arching:z.strictObject({detail:visibility,near:steps,far:steps,sill:size.min(.4),power:size,glass:color,rib:color,frame}),
+  arching:z.strictObject({sillDepth:size.max(1).default(.08),detail:visibility,near:steps,far:steps,sill:size.min(.4),power:size,glass:color,rib:color,frame}),
 }).refine(({vestibule:v,doors:d}) =>
   d.glass<d.jamb && d.jamb<d.handle.depth && d.handle.offset<v.half && d.handle.from<d.handle.to &&
   d.handle.to<v.height && d.awning.lightInset<v.half && d.awning.from<d.awning.to &&
@@ -141,7 +148,7 @@ function hall({front,compose}:Fronts,id:string,{outline:r,pairs,height:h,sourceH
 
 export function pavilionModels(data:Design,paint:Record<string,Record<string,unknown>>) {
   const kit = fronts(paint),{front,cover,compose} = kit,base = mappedRing;
-  const {shelter,vault,arching:{frame,...arching}} = data;
+  const {shelter,vault,arching:{frame,sillDepth,...arching}} = data;
   const shore = [
     sphere(kit,data),crystal(kit,data),atrium(kit,data.atrium),
     ...data.halls.map((site,i) => hall(kit,'hall-'+i,site,vault)),
@@ -153,7 +160,7 @@ export function pavilionModels(data:Design,paint:Record<string,Record<string,unk
       const f = front(outline,'gardens',{kind:'glasshouse',...house,...arching},{sourceHeight,height:house.height});
       if (f.skin.kind!=='glasshouse') throw new CourtError('Missing roof sections');
       const m = members();
-      m.band(base,base,-.08,arching.sill-frame.skirt,frame.wall,'crystal');m.edge(base,arching.sill,frame.skirt,'pearl');
+      m.band(base,base,-sillDepth,arching.sill-frame.skirt,frame.wall,'crystal');m.edge(base,arching.sill,frame.skirt,'pearl');
       return compose(f,[drawing(m.model('sill-'+house.cut,outline[0],f.foot)),sweep(outline,f.skin,frame)],
         {...outline[0],range:arching.detail});
     }),
@@ -164,9 +171,10 @@ export function pavilionModels(data:Design,paint:Record<string,Record<string,unk
         const x = q.x-center.x,z = q.z-center.z,d = Math.hypot(x,z);
         return {x:q.x+x/d*shelter.projection,z:q.z+z/d*shelter.projection};
       });
-      m.band(base,base,-.16,3.91,shelter.wall,'crystal',2);
-      m.edge(base,4.75,4.75-3.91,'bronze');m.edge(base,5,.25,shelter.wall);
-      m.slab(roof,5.35,shelter.roof);m.edge(roof,5.42,.48,'pearl');
+      const s=shelter.section;
+      m.band(base,base,-s.foot,s.glass,shelter.wall,'crystal',s.rows);
+      m.edge(base,s.belt,s.belt-s.glass,'bronze');m.edge(base,s.head,s.head-s.belt,shelter.wall);
+      m.slab(roof,s.soffit,shelter.roof);m.edge(roof,s.rim,s.depth,'pearl');
       return cover(front(outline,'gardens',{kind:'covered'},{sourceHeight,height:shelter.height}),
         m.model('shelter-'+i,center,foot(outline)));
     }),

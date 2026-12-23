@@ -1,3 +1,4 @@
+import {readFurnishing} from './garden.ts';
 import {fountain} from './city-fountain.ts';
 import {lowerWalk,park,pierEdge,quayside} from './city-quay.ts';
 import {shoppes} from './city-gallery.ts';
@@ -73,7 +74,7 @@ const gardens = z.strictObject({
       (!i || r>a[i-1]+p.width)),'Invalid plaza inlays'),
   beds:z.strictObject({open:size,low:size,thin:chance,palm:chance,broad:chance,border:spacing,
     setback:size.max(10),detail:visibility,keepout:size}).refine(b=>b.keepout<b.open && b.open<b.low,'Invalid lawn'),
-  planting, lowBefore: coordinate, clearings,
+  planting, lowBefore: coordinate, clearings, furnishing:z.unknown().optional(),
 });
 export const kallang = z.strictObject({
   podium: survey(37), edge: index, origin: point, indoor: survey(37),
@@ -106,6 +107,15 @@ export const waterfrontSurvey = z.strictObject({
 export const marina = z.strictObject({
   water, parkway, helix, bayfront, promontory, shore, quay:quayside, terrace:lowerWalk, riverfront, shoppes, sands, gardens,
   boards: z.array(z.strictObject({base: point, face: axis, text: label})).max(64),
+}).transform((data,ctx) => {
+  const {gardens:g,shoppes:{bridge}}=data;
+  try {
+    const furnishing=g.furnishing===undefined ? undefined : readFurnishing(g.furnishing,g,bridge);
+    return {...data,gardens:{...g,furnishing}};
+  } catch(e) {
+    ctx.addIssue({code:'custom',path:['gardens','furnishing'],message:String(e)});
+    return z.NEVER;
+  }
 });
 
 export function marinaFootprints({quay,shoppes:m}: z.infer<typeof marina>) {

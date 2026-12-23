@@ -154,7 +154,7 @@ export const estuaryDrawings = z.strictObject({
     sign:tube,detail:visibility,mulch:span,flowers:count.max(24),bush:span,
   }).refine(d=>
     d.lower<d.middle&&d.middle<d.rail&&d.rail<=1.2&&d.seam<d.slab&&d.line<d.rod&&3.6<d.floor&&d.floor<d.roof&&
-    d.eave<d.hip&&d.hip<d.cap&&d.hem<d.peak&&d.inlay<d.pad&&d.top>7.39&&d.slide<=.62,'Invalid parkDetails profile'),
+    d.eave<d.hip&&d.hip<d.cap&&d.hem<d.peak&&d.inlay<d.pad,'Invalid parkDetails profile'),
   strand:z.strictObject({
     range:visibility,surf:visibility,foam:unit,shells:visibility,shell:unit,rocks:visibility,height:span,
     rise:span,side:unit,depth:tube,mast:span,stern:span,bow:span,beam:span,heightOfMast:span,pole:tube,

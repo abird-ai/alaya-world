@@ -1,5 +1,7 @@
 import {z} from 'zod';
 import {CourtError} from './court.ts';
+import {moorings,readMarine} from './strand.ts';
+import {checkClearings,readPark} from './park.ts';
 import {pier} from '../packages/sdk/src/index.ts';
 import {axis, color, coordinate, footprint, index, label, offsetsCm, point, pose, size, survey, trace, vicinity} from './city-shapes.ts';
 
@@ -24,7 +26,8 @@ const anchorage = z.strictObject({
 }).refine(({run,rows}) => rows.reduce((n,row) => n+Math.ceil(run/row.spacing),0) <= 512, 'Too many moorings');
 
 const arcade = z.strictObject({
-  outline: survey(3,128), open: z.array(index).max(64), signs: z.array(z.tuple([index,size])).max(16),
+  outline:survey(3,128),open:z.array(index).max(64).optional(),signs:z.array(z.tuple([index,size])).max(16),
+  fronts:z.array(z.tuple([index,z.int().min(-64).max(64),z.int().min(0).max(255)])).max(128).optional(),
 });
 const hip = z.strictObject({
   a: index, b: index, width: size, from: z.number().min(0).max(1).default(0),
@@ -36,8 +39,12 @@ const source = z.strictObject({
   shore:z.strictObject({first:station,line:survey(3,2048)}), park:survey(3,2048), walk:survey(2,1024),
   beach:beach.safeExtend({inland:size.max(100),step:size.min(1).max(10),granite:z.array(color).min(1).max(16)}),
   anchorage, name:label, axis, lawn:vicinity, picnic:point,
-  playground:vicinity.extend({axis,reach:size,swing:size,slides:z.tuple([size.max(6),size.max(6)])}),
-  planting:z.strictObject({grid:size.min(10),interval:size.min(8),lamp:size,shade:size,picnic:size}),
+  playground:z.union([
+    vicinity.extend({axis,structure:z.unknown()}),
+    vicinity.extend({axis,reach:size,swing:size,slides:z.tuple([size.max(6),size.max(6)])}),
+  ]),
+  planting:z.strictObject({grid:size.min(10),interval:size.min(8),lamp:size,shade:size,picnic:size,landscape:z.unknown().optional()}),
+  furniture:z.unknown().optional(),arcades:z.unknown().optional(),marine:z.unknown().optional(),
   signs:z.array(z.strictObject({at:point,title:label,sub:label})).max(32),
   shelters:z.array(z.strictObject({outline:survey(3,128),center:point})).max(32),
   shade:z.array(point.extend({scale:size.min(.2).max(3)})).max(128),
@@ -53,7 +60,18 @@ const measured = (r:P[]) => ({foot:footprint(r),cm:offsetsCm(r)});
 
 // Partition the measured fronts here. No window can re-tile an arcade
 // from a shortened edge or move a nameboard to a neighbouring stall.
-function frontage<T extends z.output<typeof arcade>>({outline:r,open,signs,...site}:T,terrace:boolean) {
+function frontage<T extends z.output<typeof arcade>>({outline:r,open,fronts,signs,...site}:T,terrace:boolean,authored:boolean) {
+  if (authored) {
+    if (!fronts || open) throw new CourtError('Expected authored arcade fronts');
+    const bays=r.map(()=>0),starts=r.map(()=>0);
+    for (const [edge,count,first] of fronts) {
+      if (!count || edge>=r.length || bays[edge] || !terrace && count<0) throw new CourtError('Invalid arcade run');
+      bays[edge]=count;starts[edge]=first;
+    }
+    return {...site,...measured(r),bays,starts,signs};
+  }
+  // Coast 2–3: retire pitch-based partitioning with the last open-edge source.
+  if (!open || fronts) throw new CourtError('Missing arcade profile');
   const length = (i:number) => distance(r[i],r[(i+1)%r.length]);
   const half = terrace ? 3.4 : 4.35;
   if (new Set(open).size!==open.length || open.some(i => i>=r.length) ||
@@ -69,7 +87,7 @@ function frontage<T extends z.output<typeof arcade>>({outline:r,open,signs,...si
   return {...site,...measured(r),bays,signs};
 }
 
-export const coast = source.transform(({shore:{first,line},park,walk,terraces,markets,shelters,...data}) => {
+export const coast = source.transform(({shore:{first,line},park,walk,terraces,markets,shelters,furniture,marine:profile,...data}) => {
   const {land,beach:{from,to,reaches,step},anchorage:{channel,frontage:stations},jetty,joins,playground:g,lawn}=data;
   const last=first+line.length-1, at=(i:number) => line[i-first];
   if (last>=land.count || [from,to,channel.start].some(p => !at(p.index) || distance(p,at(p.index))!==0) ||
@@ -80,7 +98,7 @@ export const coast = source.transform(({shore:{first,line},park,walk,terraces,ma
   if (joins.some(i => !i || i>=jetty.line.length-1) || distance(channel.end,jetty.cross[1])>1 ||
       distance(data.rail.end,jetty.cross[0])>3 || distance(jetty.line[0],channel.start)>channel.half)
     throw new CourtError('Invalid pier landing or channel');
-  if (g.radius<Math.max(8.8,Math.hypot(g.reach+1.6,g.swing)+.62) ||
+  if ('reach' in g && g.radius<Math.max(8.8,Math.hypot(g.reach+1.6,g.swing)+.62) ||
       distance(lawn.center,g.center)<lawn.radius+g.radius ||
       shelters.some(s => distance(s.center,lawn.center)<lawn.radius+5.2))
     throw new CourtError('Invalid playground or lawn clearance');
@@ -89,8 +107,28 @@ export const coast = source.transform(({shore:{first,line},park,walk,terraces,ma
         m.roofs.some(({a,b,from,to,hall,width}) => a===b || Math.max(a,b)>=m.outline.length ||
           from>=to || hall && (width<=8.9 || distance(m.outline[a],m.outline[b])*(to-from)<=8.9))))
     throw new CourtError('Invalid arcade roof');
-  return {schema:2 as const,...data,jetty:{...jetty,walkHalf:jetty.half-.05,barHalf:jetty.head-.2},
+  // Absence selects the original Coast 2 contract, never a partial Coast 3.
+  let layout;
+  if (furniture!==undefined) {
+    try { layout=readPark(furniture,data,walk,shelters); }
+    catch(e) { throw new CourtError(String(e)); }
+  }
+  const authored=data.arcades!==undefined;
+  if (authored && !layout) throw new CourtError('Missing Coast 4 park layout');
+  const grounds='structure' in g;
+  if (grounds!==(data.planting.landscape!==undefined) || grounds && !authored)
+    throw new CourtError('Incomplete Coast 5 grounds');
+  if (profile!==undefined && !grounds) throw new CourtError('Incomplete Coast 6 grounds');
+  let marine;
+  try {
+    if (grounds) checkClearings({...data,shelters},park,walk);
+    if (profile!==undefined) {
+      marine=readMarine(profile,data.beach.inland);
+      moorings(data,marine,line,first,true);
+    }
+  } catch(e) { throw new CourtError(String(e)); }
+  return {schema:marine ? 6 as const : grounds ? 5 as const : authored ? 4 as const : layout ? 3 as const : 2 as const,...data,furniture:layout,marine,jetty:{...jetty,walkHalf:jetty.half-.05,barHalf:jetty.head-.2},
     shore:{first,...trace(line)},walk:trace(walk),park:trace(park),
     shelters:shelters.map(({outline,center}) => ({center,...measured(outline)})),
-    terraces:terraces.map(t => frontage(t,true)),markets:markets.map(m => frontage(m,false))};
+    terraces:terraces.map(t => frontage(t,true,authored)),markets:markets.map(m => frontage(m,false,authored))};
 });

@@ -1,4 +1,7 @@
 import {z} from 'zod';
+import {checkVessels} from './strand.ts';
+import {readArcades} from './arcades.ts';
+import {checkParkRoof,readGrounds} from './park.ts';
 import {estuaryDrawings,peninsulaDrawings} from './city-drawings.ts';
 import {areaParts} from '../packages/sdk/src/index.ts';
 import {earthGrid} from './earth.ts';
@@ -12,6 +15,14 @@ import {skylineModels} from './city-skyline.ts';
 import {roofModels} from './city-roofs.ts';
 import {suspension, crossingModels} from './city-spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './city-waterfront.ts';
+import {digest} from './sectors.ts';
+import {readEstate} from './estate.ts';
+import {readPavilion} from './garden-pavilion.ts';
+import {readConcert} from './concert.ts';
+import {readGardenWalk} from './garden-walk.ts';
+import {readJourney} from './journey.ts';
+import {readLake} from './lake-assembly.ts';
+import {readHill} from './hill-assembly.ts';
 import {compileLayout} from './city-layout.ts';
 import {seatMount} from './airport-fitout.ts';
 import {skypark,skyparkModels} from './city-terrace.ts';
@@ -99,8 +110,14 @@ function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z
   throw new CourtError(file + ': ' + issue.path.join('.') + ': ' + issue.message);
 }
 
+interface EstateSource {
+  walk:{summary:{root:string;region:string;destination:string;reader:number};payload:string};
+  exterior:unknown;garden:unknown;
+}
+
 // A city describes a selection. No input can supply a module, asset URL, Live room or publication head.
-export function compileCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown) {
+export function compileCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown,
+  design?: EstateSource) {
   const owner = registered(region);
   const input = parse(city, source, 'city.json');
   const island=input.scene==='estuary'||input.scene==='singapore';
@@ -149,8 +166,66 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed);
+  if (drawings && 'parkDetails' in drawings && (site?.coast?.schema ?? 2)<5 &&
+      (drawings.parkDetails.top<=7.39 || drawings.parkDetails.slide>.62))
+    throw new CourtError('Invalid parkDetails profile');
+  if (site?.coast?.furniture) {
+    if (!drawings || !('parkDetails' in drawings)) throw new CourtError('Missing park drawing');
+    try {
+      checkParkRoof(site.coast.furniture,drawings.parkDetails);
+      const {playground,planting,marine}=site.coast;
+      if (marine) checkVessels(marine,drawings.strand);
+      if ('structure' in playground) readGrounds(playground.structure,planting.landscape,playground.radius,drawings.parkDetails);
+      if (site.coast.schema>=4) readArcades(site.coast,drawings.hawker,({foot,cm}) => {
+        const x=Math.round(foot.x*100),z=Math.round(foot.z*100);
+        return Array.from({length:foot.count},(_,i) => i ?
+          {x:(x+cm[2*i-2])/100,z:(z+cm[2*i-1])/100} : foot);
+      });
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.lakeside?.assembly) {
+    if (!site.bandstand || !site.reservoir || !site.inland || !site.estuary || !drawings || !('bandstandRoof' in drawings))
+      throw new CourtError('Missing lake context');
+    try {
+      readLake(site.lakeside,site.bandstand,site.reservoir.dam,site.inland,drawings,site.estuary.roads.opening);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.fort?.assembly) {
+    if (!site.hill || !site.inland || !drawings || !('summit' in drawings))
+      throw new CourtError('Missing hill context');
+    try {
+      readHill(site.fort,site.hill,site.inland,site.ways,site.groups,drawings);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.botanic?.bandstand.pavilion || site?.inland?.garden.seed!==undefined || site?.botanic?.stage.concert || site?.botanic?.walk) {
+    if (!site.botanic || !site.inland || !drawings || !('symphony' in drawings))
+      throw new CourtError('Missing garden pavilion context');
+    try {
+      readPavilion(site.botanic.bandstand,site.inland.garden.seed,drawings.symphony);
+      readConcert(site.botanic,drawings.symphony,site.groups.palmValley??[],site.inland.garden.avenue);
+      if (site.botanic.walk) readGardenWalk(site.botanic,site.inland,site.ways,drawings);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  let estate;
+  if (!!site?.estate!==!!design) throw new CourtError('Missing or unexpected estate design');
+  if (design) {
+    const {walk:{summary,payload},exterior,garden}=design;
+    if (!drawings || !('estate' in drawings) || summary.reader!==3 || summary.region!==owner.id ||
+        summary.destination!==site?.estuary?.walks.apex) throw new CourtError('Wrong residential walk');
+    try {
+      const {reader,destination,family,blocks}=JSON.parse(payload);
+      if (reader!==3 || destination!==summary.destination) throw new CourtError('Mismatched estate body');
+      estate=readEstate({schema:1,root:summary.root,exterior,garden},digest(Buffer.from(payload)),family,blocks.length,drawings.estate);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
   if (site?.estuary) {
-    const {guides,labels} = site.estuary;
+    const {guides,labels,activity} = site.estuary;
+    if (activity.journey!==undefined) {
+      if (!site.inland) throw new CourtError('Missing journey context');
+      try {
+        readJourney(activity,site.fort?.assembly?.paths,site.botanic?.walk?.paths,site.ways,site.inland.ways);
+      } catch(e) { throw new CourtError(String(e)); }
+    }
     const {coast,crossing,promenade} = data.visit ?? {};
     for (const [role,id] of Object.entries(guides))
       if (places.find(p=>p.id===id)?.start!==role) throw new CourtError('Invalid walk guide: '+id);
@@ -265,7 +340,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     kit.mount(peninsula.span.overlook.viewer,24,paint.gatePlaza);
   }
   kit.check();
-  const selected = site && {...site,marina,
+  const selected = site && {...site,estate,marina,
     peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
       steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},

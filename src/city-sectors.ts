@@ -68,7 +68,9 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     for (const [group,fronts] of Object.entries(m.fronts))
       for (const front of fronts) place('layout.marina.fronts.'+group,survey(front),60);
     place('layout.marina.gardens',enclose(m.gardens.boundary),100);
+    place('layout.marina.gardens',enclose([m.gardens.court,m.gardens.sign.start,m.gardens.sign.end]),32);
     place('layout.marina.grove',enclose(m.grove.skyway.path),64);
+    for (const path of m.grove.paths) place('layout.marina.grove',enclose(path.line),32);
     for (const ring of m.grove.rings) place('layout.marina.grove',survey(ring),32);
     for (const pier of m.quay.piers) place('layout.marina.quay',enclose(pier.line),48);
     place('layout.marina.terrace',m.terrace.section.bounds,48);
@@ -108,6 +110,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
       const points: Point[] = reader === 3 ? [...walk,...blocks.flatMap((b: {points: Point[]}) => b.points)] : route;
       const box = enclose(points.map(p => ({x:p.x+frame.east-city.grid.x,z:p.z+city.grid.z-frame.north})));
       place(reader === 3 ? 'art.drawings.estate' : 'layout.marina.promontory',box,100);
+      if (reader === 3 && layout?.estate) place('layout.estate',box,100);
     }
   }
   // No guessed placement for an unrecognized contribution.

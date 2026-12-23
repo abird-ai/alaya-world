@@ -48,6 +48,22 @@ export const wall = z.strictObject({outline:survey(3,512),sourceHeight:z.number(
 export const outline = z.array(point).min(3).max(256);
 export const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
 export const anchored = z.strictObject({foot, center: point});
+export function distance2(p:z.infer<typeof point>,a:z.infer<typeof point>,b:z.infer<typeof point>) {
+  const x=b.x-a.x,z=b.z-a.z,dx=p.x-a.x,dz=p.z-a.z;
+  const t=Math.max(0,Math.min(1,(dx*x+dz*z)/(x*x+z*z||1)));
+  return (dx-t*x)**2+(dz-t*z)**2;
+}
+type P = z.output<typeof point>;
+export function surrounds(loop:P[],p:P,clear:number) {
+  let inside=false;
+  for(let i=0;i<loop.length;i++){
+    const a=loop[i],b=loop[(i+1)%loop.length];
+    if(distance2(p,a,b)<=clear*clear)return false;
+    if((a.z>p.z)!==(b.z>p.z) && p.x<a.x+(p.z-a.z)*(b.x-a.x)/(b.z-a.z))inside=!inside;
+  }
+  return inside;
+}
+
 export function validSegment(a: z.infer<typeof point>, b: z.infer<typeof point>) {
   const length = Math.hypot(a.x-b.x,a.z-b.z);
   return length >= 1 && length <= 200;
@@ -57,10 +73,17 @@ export const segment = z.strictObject({start: point, end: point})
 export const rectangle = foot.extend({count: z.literal(4)});
 
 // A complete directed SGR1 way. Coordinates alone do not establish access.
-export const surveyedWay = z.strictObject({
+const wayLine = z.strictObject({
   way, kind:z.enum(['pedestrian','footway','steps','path','cycleway','residential','motorway','motorway_link']),
   half:size.max(32), grade:z.int().min(-16).max(16), flags:z.int().min(0).max(255), line:survey(2,512),
-}).transform(({line,...road}) => ({...road,...trace(line)}));
+});
+const packLine = <T extends {line:z.output<typeof point>[]}>({line,...road}:T) => ({...road,...trace(line)});
+export const surveyedWay = wayLine.transform(packLine);
+// Author the closing vertex once. SGR1 repeats it at the end of a circuit.
+export const circuitWay = wayLine.extend({
+  line:survey(3,128).transform(line=>[...line,line[0]]),
+}).transform(packLine);
+export const serviceWay = wayLine.extend({kind:z.literal('service'),publicFoot:z.literal(true)}).transform(packLine);
 
 export function matchWays(rows:{way:number}[],expected:number[]) {
   if (rows.length!==expected.length || new Set(expected).size!==rows.length || rows.some((r,i)=>r.way!==expected[i]))

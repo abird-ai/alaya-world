@@ -1,9 +1,10 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
-import {pose, label, color, way, ways, group, coordinate, fade, point, size, foot, northSouth, axis,
-  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays} from './city-shapes.ts';
+import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
+  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyedWay, circuitWay, serviceWay, surrounds} from './city-shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../packages/sdk/src/relief.ts';
 import {inland} from './city-inland.ts';
+import {surveyPoints} from './garden-walk.ts';
 import {coast} from './city-coast.ts';
 import {airport} from './city-airport.ts';
 import {marina, marinaFootprints} from './city-marina.ts';
@@ -36,6 +37,7 @@ const fairway = z.strictObject({tee: point, green: point, width: size.min(5).max
     return length >= Math.max(50, 2*width, 3*Math.abs(bend)) && length <= 600;
   }, 'Invalid fairway');
 const lakeside = z.strictObject({
+  assembly:z.strictObject({schema:z.literal(1),design:z.unknown()}).optional(),
   fairways: z.array(fairway).max(36),
   crestBoards: z.array(board.extend({place: slug, along: size, offset: size})).max(16),
   boards: z.array(board.extend({text: label, at: point})).max(64),
@@ -51,6 +53,7 @@ const lakeside = z.strictObject({
 });
 const aligned = anchored.extend({axis});
 const fort = z.strictObject({
+  assembly:z.strictObject({schema:z.literal(1),paths:z.array(surveyedWay).length(13),design:z.unknown()}).optional(),
   centre: aligned, memorial: anchored, halls: z.array(foot).max(32), lighthouse: anchored,
   mast: aligned, bungalow: aligned, hotel: anchored.extend({base: size}),
   arches: z.array(oriented).max(16), domes: z.array(point).max(16),
@@ -63,7 +66,26 @@ const fort = z.strictObject({
 });
 const botanic = z.strictObject({
   center: point, park: foot, orchids: foot, rain: foot, ginger: foot, lakes: z.array(foot).max(32),
-  bandstand: anchored, stage: anchored.extend({skew: z.number().min(-1).max(1)}), hall: foot,
+  bandstand: anchored.extend({
+    pavilion:z.strictObject({
+      schema:z.literal(1),approach:surveyedWay,forecourt:vicinity.extend({end:point}),design:z.unknown(),
+    }).optional(),
+  }),
+  stage: anchored.extend({
+    skew: z.number().min(-1).max(1),
+    concert:z.strictObject({
+      schema:z.literal(1),lake:z.int().nonnegative(),shore:surveyedWay,
+      avenues:z.array(serviceWay).min(1).max(16),design:z.unknown(),
+    }).optional(),
+  }), hall: foot,
+  walk:z.strictObject({
+    schema:z.literal(1),
+    paths:z.strictObject({
+      hall:surveyedWay, gateIn:surveyedWay, gateOut:surveyedWay, dial:circuitWay,
+      falls:surveyedWay, bridge:surveyedWay, bank:surveyedWay, rain:surveyedWay, wetland:surveyedWay,
+    }),
+    ponds:z.strictObject({falls:index,swan:index,eco:index}),design:z.unknown(),
+  }).optional(),
   sundial: z.strictObject({center: point, hedges: z.array(coordinate).max(8)}),
   gate: oriented, falls: point, flock: point, swans: z.array(pose.extend({black: z.boolean()})).max(32),
   planting, palms: bounds, forest: point, valley: vicinity.extend({end: point}),
@@ -89,6 +111,7 @@ const estuary = z.strictObject({
     joints:pitch,roots:pitch,planks:size.min(.15).max(1),woodPosts:pitch,steelPosts:pitch,opening:width,trailSuffix:label,
   }).refine(r=>r.narrow<=r.promenade,'Inverted promenade widths'),
   activity:z.strictObject({
+    journey:z.unknown().optional(),
     pace:z.strictObject({cycle:speed.gt(3),shared:speed.max(3),raised:speed.max(3)}),
     riders:z.strictObject({loop:size.max(2),track:size.max(2),lanes:z.tuple([lane,lane])}),
     audience:z.array(z.tuple([z.number().min(-4).max(4),z.number().min(0).max(5)])).length(5)
@@ -100,7 +123,7 @@ const estuary = z.strictObject({
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
   trails: z.record(group,trail).optional(),
-  estuary:estuary.optional(),marina: marina.optional(),
+  estuary:estuary.optional(),estate:z.literal('apex').optional(),marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
   airport: airport.optional(),
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
@@ -163,6 +186,17 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     matchSurveys(s.parks,[hill.park,botanic.park,botanic.orchids,botanic.rain,botanic.ginger,reservoir.park]);
     matchSurveys(s.water,[reservoir.lake,...botanic.lakes]);
     matchSurveys(s.buildings,parkBuildings);
+    const {concert,center}=botanic.stage;
+    if (concert) {
+      // Check the chosen lake, not just a nearby water ring with the same role.
+      function contains(rows:typeof s.water,key:z.output<typeof foot>|undefined) {
+        const row=key&&rows.find(({foot:f})=>f.x===key.x&&f.z===key.z&&f.count===key.count);
+        if (!row) return false;
+        return surrounds(surveyPoints(row),center,0);
+      }
+      if (!contains(s.buildings,botanic.stage.foot) || !contains(s.water,botanic.lakes[concert.lake]))
+        throw new CourtError('Invalid concert stage or lake');
+    }
     const same=(a:{x:number;z:number},b:{x:number;z:number})=>a.x===b.x && a.z===b.z;
     if (!same(s.ways.dam.foot,reservoir.dam.start) || !same(s.ways.spur.foot,bandstand.center) ||
         !same(s.trails[0].foot,reservoir.dam.start) || s.hill.belt<hill.well.outer)
@@ -194,6 +228,11 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     footprints.push(...marinaFootprints(data.marina));
   }
   if (data.peninsula) {
+    const join=data.peninsula.span.connection;
+    if (join) {
+      if (data.groups.tollLanes) throw new CourtError('Duplicate toll lane selection');
+      data.groups.tollLanes=[...join.pairs.map(([a])=>a),...join.pairs.map(([,b])=>b)];
+    }
     if (!data.ways.lombard || !data.groups.highway || !data.groups.tollLanes ||
         !data.groups.bayBridge || !data.groups.gateDeck)
       throw new CourtError('Missing peninsula ways');
@@ -213,6 +252,33 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     if (lanes.length!==4*span.toll.booths.pairs || survey.ways.slice(0,span.eastWalk.length).some(r=>
       r.kind!=='cycleway' || r.grade!==1 || (r.flags!==0 && r.flags!==32)))
       throw new CourtError('Invalid toll lane or walkway selection');
+    if (join) {
+      const lines=new Map(survey.ways.map(r=>[r.way,surveyPoints(r)]));
+      const same=(a:{x:number;z:number},b:typeof a)=>a.x===b.x&&a.z===b.z;
+      const within=(p:{x:number;z:number})=>Math.abs(p.x-span.center.x)<join.extent[0]&&
+        Math.abs(p.z-span.center.z)<join.extent[1];
+      if (!span.eastWalk.every(id=>lines.get(id)!.every(within))||!span.gap.via.every(within))
+        throw new CourtError('Deck outside crossing window');
+      for (const side of ['south','north'] as const) {
+        let end:{x:number;z:number}=span.portals[side];
+        for (const step of join[side]) {
+          const path=lines.get(Math.abs(step))!;
+          if (step<0) path.reverse();
+          const n=Math.abs(step)===span.vistaStop?join.stop:path.length-1;
+          if (!same(path[0]!,end)||n>=path.length) throw new CourtError('Invalid approach join');
+          if (!path.slice(0,n+1).every(within)) throw new CourtError('Approach outside crossing window');
+          end=path[n]!;
+        }
+      }
+      if (join.pairs.some(([a,b])=>{
+        const first=lines.get(a)!,last=lines.get(b)!;
+        return !same(first[0]!,span.toll.split)||!same(first.at(-1)!,last[0]!)||!same(last.at(-1)!,span.toll.merge);
+      })) throw new CourtError('Mismatched toll lane pair');
+      const {apron}=span.toll;
+      if (join.plaza[0]<Math.max(apron.entry,apron.exit)+apron.half||join.plaza[1]<join.plaza[0]+250||
+          join.clear[0]<apron.half||join.clear[1]<join.clear[2])
+        throw new CourtError('Insufficient plaza clearance');
+    }
     footprints.push(...selected);
   }
   const keys = footprints.map(f => [f.x,f.z,f.count].join(':'));

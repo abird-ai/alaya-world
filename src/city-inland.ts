@@ -17,7 +17,7 @@ export const inland=z.strictObject({
   }),
   junction:z.int().positive(),trails:z.array(survey(2,2048).transform(trace)).min(1).max(16),
   hill:z.strictObject({belt:size,trees:chance,palms:chance,formal:interval,border:interval}),
-  garden:z.strictObject({avenue:interval,arbor:interval,border:interval,rain:chance,display:chance,palms:chance,trees:chance}),
+  garden:z.strictObject({seed:z.int().min(0).max(0xffffffff).optional(),avenue:interval,arbor:interval,border:interval,rain:chance,display:chance,palms:chance,trees:chance}),
   wood:z.strictObject({stride:z.int().min(1).max(8),opening:chance,forest:z.int().min(0).max(6),
     lawn:z.int().min(0).max(6),understory:size}),
   course:z.strictObject({
