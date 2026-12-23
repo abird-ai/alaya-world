@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.63 tool. `city` checks one district. `catalog` checks the
+Use the local dev.64 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -302,6 +302,29 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### Streets on a survey
+
+- dev.64 adds [Elevation 1](../src/survey.ts). Use `scene:"streets"`,
+  `packs.relief` and `layout:"layout.json"`. Supply `schema:1`, the street
+  `frame`, empty `ways` and `groups`, and one `elevation` in that layout.
+  No landing, crossing, bridge art, walks or buses. Older readers reject
+  this combination; keep the matching client with a rollback selection.
+- `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean`.
+  `grid` matches the 24-byte relief.bin header: ASCII SFE1, signed west
+  and north in grid metres (100 m multiples), unsigned pitch (20), columns
+  and rows. All five integers little-endian 32-bit. Each dimension is
+  5n+1, 6–4096. Follow with signed little-endian 16-bit decimetres, west
+  to east then north to south. Cover the visit area; check source rights.
+- `grade` replaces up to 32 distinct sample nodes: [x,z,decimetres].
+  Ground follows the NE–SW split, clamped at edges and at least 0.8 m
+  above sea level at each vertex. These are design heights, not safe
+  navigation claims. Review joins, visual mounts and access against the
+  actual draped streets; the grid grants no crossing or public right of way.
+- `paint`: land, water, park, bank and sea as integer RGB. Set
+  `visit.waters:"ocean"` only with a local `ocean:{west,east}` range.
+  Omit it for still water. Keep the survey declaration and its exact pack
+  together when changing terrain.
 
 ### A walk-in hall
 

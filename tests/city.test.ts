@@ -230,6 +230,20 @@ function sample() {
   return {region, pack, map, home, pier};
 }
 
+test('a street survey binds its own grades and optional ocean, without a crossing',()=>{
+  const {region,map,home,pier,pack}=sample();
+  const grid={west:0,north:0,columns:11,rows:6,pitch:20},ocean={west:0,east:40};
+  const relief={...pack,bytes:24+2*grid.columns*grid.rows};
+  const elevation={schema:1 as const,grid,grade:[[20,20,95]],paint:{land:1,water:2,park:3,bank:4,sea:5}};
+  const build=(survey:unknown={...elevation,ocean},bytes=relief.bytes)=>compileCity(region,map.id,{...map,layout:'layout.json',
+    packs:{...map.packs,relief:{...relief,bytes}},visit:{range:1400,panorama:'open',trails:'none',waters:'ocean'}},
+    [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation:survey});
+  expect(cityCatalog([build()]).cities.sample?.layout?.elevation).toEqual({...elevation,ocean});
+  expect(()=>build({...elevation,ocean,grade:[[20,20,90],[20,20,80]]})).toThrow(/survey/);
+  expect(()=>build(elevation)).toThrow(/dependency/);
+  expect(()=>build(undefined,pack.bytes)).toThrow(/elevation pack/);
+});
+
 test('a street landing reserves the approach, lift and seated path',()=>{
   const {region,map,home,pier}=sample();
   const source={...map,layout:'layout.json',visit:{range:1500,levels:pier.id,panorama:'open',trails:'none',waters:'none'}};

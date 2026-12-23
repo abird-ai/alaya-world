@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {surveyBytes} from './survey.ts';
 import {svy21} from './singapore.ts';
 import {checkEntrance} from './landing.ts';
 import {checkVessels} from './strand.ts';
@@ -168,6 +169,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed);
+  if (site?.elevation && (data.scene!=='streets'||data.packs.relief?.bytes!==surveyBytes(site.elevation.grid)))
+    throw new CourtError('Missing or mismatched elevation pack');
   if (site?.landing) {
     const start=places.find(p=>p.id===data.visit?.levels)?.start;
     if (data.scene!=='streets'||!start||typeof start==='string'||!('view' in start))
@@ -252,7 +255,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
-    if ((waters === 'ocean' && !site?.peninsula) || (panorama === 'basin' && waters !== 'basin') ||
+    if ((waters === 'ocean' && !site?.peninsula && !site?.elevation?.ocean) || (panorama === 'basin' && waters !== 'basin') ||
       (waters === 'basin' && !promenade) ||
       (levels && !site?.landing && !site?.marina) ||
       ((promenade || crossing || trails === 'promenade') && !site?.marina) ||
@@ -427,7 +430,8 @@ export function cityCatalog(selections: City[]) {
     cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
-          layout && !layout.landing || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||
+          layout && !layout.landing && !layout.elevation || !!layout?.elevation !== !!packs.relief ||
+          walks.length || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
     } else {

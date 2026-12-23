@@ -2,6 +2,7 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
   realpathSync, unlinkSync, watch, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {compileCourt, CourtError, slug} from './court.ts';
+import {checkElevation} from './survey.ts';
 import {compileSectors} from './city-sectors.ts';
 import {digest, type ObjectRef} from './sectors.ts';
 import {joinAreas} from '../packages/sdk/src/areas.ts';
@@ -185,6 +186,11 @@ export function workspace(path: string) {
     }
     for (const [role, part] of Object.entries(source.packs)) {
       if (part) input(part,role+'.bin');
+    }
+    const survey=source.layout?.elevation??source.layout?.peninsula?.terrain;
+    if (survey) {
+      const bytes=files.get('relief.bin')!;
+      checkElevation(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),survey.grid);
     }
     const pictures = new Set(source.places.flatMap(({id, story}) =>
       story?.image ? [story.image === true ? id : story.image] : []));

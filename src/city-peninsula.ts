@@ -1,13 +1,12 @@
 import {z} from 'zod';
+import {validSurvey} from './survey.ts';
 import {slug} from './court.ts';
 import {balustrade,deck} from '../packages/sdk/src/index.ts';
 import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay} from './city-shapes.ts';
 
 const slope = z.number().min(-1).max(1);
 const edge = northSouth.safeExtend({origin: point, slope});
-// SFE1 uses 20 m cells. The outer terrain mesh groups them into 100 m tiles.
-const samples = z.int().min(6).max(4096).refine(n => (n-1)%5 === 0);
-const grid = z.strictObject({west: coordinate, north: coordinate, pitch: z.literal(20), columns: samples, rows: samples});
+const grid = z.strictObject({west: coordinate, north: coordinate, pitch:z.number(), columns:z.int(), rows:z.int()});
 const headlands = z.strictObject({corner: point, landTo: coordinate, west: point, east: point})
   .refine(({west,east,corner,landTo}) => west.x < east.x && east.x <= corner.x && corner.x <= landTo &&
     east.z < west.z && west.z <= corner.z, 'Invalid headland cut');
@@ -21,16 +20,7 @@ const mass = z.strictObject({
 export const terrain = z.strictObject({
   grid, grade: z.array(z.tuple([coordinate,coordinate,z.int().min(-32768).max(32767)])).max(32),
   ocean: eastWest, beaches: z.array(edge).max(16), headlands, park: northSouth.safeExtend({east: coordinate}), presidio: point,
-}).refine(({grid:{west,north,pitch,columns,rows},grade}) => {
-  if (west%100 || north%100) return false;
-  const cells = new Set<number>();
-  for (const [x,z] of grade) {
-    const i = (x-west)/pitch, j = (z-north)/pitch;
-    if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i >= columns || j >= rows) return false;
-    cells.add(i+j*columns);
-  }
-  return cells.size === grade.length;
-}, 'Invalid relief grid or duplicate grade sample');
+}).refine(validSurvey, 'Invalid relief grid or duplicate grade sample');
 
 const portal = point.extend({node: z.int().min(0).max(0xffffffff), rail: point});
 const incline = slope.positive().max(.2);
