@@ -50,10 +50,12 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     place('layout.borders',enclose([focus]),range);
     place('layout.borders',survey(way),way.half+64);
   }
-  for(const {focus,range,model} of city.art.squares?.sites??[]){
-    const box=enclose([focus]);
-    place('art.squares',box,range);
-    place('art.details.'+model,box,range);
+  for(const key of ['squares','stands','overlooks'] as const){
+    for(const {focus,range,model} of city.art[key]?.sites??[]){
+      const box=enclose([focus]);
+      place('art.'+key,box,range);
+      place('art.details.'+model,box,range);
+    }
   }
   for(const {focus,range,plaque,lanterns} of city.art.gateways?.sites??[]){
     const box=enclose([focus]);
@@ -65,11 +67,6 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const box=enclose([center]);
     place('art.marquees',box,range);
     if(crest)place('art.details.'+crest.model,box,range);
-  }
-  for(const {model,focus,range} of city.art.stands?.sites??[]){
-    const box=enclose([focus]);
-    place('art.stands',box,range);
-    place('art.details.'+model,box,range);
   }
   for (const {sites,layers} of city.art.walls?.groups ?? []) for (const site of sites) {
     const box=survey(site);

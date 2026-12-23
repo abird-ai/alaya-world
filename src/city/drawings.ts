@@ -331,11 +331,13 @@ export const peninsulaDrawings = z.strictObject({
   toll:z.strictObject({
     width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
     setback:span,bottom:tube,top:span,column:span,kerb:span,panes:count.min(12),glass:span,rim:span,
-    radius:span,mullion:tube,bead:tube,jamb:span,awning:span,board:span,half:span,ledge:span,cap:span,
-    joint:tube,viewer:tube,detail:visibility,base:tube,middle:span,high:span,spacing:span.min(1),panel:span,
+    radius:span,mullion:tube,bead:tube,jamb:span,awning:span,board:span,half:span,ledge:span.optional(),cap:span.optional(),
+    joint:tube.optional(),viewer:tube.optional(),detail:visibility,base:tube,middle:span,high:span,spacing:span.min(1),panel:span,
   }).refine(d=>
     d.parapet<d.depth&&d.line<d.inset&&d.bottom<d.top&&d.column<d.kerb&&d.glass<d.rim&&d.bead<d.mullion&&
-    d.half*2<d.board&&d.ledge<d.cap&&d.cap<=1&&d.viewer<.26&&d.base<d.middle&&d.middle<d.high&&d.high<=1.1&&d.panel<1.295,'Invalid toll profile'),
+    d.half*2<d.board&&d.base<d.middle&&d.middle<d.high&&d.high<=1.1&&d.panel<1.295&&
+    (d.ledge===undefined?d.cap===undefined&&d.joint===undefined&&d.viewer===undefined:
+      d.cap!==undefined&&d.ledge<d.cap&&d.cap<=1&&d.joint!==undefined&&d.viewer!==undefined&&d.viewer<.26),'Invalid toll profile'),
   viaduct:z.strictObject({
     depth:span,divider:tube,lip:span,chord:tube,diagonal:tube,upright:tube,curb:tube,span:span,cap:span,
     leg:span,brace:tube,hanger:tube,strut:tube,walk:span,joint:span,seam:tube,slab:span,edge:span,rail:tube,

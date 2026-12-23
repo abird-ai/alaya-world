@@ -74,7 +74,7 @@ const connection=z.strictObject({
   pairs:z.array(z.tuple([way,way])).min(1).max(32),
   extent:z.tuple([range.max(1000),range.max(4000)]),
   labels:z.tuple([size.max(60),size.max(90),size.max(6)]),
-  plaza:z.tuple([size.max(250),range.max(900),range.max(900)]),
+  plaza:z.union([z.tuple([size.max(250),range.max(900)]),z.tuple([size.max(250),range.max(900),range.max(900)])]),
   clear:z.tuple([size.max(48),size.max(48),size.max(48)]),
 });
 export const span = z.strictObject({
@@ -89,7 +89,7 @@ export const span = z.strictObject({
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways.optional(), vista: ways.optional(), vistaStop: way.optional(), portals: z.strictObject({south: portal, north: portal}),
-  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}), overlook: pose.extend({focus: point,viewer:slug}),
+  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}), overlook: pose.extend({focus: point,viewer:slug}).optional(),
   vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}),
 }).transform((s,ctx)=>{
   const c=s.connection;

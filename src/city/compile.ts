@@ -14,7 +14,7 @@ import {landmarks,landmarkModels,type SurveyedBinding} from './landmarks.ts';
 import {mappedDrawing} from './perimeter.ts';
 import {readHorizon} from './streets/horizon.ts';
 import {readMasonry,readRows} from './streets/rows.ts';
-import {detailBindings,details,gateways,marquees,squares,stands,walls} from './details.ts';
+import {detailBindings,details,gateways,marquees,overlooks,squares,stands,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
@@ -130,7 +130,7 @@ const city = z.strictObject({
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
-    landmarks:landmarks.optional(), scenic:scenic.optional(),
+    landmarks:landmarks.optional(), scenic:scenic.optional(),overlooks:overlooks.optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -345,6 +345,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     }
   }
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  if(art.overlooks&&(island||!survey))throw new CourtError('Street overlooks require terrain');
   if(art.horizon&&(island||!survey))throw new CourtError('Street horizon requires terrain');
   if(art.masonry&&island)throw new CourtError('Unsupported street masonry');
   if(art.stands&&island)throw new CourtError('Unsupported street stands');
@@ -454,7 +455,11 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     kit.mount(booths.island,64,paint.gatePlaza);
     kit.mount(booths.signal,24,paint.gatePlaza);
     kit.mount(peninsula.span.cafe.eaves,512,paint.gatePlaza);
-    kit.mount(peninsula.span.overlook.viewer,24,paint.gatePlaza);
+    const {overlook,connection}=peninsula.span;
+    if((overlook?art.overlooks:bundled||!connection)||connection&&connection.plaza.length!==(overlook?3:2)||
+      !!overlook!==('viewer' in paint.toll)||!!overlook!==(drawings.toll.viewer!==undefined))
+      throw new CourtError('Incompatible overlook selection');
+    if(overlook)kit.mount(overlook.viewer,24,paint.gatePlaza);
   }
   kit.check();
   const selected = site && {...site,estate,marina,

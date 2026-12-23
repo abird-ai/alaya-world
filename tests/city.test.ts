@@ -358,21 +358,40 @@ test('a street row selects mapped uses and bounds repeating detail',()=>{
   expect(()=>build({...pattern,course:{...pattern.course,base:5}})).toThrow(/row course/);
 });
 
-test('distant blocks need a survey, ordered ranges and bounded cells',()=>{
+function surveyedStreet(art:object){
   const {region,map,home,pier,pack}=sample();
+  const grid={west:0,north:0,columns:11,rows:6,pitch:20};
+  const elevation={schema:1,grid,grade:[],paint:{land:1,water:2,park:3,bank:4,sea:5}};
+  return compileCity(region,map.id,{...map,layout:'layout.json',art,packs:{...map.packs,relief:{...pack,bytes:156}}},
+    [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation});
+}
+
+test('distant blocks need a survey, ordered ranges and bounded cells',()=>{
+  const {region,map,home,pier}=sample();
   const horizon={schema:1,mass:{sky:[700,30,1900],cell:60,half:12,growth:2,cap:25,high:46,low:9,
     min:550,facade:800,middle:1000,far:1300,land:1400},faces:{skirt:12,foundation:7,bay:2,floor:4},
     paint:{roof:'#b6afa6',stucco:['#deeace']}};
-  const grid={west:0,north:0,columns:11,rows:6,pitch:20};
-  const elevation={schema:1,grid,grade:[],paint:{land:1,water:2,park:3,bank:4,sea:5}};
-  const build=(mass:object)=>compileCity(region,map.id,{...map,layout:'layout.json',art:{horizon:{
-    ...horizon,mass:{...horizon.mass,...mass}}},packs:{...map.packs,relief:{...pack,bytes:156}}},
-    [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation});
+  const build=(mass:object)=>surveyedStreet({horizon:{...horizon,mass:{...horizon.mass,...mass}}});
   expect(build({}).art.horizon?.paint.stucco).toEqual([0xdeeace]);
   expect(()=>build({cap:31})).toThrow(/distant block/);
   expect(()=>build({middle:800})).toThrow(/distant block/);
   expect(()=>build({sky:[900,30,900]})).toThrow(/distant block/);
   expect(()=>compileCity(region,map.id,{...map,art:{horizon}},[home,pier])).toThrow(/requires terrain/);
+});
+
+test('overlooks keep the wall and all viewer mounts inside the walking window',()=>{
+  const {region,map,home,pier}=sample();
+  const model={bounds:[-.2,1.2,-.3,.2,1.5,.3],budget:16,slots:['metal'],parts:[
+    {kind:'box',a:[-.2,1.2,-.3],b:[.2,1.5,.3],color:'metal'}]};
+  const site={center:{x:30,z:20},focus:{x:30,z:25},angle:0,range:405,run:[-6,8],viewers:[-2,4],
+    model:'lens',ledge:.7,cap:.9,joint:.05,post:.1,
+    paint:{paving:'#ccbb99',stone:'#777777',trim:'#eeeedd',joint:'#443322',metal:'#224466',viewer:'#297765'}};
+  const art=(change={},lens=model)=>({overlooks:{schema:1,sites:[{...site,...change}]},details:{lens:{place:pier.id,model:lens}}});
+  expect(surveyedStreet(art()).art.overlooks?.sites[0].paint.viewer).toBe(0x297765);
+  expect(()=>surveyedStreet(art({range:403}))).toThrow(/overlook range/);
+  expect(()=>surveyedStreet(art({viewers:[-2,-1]}))).toThrow(/overlook viewers/);
+  expect(()=>surveyedStreet(art({},{...model,budget:25}))).toThrow(/viewer mount/);
+  expect(()=>compileCity(region,map.id,{...map,art:art()},[home,pier])).toThrow(/require terrain/);
 });
 
 test('masonry finishes use bounded courses independently of shop rows',()=>{

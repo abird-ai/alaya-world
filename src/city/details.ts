@@ -5,6 +5,7 @@ import {CourtError,slug} from '../compiler.ts';
 import {pose,trace,visibility,wall,way} from './shapes.ts';
 import {gatewayMounts,type StreetGateways} from './streets/gateways.ts';
 import {marqueeMounts,type StreetMarquees} from './streets/marquees.ts';
+import {overlookMounts,type StreetOverlooks} from './streets/overlooks.ts';
 import {squareMounts,type StreetSquares} from './streets/squares.ts';
 import {standMounts,type StreetStands} from './streets/stands.ts';
 import {wallMounts,type WallFinishes} from './streets/walls.ts';
@@ -40,6 +41,10 @@ export const marquees=z.strictObject({schema:z.literal(1),sites:z.array(pose.ext
     colors:z.array(color).max(8)}).optional(),
   crest:z.strictObject({model:slug,box:z.array(n).length(6),paint}).optional(),
 })).max(16)});
+export const overlooks=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
+  focus:point,range:n,run:z.tuple([n,n]),viewers:z.array(n).max(8),model:slug,
+  ledge:n,cap:n,joint:n,post:n,paint:z.strictObject({paving:color,stone:color,trim:color,joint:color,metal:color,viewer:color}),
+})).max(8)});
 export const stands=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
   focus:point,range:n,contact:z.tuple([n,n,n]),model:slug,paint,
   pad:z.strictObject({radius:n,lo:n,hi:n,sides:n,color:slot}).optional(),
@@ -55,7 +60,7 @@ export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictOb
 })).min(1).max(32)});
 
 interface MountedArt {
-  details?:z.output<typeof details>;walls?:WallFinishes;stands?:StreetStands;
+  details?:z.output<typeof details>;walls?:WallFinishes;stands?:StreetStands;overlooks?:StreetOverlooks;
   marquees?:StreetMarquees;gateways?:StreetGateways;squares?:StreetSquares;
 }
 export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>) {
@@ -75,6 +80,7 @@ export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>
   }
   if(art.walls)wallMounts(art.walls,resolve);
   if(art.stands)standMounts(art.stands,resolve);
+  if(art.overlooks)overlookMounts(art.overlooks,resolve);
   if(art.marquees)marqueeMounts(art.marquees,resolve);
   if(art.gateways)gatewayMounts(art.gateways,resolve);
   if(art.squares)squareMounts(art.squares,resolve);

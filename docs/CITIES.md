@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.87 tool. `city` checks one district. `catalog` checks the
+Use the local dev.88 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -554,6 +554,23 @@ display on a plain street (substitute an existing place and surveyed pose):
   Omit a group rather than sending empty sites. Remove its unused Details
   and area references too. Adding or removing a mount requires a new
   selection, not a presentation edit.
+- [Street overlooks 1](../src/city/streets/overlooks.ts) (dev.88 and
+  matching worker): optional `art.overlooks` on surveyed streets.
+  Group the sites and their viewer Details in one area. No bridge,
+  guidance, grade edits or walkable platform.
+  - `schema:1`, 1–8 `sites`. Place the apron at `center` with yaw
+    `angle` in radians. Face local +Z. Set `run:[left,right]` to whole
+    metres either side of zero (1–16 per side). Cover the farthest
+    corner (2.81 m deep) plus the distance from `focus` to `center`
+    and a 390 m walking window with `range` (≤2,500 m).
+  - `ledge` 0.45–0.95 m; `cap` at least 0.02 m higher, ≤1 m.
+    Set seam width `joint` (0.01–0.12 m) and pedestal radius `post`
+    (0.04–0.24 m). Order 1–8 `viewers` along X, ≥1.2 m apart and
+    ≥0.6 m from either end. The wall and pedestals own fixed contacts.
+  - `model`: one Detail per viewer, ≤24 units each. Bounds within
+    ±0.55 m in X/Z and 1.1–1.6 m in Y, spanning 1.28 m.
+    Use `paving, stone, trim, joint, metal, viewer` in `paint`. Repaint
+    or edit the head inside its bounds; reselect to move a contact.
 - [Street stands 1](../src/city/streets/stands.ts) (dev.72, matching
   plain or relief shell): use `art.stands` for **stationary** equipment
   on the local grade. No routing, boarding or walkable roof.
@@ -1103,7 +1120,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
-    `marquees`, `gateways`, `squares`.
+    `overlooks`, `marquees`, `gateways`, `squares`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
@@ -1338,6 +1355,11 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   survey inventory before checking direction, joins and stops. Omit
   `approach`, `vista`, `vistaStop` and `groups.tollLanes` when present.
   Retain these unsigned fields on older sources only.
+  With dev.88 use `plaza:[replacementMargin,canopyRange]` and select
+  overlooks separately. Keep the third range (or unsigned defaults),
+  `span.overlook`, old toll paint and viewer profile together without
+  `art.overlooks` until pre-dev.88 selections leave stock, offline and
+  rollback support.
 - Keep the east walk separate from the other deck ways. Check portal
   nodes, rails and heights at both ends. The bay anchor is a distance
   from the start along the span. Boat rows advance by `step` per vessel;
