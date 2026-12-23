@@ -388,6 +388,26 @@ test('masonry finishes use bounded courses independently of shop rows',()=>{
   expect(()=>build({height:32})).toThrow(/masonry course/);
 });
 
+test('a scenic span replaces only nearby elevated motorway drawings without owning a walk',()=>{
+  const {region,map,home,pier}=sample();
+  const twin={start:{x:0,z:0},end:{x:0,z:2800},length:2800,anchor:1400,visibility:1900,
+    halfRun:600,halfMain:300,pitch:20,width:25,decks:[40,50],braces:[10,40,70],
+    cable:{low:60,high:110,end:55,power:1.5}};
+  const road={way:17,kind:'motorway',half:8,flags:33,grade:1,line:[[1,0],[1,2800]]};
+  const terminus={id:'pier',center:{x:0,z:0},parts:[
+    {kind:'box',center:{x:0,z:0},width:30,depth:24,lo:0,hi:55,color:0xd7c7a0,angle:0}]};
+  const build=(replace?:unknown[])=>compileCity(region,map.id,{...map,art:{scenic:{
+    schema:1,twin,steel:'#903711',terminus,replace}}},[home,pier]);
+  const span=build().art.scenic!.span;
+  expect(span.runs.at(-1)).toEqual({stations:[0,2800],layers:[{model:'pier'}]});
+  expect(span.deck).toBeUndefined();
+  expect(span.range).toBe(1900);
+  expect(build([road]).art.scenic?.replace?.[0].steps).toEqual([0,280000]);
+  expect(()=>build([road,road])).toThrow(/span replacement/);
+  expect(()=>build([{...road,grade:0}])).toThrow(/span replacement/);
+  expect(()=>build([{...road,line:[[1,0],[180,400],[1,2800]]}])).toThrow(/span replacement/);
+});
+
 test('surveyed landmarks bind on plain streets without a crossing or a recipe set',()=>{
   const {region,map,home,pier}=sample();
   const wall={outline:[[1,2],[9,2],[9,5],[1,5]],sourceHeight:6,way:27,localHeight:9};

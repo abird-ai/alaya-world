@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {twinDeck} from '../spans.ts';
 import {profiles,rotated,validProfiles} from '../landmarks.ts';
 import {building} from '../perimeter.ts';
 import {readElevation,validSurvey} from '../streets/survey.ts';
@@ -121,17 +122,6 @@ export const span = z.strictObject({
     }
     return {...s,through,walk:result.data};
   });
-// Two cable runs meet at the common anchorage. Truss bays close at both ends.
-export const bay = z.strictObject({start:point, end:point, visibility:z.number().positive().max(12000),
-  length:z.int().min(2800).max(5000), anchor:coordinate, halfRun:z.int().min(100).max(1250), halfMain:size,
-  pitch:z.int().min(10).max(100), width:size.min(10), decks:z.tuple([size,size]), braces:z.array(size).min(1).max(16),
-  cable:z.strictObject({low:size,high:size,end:size,power:z.number().min(1).max(3)}),
-}).refine(({start,end,length,anchor,halfRun,halfMain,pitch,decks:[lower,upper],braces,cable}) =>
-  Math.abs(Math.hypot(end.x-start.x,end.z-start.z)-length) < 10 && halfMain < halfRun &&
-  anchor >= 2*halfRun && anchor+2*halfRun <= length && !(length%pitch) && !(halfRun%pitch) &&
-  length/pitch<=256 && lower<upper && upper<Math.min(cable.low,cable.end) && cable.high>Math.max(cable.low,cable.end) &&
-  braces.every((h,i) => h+22<=cable.high && (!i || h>=braces[i-1]+22)), 'Invalid bay crossing');
-
 const row = z.strictObject({
   start: point, step: point, angle, colors: z.array(color).min(1).max(16),
   sway: z.strictObject({amplitude: z.number().min(-500).max(500), frequency: size}).optional(),
@@ -194,7 +184,7 @@ const elevation=z.unknown().transform((source,ctx)=>{
   return z.NEVER;
 });
 
-export const peninsula = z.strictObject({survey,mass:mass.optional(),terrain:z.union([terrain,elevation]),span,bay,
+export const peninsula = z.strictObject({survey,mass:mass.optional(),terrain:z.union([terrain,elevation]),span,bay:twinDeck.optional(),
   harbor:harbor.optional(),districts,frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]).optional(),skyline:skyline.optional(),
   stucco: z.array(color).min(1).max(32).optional()});
 

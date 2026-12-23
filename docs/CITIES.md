@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.80 tool. `city` checks one district. `catalog` checks the
+Use the local dev.81 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -374,8 +374,9 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 - dev.64 adds [Elevation 1](../src/city/streets/survey.ts). Use `scene:"streets"`,
   `packs.relief` and `layout:"layout.json"`. Supply `schema:1`, the street
   `frame`, empty `ways` and `groups`, and one `elevation` in that layout.
-  No landing, crossing, bridge art, court walks or buses. Older readers reject
-  this combination; keep the matching client with a rollback selection.
+  No landing, supported crossing, court walks or buses. Optional
+  [scenic span](#span-assemblies) from dev.81. Keep the matching client
+  with a rollback selection.
 - `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean` and `shore`.
   `grid` matches the 24-byte relief.bin header: ASCII SFE1, signed west
   and north in grid metres (100 m multiples), unsigned pitch (20), columns
@@ -967,18 +968,36 @@ matching worker) binds models to measured walls independently of a crossing.
 
 ### Span assemblies
 
-- dev.23 compiles two [crossing recipes](../src/city/peninsula/spans.ts) to
-  [Span 1](../packages/sdk/src/span.ts). Supply the corresponding layout
-  and `art.suspension` together. This is a peninsula binding, not an
-  additional required field for plain streets.
+- [Span 1](../packages/sdk/src/span.ts) supports both a graded crossing
+  and a scenic model. Pair [suspension](../src/city/peninsula/spans.ts)
+  with `peninsula.span` and `art.suspension` on relief only.
 - The east walk names the grade for tower splices, brackets, anchorages
   and hanger sockets. Side and main counts divide the cable into equal
   station intervals. End collars must fit inside each interval.
-- The two scenic runs share the central anchor. Choose a truss pitch that
-  divides the deck and each half-run exactly. Neither model grants access.
 - Review the shaft clearance box and detail radius with the walk and
   camera. These are not presentation-only edits. Keep previous packages
   with the matching client; do not mix old layouts and new assemblies.
+
+[Scenic Span 1](../src/city/spans.ts) (dev.81 and matching worker) is
+optional on plain streets and relief. Put it in `city.json → art.scenic`
+or reference a district file. The area stays resident; the worker draws
+within `visibility` metres of the axis. No support, camera boxes or traffic.
+
+- Supply `schema:1`, `steel` (`#RRGGBB`) and `twin`. Use grid metres for
+  `start`, `end` and `length` (2,800–5,000). Set `width`, two `decks`,
+  tower `braces` and a `cable` profile above the decks. Both runs meet
+  at `anchor`; `halfMain` must be shorter than `halfRun`.
+  Choose a truss `pitch` dividing the length and `halfRun` exactly.
+- Optional `terminus`: one local Structure template in the Span vocabulary,
+  placed at stations zero and `length`. Both count against the span budget.
+- Optional `replace`: 1–16 distinct directed SGR1 motorway ways with
+  positive grade, bridge flag and no tunnel, within 150 m of the segment.
+  The worker verifies every point, ID, class, flags, half-width and grade
+  before hiding those road drawings. Do not reuse crossing ways.
+  Omit this field when no surveyed drawing needs replacement.
+- Do not mix with the older `peninsula.bay`, `groups.bayBridge` and
+  `art.suspension.steel` set. Retire that set only when pre-dev.81
+  selections leave stock, offline and rollback use.
 
 ### Curved crossings
 
@@ -1043,7 +1062,7 @@ matching worker) binds models to measured walls independently of a crossing.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `stands`,
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
     `marquees`, `gateways`, `squares`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
@@ -1259,7 +1278,7 @@ matching worker) binds models to measured walls independently of a crossing.
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
 - [Peninsula](../src/city/peninsula/layout.ts) binds the relief grid, terrain
-  cuts, two crossings and frontage districts. Keep the skyline in
+  cuts, east walk and frontage districts. Keep the skyline in
   [surveyed models](#surveyed-skyline-models).
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.

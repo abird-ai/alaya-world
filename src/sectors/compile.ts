@@ -27,7 +27,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
   for (const [area,fields] of Object.entries(city.areas ?? {})) for (const field of fields) owners.set(field,area);
   // Selection tests a wall's first vertex, not its full footprint. An
   // arbitrarily long edge can remain visible beyond the selection box.
-  const fixed=new Set(['art.rows','art.masonry','art.horizon','layout.parkland'].map(field=>owners.get(field)));
+  const fixed=new Set(['art.rows','art.masonry','art.horizon','art.scenic','layout.parkland'].map(field=>owners.get(field)));
   // A skyline may draw well outside the local footprint window.
   for(const {survey,palette} of city.art.structures??[])if(survey){
     fixed.add(owners.get('art.structures'));
@@ -135,7 +135,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     for (const way of p.survey.ways)
       place(bay.has(way.way) ? 'layout.peninsula.bay' : 'layout.peninsula.span',survey(way),way.half+64);
     place('layout.peninsula.span',enclose([p.span.south,p.span.north,p.span.toll.plaza]),160);
-    place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
+    if(p.bay)place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
     for (const wall of p.survey.walls)
       place(p.skyline?'layout.peninsula.skyline':'layout.peninsula.span',survey(wall),p.districts.range);
     const {districts:d,harbor} = p;

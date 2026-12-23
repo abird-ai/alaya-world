@@ -250,7 +250,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     if (!!legacy!==!!border||!!legacy!==!!bends||legacy&&data.borders)
       throw new CourtError('Incompatible border selection');
     if (!data.groups.highway || !data.groups.tollLanes ||
-        !data.groups.bayBridge || !data.groups.gateDeck)
+        !!data.groups.bayBridge!==!!data.peninsula.bay || !data.groups.gateDeck)
       throw new CourtError('Missing peninsula ways');
     const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
     if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');

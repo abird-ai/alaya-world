@@ -1,14 +1,14 @@
 import {z} from 'zod';
-import {cableProfile,span} from '../../../packages/sdk/src/span.ts';
+import {cableProfile} from '../../../packages/sdk/src/span.ts';
 import type {peninsula} from './layout.ts';
 import {color,coordinate,size} from '../shapes.ts';
-import {members} from '../structures.ts';
+import {checked,origin,point,signs,template,twin,type Plan} from '../spans.ts';
 import {CourtError} from '../../compiler.ts';
 
 const cable = cableProfile.omit({backstay:true,offset:true,low:true,high:true,color:true,collar:true})
   .extend({collar:cableProfile.shape.collar.omit({color:true})});
 export const suspension = z.strictObject({
-  oxide:color, orange:color, red:color, shadow:color, steel:color,
+  oxide:color, orange:color, red:color, shadow:color, steel:color.optional(),
   shaft:z.array(z.tuple([size,size,size,size])).min(1).max(16),
   portals:z.array(size).min(1).max(24), cableOffset:size, cableLow:size, cableHigh:size,
   visibility:z.number().positive().max(12000), cable,
@@ -21,21 +21,6 @@ export const suspension = z.strictObject({
 
 type Site = z.output<typeof peninsula>;
 type Design = z.output<typeof suspension>;
-type Plan = z.input<typeof span>;
-const origin = {x:0,z:0}, signs = [-1,1];
-const point = (x:number,z:number) => ({x,z});
-function template(id:string, build:(m:ReturnType<typeof members>)=>void) {
-  const m = members();
-  build(m);
-  return {id,center:origin,parts:m.parts};
-}
-function checked(plan:Plan) {
-  const result = span.safeParse(plan);
-  if (result.success) return result.data;
-  const issue = result.error.issues[0];
-  throw new CourtError(plan.id+': '+issue.path.join('.')+': '+issue.message);
-}
-
 function towers({south,north,sideSpan,walk}:Site['span'], s:Design) {
   const {oxide,orange,shadow,red,shaft,tower,cable} = s;
   const length = Math.hypot(north.x-south.x,north.z-south.z);
@@ -120,49 +105,9 @@ function towers({south,north,sideSpan,walk}:Site['span'], s:Design) {
       collar:{...cable.collar,color:oxide}}});
 }
 
-function twin({start,end,anchor,halfRun,halfMain,length,visibility,pitch,width,decks:[lo,hi],braces,cable}:Site['bay'],steel:number) {
-  const w = width/2,n = halfRun/pitch,k = halfMain/pitch;
-  const models = [
-    template('tower',m => {
-      m.box(origin,width+9,23,-4,7,0x9c9a8a,0);
-      for (const side of signs) m.box(point(side*w,0),5,7,7,cable.high+2,steel,0);
-      for (const y of braces) {
-        m.box(origin,width-2,5,y,y+3,steel,0);
-        for (const side of signs) m.rod(point(side*(w-1),0),y,point(-side*(w-1),0),y+22,1,steel);
-      }
-    }),
-    template('wires',m => {
-      const height = (i:number) => Math.abs(i)>k ? cable.end+(cable.high-cable.end)*((n-Math.abs(i))/(n-k))**cable.power
-        : cable.low+(cable.high-cable.low)*(i/k)**2;
-      for (let i=-n;i<n;i++) for (const side of signs) {
-        const a = point(side*w,pitch*i);
-        m.rod(a,height(i),point(side*w,pitch*(i+1)),height(i+1),.77,steel);
-        m.rod(a,hi,a,height(i),.16,steel);
-      }
-    }),
-    template('centre',m => m.box(origin,width+7,55,-4,cable.low,0xaca99b,0)),
-    template('deck',m => {
-      const r = w+.5;
-      for (const y of [lo,hi]) m.solid([point(-r,length),point(r,length),point(r,0),point(-r,0)],y-1.5,y,steel);
-    }),
-    template('truss',m => {
-      for (const side of signs) {
-        const x = side*w;
-        m.rod(point(x,0),lo,point(x,pitch/2),hi,.49,steel);
-        m.rod(point(x,pitch/2),hi,point(x,pitch),lo,.49,steel);
-      }
-    }),
-  ];
-  const runs:Plan['runs'] = [];
-  for (const mid of [anchor-halfRun,anchor+halfRun]) runs.push(
-    {stations:[mid-halfMain,mid+halfMain],layers:[{model:'tower'}]},
-    {stations:[mid],layers:[{model:'wires'}]});
-  runs.push({stations:[anchor],layers:[{model:'centre'}]}, {stations:[0],layers:[{model:'deck'}]},
-    {stations:Array.from({length:length/pitch},(_,i) => i*pitch),layers:[{model:'truss'}]});
-  return checked({id:'twin',start,end,range:visibility,models,runs});
-}
-
 export function crossingModels(site:Site,design:Design) {
   const {oxide,orange,red,shadow,steel} = design;
-  return {main:towers(site.span,design),bay:twin(site.bay,steel),paint:{oxide,orange,red,shadow}};
+  if(!!site.bay!==(steel!==undefined))throw new CourtError('Incomplete legacy bay span');
+  const bay=site.bay&&twin(site.bay,steel!);
+  return {main:towers(site.span,design),bay,paint:{oxide,orange,red,shadow}};
 }

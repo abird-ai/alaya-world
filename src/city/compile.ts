@@ -20,6 +20,7 @@ import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
 import {skylineModels} from './skyline.ts';
 import {roofModels} from './downtown/roofs.ts';
+import {scenic} from './spans.ts';
 import {suspension, crossingModels} from './peninsula/spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './marina/waterfront.ts';
 import {digest} from '../sectors/builder.ts';
@@ -129,7 +130,7 @@ const city = z.strictObject({
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
-    landmarks:landmarks.optional(),
+    landmarks:landmarks.optional(), scenic:scenic.optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -334,6 +335,14 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   // Only contact, height and legacy frontage inputs survive lowering.
   const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
+  if(art.scenic){
+    if(island||peninsula?.bay)throw new CourtError('Incompatible scenic span');
+    if(peninsula){
+      const {gateDeck,highway,tollLanes}=site.groups;
+      const reserved=new Set([...gateDeck,...highway,...tollLanes,...peninsula.survey.ways.map(w=>w.way)]);
+      if(art.scenic.replace?.some(w=>reserved.has(w.way)))throw new CourtError('Overlapping span ways');
+    }
+  }
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
   if(art.horizon&&(island||!site?.elevation&&!peninsula))throw new CourtError('Street horizon requires terrain');
   if(art.masonry&&island)throw new CourtError('Unsupported street masonry');
