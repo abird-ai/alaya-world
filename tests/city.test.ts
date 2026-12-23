@@ -244,6 +244,18 @@ test('a street survey binds its own grades and optional ocean, without a crossin
   expect(()=>build(undefined,pack.bytes)).toThrow(/elevation pack/);
 });
 
+test('an independent mapped walk needs a single directed surface route and follow behavior',()=>{
+  const {region,map,home,pier}=sample();
+  const walk={center:{x:0,z:0},range:100,closed:false,paths:[[31,35]],ends:{from:5,to:9},offsets:[]};
+  const build=(edit={},trails='follow')=>compileCity(region,map.id,{...map,layout:'layout.json',
+    visit:{range:1400,panorama:'open',trails,waters:'none'}},[home,pier],
+    {schema:1,frame:map.grid.frame,ways:{},groups:{},trails:{walk:{...walk,...edit}}});
+  expect(cityCatalog([build()]).cities.sample?.layout?.trails?.walk?.paths).toEqual(walk.paths);
+  expect(()=>build({paths:[[31,31]]})).toThrow(/street trail/);
+  expect(()=>build({offsets:[{node:5,x:1,z:0}]})).toThrow(/street trail/);
+  expect(()=>build({},'none')).toThrow(/trail selection/);
+});
+
 test('a street landing reserves the approach, lift and seated path',()=>{
   const {region,map,home,pier}=sample();
   const source={...map,layout:'layout.json',visit:{range:1500,levels:pier.id,panorama:'open',trails:'none',waters:'none'}};

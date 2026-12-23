@@ -168,7 +168,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     throw new CourtError('Incompatible scene palettes');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
-  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed);
+  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed,data.scene==='streets');
+  if (data.scene==='streets'&&site?.trails?.walk&&data.visit?.trails!=='follow')
+    throw new CourtError('Invalid street trail selection');
   if (site?.elevation && (data.scene!=='streets'||data.packs.relief?.bytes!==surveyBytes(site.elevation.grid)))
     throw new CourtError('Missing or mismatched elevation pack');
   if (site?.landing) {
@@ -430,7 +432,7 @@ export function cityCatalog(selections: City[]) {
     cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
-          layout && !layout.landing && !layout.elevation || !!layout?.elevation !== !!packs.relief ||
+          layout && !layout.landing && !layout.elevation && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
           walks.length || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);

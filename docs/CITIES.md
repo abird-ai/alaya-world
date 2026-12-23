@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.64 tool. `city` checks one district. `catalog` checks the
+Use the local dev.65 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -303,12 +303,30 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
 
+### A mapped street walk
+
+- dev.65 and a matching shell: `scene:"streets"`, `visit.trails:"follow"`,
+  `layout:"layout.json"`. In Layout 1 use the city frame, empty `ways`
+  and `groups`, and [`trails.walk`](../src/street-layout.ts). It works
+  alone or alongside a landing **or** elevation. Keep `walks:[]`.
+- Supply `center:{x,z}` in grid metres, `range` (1–1000 m), `closed:false`,
+  `offsets:[]`, `paths:[[way,…]]` (1–16 distinct OSM way IDs in travel
+  order) and `ends:{from,to}` (street-pack node indices, not OSM IDs).
+  Start in the direction of the first way. Review both ends with the
+  exact roads pack. An area may own `layout.trails` as a whole.
+- The client build and worker join existing surface footways, paths or
+  pedestrian streets at shared nodes. At most 256 distinct nodes inside
+  the circle, steps ≥0.3 m. No bridge, crossing, tunnel, separate grade,
+  limited access or foot exclusion. Start facing along the line and
+  choose **Wander**. Map and guidance only; no new deck or access.
+  Older clients reject this layout. Keep the matching rollback shell.
+
 ### Streets on a survey
 
 - dev.64 adds [Elevation 1](../src/survey.ts). Use `scene:"streets"`,
   `packs.relief` and `layout:"layout.json"`. Supply `schema:1`, the street
   `frame`, empty `ways` and `groups`, and one `elevation` in that layout.
-  No landing, crossing, bridge art, walks or buses. Older readers reject
+  No landing, crossing, bridge art, court walks or buses. Older readers reject
   this combination; keep the matching client with a rollback selection.
 - `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean`.
   `grid` matches the 24-byte relief.bin header: ASCII SFE1, signed west
