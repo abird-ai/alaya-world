@@ -1,8 +1,8 @@
 import {expect, test} from 'bun:test';
-import {earthGrid as grid} from '../src/earth.ts';
+import {earthGrid as grid} from '../src/earth/grid.ts';
 import {areaLimit} from '../packages/sdk/src/areas.ts';
-import {objectStore, sectorBuilder} from '../src/sectors.ts';
-import {sectorAreas, sectorFootprints, sectorMembers} from '../src/sector-query.ts';
+import {objectStore, sectorBuilder} from '../src/sectors/builder.ts';
+import {sectorAreas, sectorFootprints, sectorMembers} from '../src/sectors/query.ts';
 
 const parent = grid.locate({lat:1.3,lon:103.8},11);
 

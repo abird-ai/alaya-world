@@ -1,0 +1,460 @@
+import {z} from 'zod';
+import {surveyBytes} from './streets/survey.ts';
+import {svy21} from '../earth/svy21.ts';
+import {checkEntrance} from './streets/landing.ts';
+import {checkVessels} from './coast/strand.ts';
+import {readArcades} from './coast/arcades.ts';
+import {checkParkRoof,readGrounds} from './coast/park.ts';
+import {estuaryDrawings,peninsulaDrawings} from './drawings.ts';
+import {areaParts} from '../../packages/sdk/src/index.ts';
+import {earthGrid} from '../earth/grid.ts';
+import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
+import {CourtError, registered, slug} from '../compiler.ts';
+import {detailBindings,details} from './details.ts';
+import {palettes} from './palettes.ts';
+import {facades} from './facades.ts';
+import {binding, checkBindings, compact} from './structures.ts';
+import {skylineModels} from './peninsula/skyline.ts';
+import {roofModels} from './downtown/roofs.ts';
+import {suspension, crossingModels} from './peninsula/spans.ts';
+import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './marina/waterfront.ts';
+import {digest} from '../sectors/builder.ts';
+import {readEstate} from './estate.ts';
+import {readPavilion} from './inland/pavilion.ts';
+import {readConcert} from './inland/concert.ts';
+import {readGardenWalk} from './inland/garden-walk.ts';
+import {readJourney} from './inland/journey.ts';
+import {readLake} from './inland/lake-assembly.ts';
+import {readHill} from './inland/hill-assembly.ts';
+import {compileLayout} from './layout.ts';
+import {seatMount} from './airport/fitout.ts';
+import {skypark,skyparkModels} from './marina/terrace.ts';
+import {group, label, way} from './shapes.ts';
+
+const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
+const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
+const lat = z.number().min(-90).max(90), lon = z.number().min(-180).max(180);
+const point = z.strictObject({lat, lon});
+const heading = z.number().min(0).lt(360);
+const view = z.strictObject({view: point, heading});
+const road = z.strictObject({road: text, approach: point.optional(), heading: heading.optional()});
+const shot = z.strictObject({
+  pitch: z.number().min(-1.5).max(1.5), lift: z.number().min(-2).max(8),
+  distance: z.number().min(1).max(30).optional(), pullBack: z.number().min(0).max(10).optional(),
+  fov: z.number().min(.5).max(2).optional(),
+});
+const place = z.strictObject({
+  id: slug, name: text, path: z.union([z.literal(''), path]),
+  start: z.union([slug, view, road]).optional(), entry: slug.optional(), center: point.optional(),
+  listed: z.literal(false).optional(), search: z.array(text).min(1).max(16).optional(),
+  aliases: z.array(path).max(12).optional(), tags: z.array(slug).max(8).optional(), area: slug.optional(),
+  icon: z.enum(['bridge','water','leaf','landmark']), caption: text.optional(),
+  story: z.strictObject({image: z.union([slug,z.literal(true)]).optional(), caption: text.optional(), address: text.optional()}).optional(),
+  camera: shot.extend({below: shot.extend({height: z.number()}).optional()}).optional(), portrait: heading.optional(),
+});
+
+const pack = z.strictObject({bytes: z.int().positive().max(32 * 1024 * 1024), sha256: z.string().regex(/^[a-f0-9]{64}$/)});
+const grid = z.discriminatedUnion('projection', [
+  z.strictObject({frame: slug, projection: z.literal('svy21'), x: z.literal(28000), z: z.literal(38000)}),
+  z.strictObject({frame: slug, projection: z.literal('tangent'), x: lon, z: lat,
+    east: z.number().positive().max(112000), south: z.number().positive().max(112000)}),
+]);
+const metres = z.number().positive().max(500);
+const ids = z.array(slug).max(256);
+const extent = z.number().min(100).max(200000);
+const chart = z.strictObject({x: z.number(), z: z.number(), width: extent, height: extent, shore: slug.optional()});
+// Independent options, not a scene preset. References resolve in this city.
+const fraction = z.number().min(0).max(1);
+const season = z.tuple([fraction,z.number()]).refine(([base,change]) =>
+  base+change>=0 && base+change<=1,'Seasonal values must stay within 0–1');
+const track = z.strictObject({
+  score:z.enum(['first-light','window-seat','rain-trees','lantern-walk','sea-glass','night-ferry']),place:text,
+});
+const visit = z.strictObject({
+  climate:z.strictObject({cloud:season,mist:season,warm:fraction,evergreen:fraction}).optional(),
+  playlist:z.array(track).min(2).max(12).refine(rows=>new Set(rows.map(r=>r.score)).size===rows.length,'Duplicate track').optional(),
+  range: z.number().min(500).max(12000), panorama: z.enum(['none','open','basin']),
+  trails: z.enum(['none','follow','promenade']), waters: z.enum(['none','ocean','basin']),
+  coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
+  promenade: z.strictObject({guide: slug, circuit: slug}).optional(),
+  levels: slug.optional(),
+});
+const lines = (n:number) => z.array(label).length(n);
+const lettering = z.strictObject({
+  hotel:lines(1), gate:lines(2), crest:lines(3), concourse:lines(7),
+  departures:lines(11), pairs:lines(4), shops:lines(5), entry:lines(1),
+}).partial();
+const city = z.strictObject({
+  areas: z.record(slug,z.array(z.string().max(200)).min(1).max(64)).optional(),
+  schema: z.literal(1), region: text, id: slug, key: slug, canonical: path, center: point,
+  bounds: z.strictObject({south: lat, north: lat, west: lon, east: lon}), grid, chart,
+  timeZone: text, arrival: slug, walkFrame: z.string().max(100).regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/),
+  traffic: z.enum(['left','right']), speed: z.enum(['km/h','mph']),
+  images: z.record(slug, pack).optional(),
+  packs: z.strictObject({roads: pack, context: pack, detail: pack, relief: pack.optional(), buses: pack.optional()}),
+  walks: ids, highlights: ids, prominent: ids, featured: ids, labelScale: z.number().min(0).max(10),
+  roadLabels: z.array(z.tuple([text,text])).max(64),
+  ways: z.record(group, z.array(way).min(1).max(512)).optional(),
+  landings: z.record(group,
+    z.strictObject({from: z.int().nonnegative().optional(), to: z.int().nonnegative()})).optional(),
+  deckCorrections: z.array(z.strictObject({way, width: metres.max(40).optional(), name: text.optional()})).max(100).optional(),
+  scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
+  visit: visit.optional(),
+  layout: z.literal('layout.json').optional(),
+  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),
+    palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
+    waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
+});
+
+function parse<T extends z.ZodType>(schema: T, source: unknown, file: string): z.output<T> {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  const issue = result.error.issues[0]!;
+  throw new CourtError(file + ': ' + issue.path.join('.') + ': ' + issue.message);
+}
+
+interface EstateSource {
+  walk:{summary:{root:string;region:string;destination:string;reader:number};payload:string};
+  exterior:unknown;garden:unknown;
+}
+
+// A city describes a selection. No input can supply a module, asset URL, Live room or publication head.
+export function compileCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown,
+  design?: EstateSource) {
+  const owner = registered(region);
+  const input = parse(city, source, 'city.json');
+  const island=input.scene==='estuary'||input.scene==='singapore';
+  const profiles=input.art.drawings;
+  if ((profiles===undefined)!==(input.scene==='streets'))
+    throw new CourtError('Incompatible scene: mismatched drawings for '+input.id);
+  const drawings=profiles===undefined?undefined:parse(island?estuaryDrawings:peninsulaDrawings,profiles,'drawings.json');
+  const data={...input,art:{...input.art,drawings}};
+  const rows = parse(z.array(place).min(1).max(256), entries, 'places.json');
+  if (data.region !== owner.id || data.id !== district || data.key === 'at' ||
+    !data.canonical.startsWith('/'+owner.countryCode.toLowerCase()+'/'))
+    throw new CourtError('City does not belong to this region or district');
+  const byId = new Map(rows.map(p => [p.id,p]));
+  if (byId.size !== rows.length || !byId.has(data.id)) throw new CourtError('Duplicate place or missing city entrance');
+  if (!byId.has(data.arrival) || !data.walkFrame.startsWith(data.key+'/')) throw new CourtError('Invalid arrival or walk frame');
+  try { new Intl.DateTimeFormat('en', {timeZone: data.timeZone}); }
+  catch { throw new CourtError('Invalid city time zone'); }
+  const {south,north,west,east} = data.bounds;
+  const inside = (p: z.infer<typeof point>) => p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east;
+  if (south >= north || west >= east || !inside(data.center)) throw new CourtError('Invalid city bounds');
+  for (const list of [data.highlights,data.prominent,data.featured]) {
+    if (new Set(list).size !== list.length || list.some(id => !byId.has(id))) throw new CourtError('Unknown or repeated guide stop');
+  }
+  const addresses = new Set<string>();
+  const places = rows.map(({path,entry,start,center,...p}) => {
+    if ((p.id === data.id) !== (path === '') || !!entry === !!start) throw new CourtError('Invalid entrance: '+p.id);
+    if (p.area && (!byId.has(p.area) || p.area === p.id || byId.get(p.area)?.area)) throw new CourtError('Invalid area: '+p.id);
+    const target = entry ? byId.get(entry)?.start : start;
+    if (!target || (typeof target === 'string' && !data.walks.includes(target))) throw new CourtError('Invalid start: '+p.id);
+    const position = typeof target === 'string' ? undefined : 'view' in target ? target.view : target.approach;
+    if (position && !inside(position) || center && !inside(center)) throw new CourtError('Outside city: '+p.id);
+    const canonical = data.canonical+path, short = '/'+data.key+path;
+    for (const address of [canonical,short,...p.aliases??[]]) {
+      if (addresses.has(address)) throw new CourtError('Duplicate address: '+address);
+      addresses.add(address);
+    }
+    return {...p,canonical,short,start:target,center:center ?? (typeof target !== 'string' && 'view' in target && path ? target.view : undefined)};
+  });
+  if (data.chart.shore && !places.find(p => p.id === data.chart.shore)?.center) throw new CourtError('Missing shoreline anchor');
+  const ways = Object.values(data.ways ?? {}).flat();
+  if (new Set(ways).size !== ways.length || Object.keys(data.landings ?? {}).some(key => !data.ways?.[key]))
+    throw new CourtError('Invalid or overlapping way group');
+  const {skypark:hotel, suspension, palettes:paint} = data.art;
+  if (paint && (data.scene === 'streets' || island !== ('apron' in paint)))
+    throw new CourtError('Incompatible scene palettes');
+  if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
+  const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
+  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed,data.scene==='streets');
+  if (data.scene==='streets'&&site?.trails?.walk&&data.visit?.trails!=='follow')
+    throw new CourtError('Invalid street trail selection');
+  if (site?.elevation && (data.scene!=='streets'||data.packs.relief?.bytes!==surveyBytes(site.elevation.grid)))
+    throw new CourtError('Missing or mismatched elevation pack');
+  if (site?.landing) {
+    const start=places.find(p=>p.id===data.visit?.levels)?.start;
+    if (data.scene!=='streets'||!start||typeof start==='string'||!('view' in start))
+      throw new CourtError('Missing landing entrance or incompatible scene');
+    const {grid}=data,{lat,lon}=start.view;
+    if (grid.projection==='tangent')
+      checkEntrance(site.landing,{x:(lon-grid.x)*grid.east,z:(grid.z-lat)*grid.south});
+    else {
+      const {east,north}=svy21([lon,lat]);
+      checkEntrance(site.landing,{x:east-grid.x,z:grid.z-north});
+    }
+  }
+  if (drawings && 'parkDetails' in drawings && (site?.coast?.schema ?? 2)<5 &&
+      (drawings.parkDetails.top<=7.39 || drawings.parkDetails.slide>.62))
+    throw new CourtError('Invalid parkDetails profile');
+  if (site?.coast?.furniture) {
+    if (!drawings || !('parkDetails' in drawings)) throw new CourtError('Missing park drawing');
+    try {
+      checkParkRoof(site.coast.furniture,drawings.parkDetails);
+      const {playground,planting,marine}=site.coast;
+      if (marine) checkVessels(marine,drawings.strand);
+      if ('structure' in playground) readGrounds(playground.structure,planting.landscape,playground.radius,drawings.parkDetails);
+      if (site.coast.schema>=4) readArcades(site.coast,drawings.hawker,({foot,cm}) => {
+        const x=Math.round(foot.x*100),z=Math.round(foot.z*100);
+        return Array.from({length:foot.count},(_,i) => i ?
+          {x:(x+cm[2*i-2])/100,z:(z+cm[2*i-1])/100} : foot);
+      });
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.lakeside?.assembly) {
+    if (!site.bandstand || !site.reservoir || !site.inland || !site.estuary || !drawings || !('bandstandRoof' in drawings))
+      throw new CourtError('Missing lake context');
+    try {
+      readLake(site.lakeside,site.bandstand,site.reservoir.dam,site.inland,drawings,site.estuary.roads.opening);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.fort?.assembly) {
+    if (!site.hill || !site.inland || !drawings || !('summit' in drawings))
+      throw new CourtError('Missing hill context');
+    try {
+      readHill(site.fort,site.hill,site.inland,site.ways,site.groups,drawings);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.botanic?.bandstand.pavilion || site?.inland?.garden.seed!==undefined || site?.botanic?.stage.concert || site?.botanic?.walk) {
+    if (!site.botanic || !site.inland || !drawings || !('symphony' in drawings))
+      throw new CourtError('Missing garden pavilion context');
+    try {
+      readPavilion(site.botanic.bandstand,site.inland.garden.seed,drawings.symphony);
+      readConcert(site.botanic,drawings.symphony,site.groups.palmValley??[],site.inland.garden.avenue);
+      if (site.botanic.walk) readGardenWalk(site.botanic,site.inland,site.ways,drawings);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  let estate;
+  if (!!site?.estate!==!!design) throw new CourtError('Missing or unexpected estate design');
+  if (design) {
+    const {walk:{summary,payload},exterior,garden}=design;
+    if (!drawings || !('estate' in drawings) || summary.reader!==3 || summary.region!==owner.id ||
+        summary.destination!==site?.estuary?.walks.apex) throw new CourtError('Wrong residential walk');
+    try {
+      const {reader,destination,family,blocks}=JSON.parse(payload);
+      if (reader!==3 || destination!==summary.destination) throw new CourtError('Mismatched estate body');
+      estate=readEstate({schema:1,root:summary.root,exterior,garden},digest(Buffer.from(payload)),family,blocks.length,drawings.estate);
+    } catch(e) { throw new CourtError(String(e)); }
+  }
+  if (site?.estuary) {
+    const {guides,labels,activity} = site.estuary;
+    if (activity.journey!==undefined) {
+      if (!site.inland) throw new CourtError('Missing journey context');
+      try {
+        readJourney(activity,site.fort?.assembly?.paths,site.botanic?.walk?.paths,site.ways,site.inland.ways);
+      } catch(e) { throw new CourtError(String(e)); }
+    }
+    const {coast,crossing,promenade} = data.visit ?? {};
+    for (const [role,id] of Object.entries(guides))
+      if (places.find(p=>p.id===id)?.start!==role) throw new CourtError('Invalid walk guide: '+id);
+    if ((promenade && promenade.guide!==guides.promontory) || (coast && coast!==labels.coast) ||
+        (crossing && crossing!==labels.bridge)) throw new CourtError('Inconsistent estuary visit');
+    if (data.landings?.baySteps?.from===undefined || !data.landings.lakeLanding)
+      throw new CourtError('Missing estuary landing');
+  }
+  if (data.visit) {
+    const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
+    for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
+      if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
+    if ((waters === 'ocean' && !site?.peninsula && !site?.elevation?.ocean) || (panorama === 'basin' && waters !== 'basin') ||
+      (waters === 'basin' && !promenade) ||
+      (levels && !site?.landing && !site?.marina) ||
+      ((promenade || crossing || trails === 'promenade') && !site?.marina) ||
+      (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
+  }
+  const {layout:_file,art:{waterfront,...art},...map} = data;
+  if (!!site?.marina !== !!waterfront || !!waterfront !== !!hotel || waterfront && !paint)
+    throw new CourtError('Missing waterfront layout or design');
+  const marina = site?.marina && waterfront && paint && hotel &&
+    waterfrontModels(site.marina,waterfront,site.ways,site.groups.timber ?? [],data.ways?.bayPier ?? [],
+      {...paint,skypark:hotel.palette});
+  const corrected = new Set<number>();
+  for (const {way,width} of data.deckCorrections ?? []) {
+    if (corrected.has(way) || !(data.ways?.marinaDeck?.includes(way) || data.ways?.upperDeck?.includes(way)))
+      throw new CourtError('Unknown or repeated deck correction');
+    corrected.add(way);
+    const run = marina?.runs.find(r=>r.way===way);
+    if (run && width!==undefined && width!==2*run.half) throw new CourtError('Crossing width mismatch: '+way);
+  }
+  const structures = [...art.structures ?? []];
+  const peninsula = site?.peninsula, downtown = site?.downtown;
+  const reserved = art.facades.map(m => m.way);
+  if (peninsula) {
+    reserved.push(peninsula.skyline.steeple.way);
+    structures.push(...skylineModels(peninsula.skyline));
+  }
+  if (downtown) {
+    reserved.push(downtown.ion.way);
+    structures.push(...roofModels(downtown));
+  }
+  checkBindings(structures,reserved,paint);
+  if (surveyed) {
+    for (const {model:{foot:f}} of structures) if (f && surveyed.some(foot =>
+        foot.x===f.x && foot.z===f.z && foot.count===f.count))
+      throw new CourtError('Duplicate waterfront structure');
+  }
+  // Only contact, height and legacy frontage inputs survive lowering.
+  const s = peninsula?.skyline;
+  if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
+  const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  const kit=detailBindings(art.details,byId);
+  if (waterfront) {
+    if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
+    const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
+    const {mirror,door,hatch}=site!.marina!.quay.plaza.van;
+    for(const id of [mirror,door,hatch]){
+      const [x,y,z,u,h,v]=kit.mount(id,16,paint.iceCream).bounds;
+      if(Math.max(-x,u)>2.4||Math.max(-z,v)>1.35||y<.3||h>2.4)
+        throw new CourtError('Detail outside van');
+    }
+    const {bounds:[x,y,z,u,h,v]}=kit.mount(b.lamp,48,{...paint.marina,glow:promenade.glow});
+    const width=Math.min(b.light-b.half,b.outer-b.light);
+    if (Math.max(-x,u,-z,v)>=width || y<1.2 || h>5) throw new CourtError('Spillway lamp outside clearance');
+    for (const model of [kit.mount(roof.lantern,192,paint.riverfront),kit.mount(roof.dormer,32,paint.riverfront)]) {
+      const [x,y,z,u,h,v]=model.bounds;
+      if (y<20 || h>60 || Math.max(-x,u,-z,v)>10) throw new CourtError('Roof detail outside clearance');
+    }
+  }
+  if (site?.airport) {
+    if (!paint || !('changi' in paint)) throw new CourtError('Missing terminal paint');
+    const sketch=drawings&&'atriumDetails' in drawings?drawings.atriumDetails:undefined;
+    const profile=site.airport.schema>=6?4:site.airport.schema===5?3:site.airport.schema>=3?2:1;
+    if(!sketch||('schema' in sketch?sketch.schema:1)!==profile)
+      throw new CourtError('Mismatched airport and atriumDetails drawings');
+    const {atrium,aisle}=site.airport;
+    const bench=kit.mount(aisle.bench,seatMount.budget,paint.changi);
+    if(site.airport.schema===9&&bench.bounds.some((v,i)=>v!==seatMount.bounds[i]))
+      throw new CourtError('Seat mount does not match '+aisle.bench);
+    for (const {pendants:p,height} of site.airport.halls) if (p) {
+      const {bounds:b}=kit.mount(p.model,16,{accent:p.colors[0]});
+      const swing=p.wave[0]+p.crest[0];
+      if (p.y-swing+b[1]<3 || p.y+swing+b[4]>height-4)
+        throw new CourtError('Hanging detail outside clearance: '+p.model);
+    }
+    const slots=paint.jewel;
+    function mount(id:string,bounds?:number[],stripe?:number){
+      const model=kit.mount(id,stripe===undefined?32:64,stripe===undefined?slots:{...slots,stripe});
+      if(bounds&&model.bounds.some((v,i)=>v!==bounds[i]))
+        throw new CourtError('Hall mount does not match '+id);
+    }
+    if('rooms' in atrium){
+      for(const {parts} of atrium.rooms)for(const p of parts){
+        if(p.kind==='detail')mount(p.id,p.mounts.bounds);
+        if(p.kind==='trestle')mount(p.id,p.model.load.bounds,p.stripe);
+      }
+    }else{
+      const {transit,galleries}=atrium;
+      mount(galleries.skywalk,'links' in galleries?galleries.links?.bounds:undefined);
+      mount(transit.car,'trestle' in transit?transit.trestle.load.bounds:undefined,transit.stripe);
+    }
+  }
+  if (peninsula && crossings) {
+    if (!paint || !('gatePlaza' in paint)) throw new CourtError('Missing plaza paint');
+    const {finish:{lamp},toll:{booths}}=peninsula.span;
+    kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
+    kit.mount(booths.canopy,48,paint.gatePlaza);
+    kit.mount(booths.island,64,paint.gatePlaza);
+    kit.mount(booths.signal,24,paint.gatePlaza);
+    kit.mount(peninsula.span.cafe.eaves,512,paint.gatePlaza);
+    kit.mount(peninsula.span.overlook.viewer,24,paint.gatePlaza);
+  }
+  kit.check();
+  const selected = site && {...site,estate,marina,
+    peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
+      hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
+      steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},
+    downtown: downtown && {...downtown,market:{...downtown.market,spokes:undefined},
+      temple:{way:downtown.temple.way,foot:downtown.temple.foot,steps:downtown.temple.steps,sourceHeight:downtown.temple.sourceHeight}},
+  };
+  // Index only after footprint, palette and aggregate checks on complete models.
+  const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
+  const terrace = hotel && marina && skyparkModels(hotel,marina.sands.museum);
+  return {...map,art:{...art,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
+    layout:selected,places};
+}
+
+type City = ReturnType<typeof compileCity>;
+
+// Inspection of declared points, never a coverage claim. Named walks and
+// street lookups need their own geometry; a map centre is not a landing.
+export function cityCells(city: City, level: number) {
+  if (!Number.isInteger(level) || level < 0 || level > earthGrid.maxLevel)
+    throw new CourtError('Expected an Earth level from 0 to '+earthGrid.maxLevel);
+  type Role = 'center' | 'view' | 'approach';
+  type Anchor = {place: string; role: Role; offset: ReturnType<typeof earthPosition>};
+  const groups = new Map<string, {origin: Geographic; frame: ReturnType<typeof earthFrame>; anchors: Anchor[]}>();
+  const unresolvedStarts: string[] = [];
+  function add(place: string, role: Role, point: Geographic) {
+    const cell = earthGrid.locate(point,level);
+    let group = groups.get(cell);
+    if (!group) {
+      const origin = earthGrid.center(cell);
+      group = {origin, frame: earthFrame(origin), anchors: []};
+      groups.set(cell,group);
+    }
+    group.anchors.push({place,role,offset:group.frame.toLocal(earthPosition(point))});
+  }
+  for (const {id,center,start} of city.places) {
+    if (center) add(id,'center',center);
+    if (typeof start === 'string') unresolvedStarts.push(id);
+    else if ('view' in start) add(id,'view',start.view);
+    else if (start.approach) add(id,'approach',start.approach);
+    else unresolvedStarts.push(id);
+  }
+  const cells = Array.from(groups.keys()).sort().map(cell => {
+    const {origin,anchors} = groups.get(cell)!;
+    return {cell,origin,anchors};
+  });
+  return {level,cells,unresolvedStarts};
+}
+
+export function cityAreas(city: City) {
+  try { return areaParts(city); }
+  catch (e) { throw new CourtError(e instanceof Error ? e.message : 'Invalid area'); }
+}
+
+// Compact form of one reviewed catalog entry; no newline, wrapper or URLs.
+export function cityPackage(city: City) {
+  cityCatalog([city]);
+  return new TextEncoder().encode(JSON.stringify(city));
+}
+
+// One reviewed set. Directory, asset and route identities must agree before
+// any of the cities can be selected. No inference from geography or packs.
+export function cityCatalog(selections: City[]) {
+  if (!selections.length || selections.length > 32) throw new CourtError('Expected 1–32 cities');
+  const keys = new Set<string>(), places = new Set<string>(), routes = new Set<string>();
+  for (const city of selections) {
+    const {key,scene,id,layout,packs,walks,art} = city;
+    if (keys.has(key)) throw new CourtError('Duplicate asset key: '+key);
+    keys.add(key);
+    cityAreas(city);
+    if (scene === 'streets') {
+      if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
+          layout && !layout.landing && !layout.elevation && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
+          walks.length || packs.buses || art.skypark || art.suspension ||
+          city.ways || city.landings || city.deckCorrections)
+        throw new CourtError('Unsupported street capability: '+id);
+    } else {
+      const estuary = scene==='estuary' || scene==='singapore';
+      if ((scene==='singapore' || scene==='san-francisco') && id!==scene ||
+          (key==='sg')!==(id==='singapore') || (key==='sf')!==(id==='san-francisco') ||
+          (key==='sg' && !estuary) || (key==='sf' && estuary) ||
+          !layout || !art.palettes || (estuary
+            ? !layout.estuary || layout.peninsula || !layout.marina || !layout.downtown || !layout.airport ||
+              !layout.inland || !art.skypark || !packs.buses || !!packs.relief || walks.join(',') !== 'promontory,apex'
+            : layout.marina || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length))
+        throw new CourtError('Incompatible scene: '+id);
+    }
+    for (const place of city.places) {
+      if (places.has(place.id)) throw new CourtError('Duplicate place: '+place.id);
+      places.add(place.id);
+      for (const route of new Set([place.canonical,place.short,...place.aliases ?? []])) {
+        if (routes.has(route)) throw new CourtError('Duplicate route: '+route);
+        routes.add(route);
+      }
+    }
+  }
+  return {schema:1, cities:Object.fromEntries(selections.map(c => [c.id,c]))};
+}

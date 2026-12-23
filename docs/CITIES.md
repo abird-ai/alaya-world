@@ -103,7 +103,7 @@ const selection = earthCoverage(nearby);
 selection.neighbors(cell); // only selected cells with a shared edge
 ```
 
-- [Earth grid](../src/earth.ts): WGS84 geodetic degrees, latitude ±90,
+- [Earth grid](../src/earth/grid.ts): WGS84 geodetic degrees, latitude ±90,
   longitude ±180. Use the ellipsoid **normal** on the unit sphere. The
   poles have one meridian; ±180° coincide. Dominant axis selects a face
   (+X, +Y, +Z, −X, −Y, −Z). Ties prefer X, then Y, then Z. Quadratic
@@ -126,7 +126,7 @@ selection.neighbors(cell); // only selected cells with a shared edge
   on another face. Merge object references **before** indexing. Cap and
   neighbor queries refuse more than 4,096 results rather than truncate;
   an excessive edge walk also fails. Coarsen or partition the selection.
-- [Frames](../src/earth-frame.ts): `earthPosition(point, height)` and
+- [Frames](../src/earth/frame.ts): `earthPosition(point, height)` and
   `earthFrame(point, height)` use Earth-centred, Earth-fixed metres and
   WGS84 ellipsoidal height (default zero). Local up includes curvature
   relative to the origin; it is not terrain height. Preserve each pack's
@@ -157,11 +157,11 @@ sectors.json · one City 1 digest, grid and walk frame
                        └─ areas → named assembly slots
 ```
 
-- [Street envelopes](../src/street-cover.ts): take full SGR1 polylines,
+- [Street envelopes](../src/sectors/street-cover.ts): take full SGR1 polylines,
   SGC2 rings including tower extents, and trees. Use broad local bounds
   with width allowances, converted to conservative spherical caps. Keep
   original row numbers, not just OSM IDs: a way can have several records.
-- [Assembly envelopes](../src/city-sectors.ts): bind whole groups by
+- [Assembly envelopes](../src/sectors/compile.ts): bind whole groups by
   surveyed fields, paths and site extents, including both bridge banks.
   No inferred ownership from map labels. The base, unplaced groups and
   separate pack dependencies stay required. Local footprints do **not**
@@ -171,7 +171,7 @@ sectors.json · one City 1 digest, grid and walk frame
   terminal, apron, airframe and atrium drawings, paints and dedicated
   mounted model bodies with the terminal drawing. Keep shared models,
   display placements and required site data available at startup.
-- [Packing](../src/sectors.ts): begin at Earth level 11. Above 64 KiB of
+- [Packing](../src/sectors/builder.ts): begin at Earth level 11. Above 64 KiB of
   actual compact UTF-8, refine touching quadrants down to level 17. Keep
   members common to all four at the parent. A sector can have descendants;
   this is not a non-overlapping leaf list for `earthCoverage`. Index pages
@@ -194,7 +194,7 @@ sectors.json · one City 1 digest, grid and walk frame
 ### Query a mixed-resolution edge
 
 On a [verified candidate](#rejoin-a-complete-candidate), call
-[`sectorMembers(directory, readVerified, {lat, lon}, radiusMetres)`](../src/sector-query.ts).
+[`sectorMembers(directory, readVerified, {lat, lon}, radiusMetres)`](../src/sectors/query.ts).
 Supply a synchronous reader of local bytes checked against each reference's
 size and SHA-256. A missing matching object must throw, not produce an
 empty sector. This is offline inspection, not partial admission.
@@ -213,7 +213,7 @@ empty sector. This is offline inspection, not partial admission.
 ### Project area footprints
 
 For an area-only query over a [verified candidate](#rejoin-a-complete-candidate),
-use [`sectorFootprints(directory, readVerified)`](../src/sector-query.ts)
+use [`sectorFootprints(directory, readVerified)`](../src/sectors/query.ts)
 at build time with the [same checked reader](#query-a-mixed-resolution-edge).
 The result maps each area to its occupied cells, including parent sectors;
 `null` means always resident. An absent leaf fails the projection.
@@ -270,7 +270,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 ## Author a city
 
 - Edit `districts/<district>/city.json` and `places.json` (64 KiB each).
-  See [the reader](../src/city.ts) for the supported fields.
+  See [the reader](../src/city/compile.ts) for the supported fields.
 - The city owns the WGS84 window, local grid, traffic side, speed units,
   reviewed pack sizes and digests, artwork parameters and map display order.
   Pack roles name data, not arbitrary paths. Keep the source notice with
@@ -307,7 +307,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 
 - dev.65 and a matching shell: `scene:"streets"`, `visit.trails:"follow"`,
   `layout:"layout.json"`. In Layout 1 use the city frame, empty `ways`
-  and `groups`, and [`trails.walk`](../src/street-layout.ts). It works
+  and `groups`, and [`trails.walk`](../src/city/streets/layout.ts). It works
   alone or alongside a landing **or** elevation. Keep `walks:[]`.
 - Supply `center:{x,z}` in grid metres, `range` (1–1000 m), `closed:false`,
   `offsets:[]`, `paths:[[way,…]]` (1–16 distinct OSM way IDs in travel
@@ -323,7 +323,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 
 ### Streets on a survey
 
-- dev.64 adds [Elevation 1](../src/survey.ts). Use `scene:"streets"`,
+- dev.64 adds [Elevation 1](../src/city/streets/survey.ts). Use `scene:"streets"`,
   `packs.relief` and `layout:"layout.json"`. Supply `schema:1`, the street
   `frame`, empty `ways` and `groups`, and one `elevation` in that layout.
   No landing, crossing, bridge art, court walks or buses. Older readers reject
@@ -346,7 +346,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 
 ### A walk-in hall
 
-- dev.63 adds optional [Landing 1](../src/landing.ts) on plain streets.
+- dev.63 adds optional [Landing 1](../src/city/streets/landing.ts) on plain streets.
   Supply `layout:"layout.json"`, with `schema:1`, the grid's `frame`,
   empty `ways` and `groups`, and one `landing`. Select its entrance
   with `visit.levels`. Omit both fields for ordinary streets. Earlier
@@ -387,7 +387,7 @@ display on a plain street (substitute an existing place and surveyed pose):
   Mounts supply their local axes and paint slots. Train bodies repeat on
   the guideway; the paired links mirror about the hall axis. Booth islands
   follow grade while the canopy and lane signals follow one roof datum.
-  The [binding checks](../src/city.ts) cap each recurring use independently.
+  The [binding checks](../src/city/compile.ts) cap each recurring use independently.
 - Each hall selects a ceiling section and can combine a hanging array
   with a rear curtain or cascade. The first hall alone opens to the apron.
   Check maximum swing against both floor clearance and ceiling.
@@ -412,7 +412,7 @@ Keep the slots and line counts fixed for [preview](PREVIEW.md#preview-a-compiled
 ### Reusable facades
 
 `art.palettes` supplies the named paints for each specialized scene.
-Use the [exact groups, slots and swatch lengths](../src/city-palettes.ts)
+Use the [exact groups, slots and swatch lengths](../src/city/palettes.ts)
 with `#RRGGBB` colors. Change values, not the names, order or count of
 swatches. The SDK converts colors to 24-bit integers. Plain street cities
 use facade paints instead.
@@ -432,7 +432,7 @@ use facade paints instead.
   `widthStep`, `depthStep` and `turn` to each section. Angles in radians.
   Heights start at the level plinth. Join successive tiers without gaps.
 - Use `stone`, `glass`, `weave` or `arcade`; `rows` sets facade divisions.
-  The [compiler](../src/city-facades.ts) expands at most 32 sections per
+  The [compiler](../src/city/facades.ts) expands at most 32 sections per
   building, 128 buildings and 512 sections per city. Check the fit against
   the original footprint. Art never opens a door or changes the walk.
 
@@ -458,8 +458,8 @@ mapped outlines. A plain street city can use it without a layout:
 - Use XZ in the selected grid and heights above the level plinth.
   Scale contours about `center`. Use integer RGB or, with a named
   `palette`, a scalar slot from that group. Plain cities use RGB.
-- dev.22 expands the [skyline](../src/city-skyline.ts) and
-  [downtown roofs](../src/city-roofs.ts) into this same array.
+- dev.22 expands the [skyline](../src/city/peninsula/skyline.ts) and
+  [downtown roofs](../src/city/downtown/roofs.ts) into this same array.
   Pyramid paints now live in `art.palettes.skyline`. Recompile the
   two layouts with the matching tool and target. The package contains
   the results, not the recipe functions. Check the actual pack and
@@ -471,8 +471,8 @@ mapped outlines. A plain street city can use it without a layout:
   layout. The Barrage, Kallang, bay, pavilion and grove surveys live
   beside their models in `waterfront.json`. Layout and city keep separate
   64 KiB source limits and share the footprint uniqueness check.
-  [Crossings and stadiums](../src/city-waterfront.ts) and the
-  [Riverside frontage](../src/city-riverside.ts) use checked Structure 1
+  [Crossings and stadiums](../src/city/marina/waterfront.ts) and the
+  [Riverside frontage](../src/city/marina/fronts/riverside.ts) use checked Structure 1
   forms. [Index](../packages/sdk/src/structure.ts) their shared plan
   points and pack frequent members into Structure 3 rows after checking
   palette and cost. Keep floor order, full precision and optional finishes.
@@ -483,7 +483,7 @@ mapped outlines. A plain street city can use it without a layout:
   walkway and the outside edge. Each lamp follows its own pier in draw
   order. The eight gatehouses share a drawing but retain independent
   centres and full directed surveys.
-- [Planted waterfronts](../src/city-marina.ts): supply complete SGR1
+- [Planted waterfronts](../src/city/marina/layout.ts): supply complete SGR1
   rows for palms and the garden side in that order. The third row uses
   the first checked timber run. Distances use station along the way,
   not distance from the nearest window. Keep the boulevard gap open.
@@ -510,19 +510,19 @@ mapped outlines. A plain street city can use it without a layout:
 - [Measure](../packages/sdk/src/frontage.ts) a source profile against
   the complete directed SGC2 outline. Check both podiums sharing a
   corner and the Sail heights. Keep contact heights separate from art.
-- [Frontage 2](../src/city-fronts.ts) carries the survey, palette and
+- [Frontage 2](../src/city/marina/fronts/models.ts) carries the survey, palette and
   up to 24 ordered layers, not the source recipe. A focus and range
   select near or far layers. Only the covered podium has no drawing.
   Preserve the river, quay, shore and park visibility windows.
 - [Elevations](../packages/sdk/src/elevation.ts) repeat wall courses
-  by edge. [Screens and awnings](../src/city-screens.ts) follow the
+  by edge. [Screens and awnings](../src/city/marina/fronts/screens.ts) follow the
   directed bays; check camera clearance under each shade. Keep the
-  [glass recess](../src/city-entry.ts) and its sign in draw order,
+  [glass recess](../src/city/marina/fronts/entry.ts) and its sign in draw order,
   with one approach outside. Neither stairs nor wheel add a travel level.
-- [River landmarks](../src/city-river.ts) mix structures, column courses,
+- [River landmarks](../src/city/marina/fronts/river.ts) mix structures, column courses,
   mounted details and sampled folds. Repeat truss members by cadence
   rather than listing every brace.
-- [Pavilions](../src/city-pavilions.ts) share the [barrel profile](../src/city-roof.ts)
+- [Pavilions](../src/city/marina/fronts/pavilions.ts) share the [barrel profile](../src/city/marina/fronts/roof.ts)
   with the gallery. Keep vault pairs in survey order. For conservatories,
   pair the two sides by distance before sampling both rib grids.
   `arching.sillDepth` is the positive depth below grade. In
@@ -538,7 +538,7 @@ mapped outlines. A plain street city can use it without a layout:
   towers and cap with the [Terrace 1 profile](../packages/sdk/src/terrace.ts).
   `joins.first` names each walk ring’s first vertex in SGC2. Match
   the full directed ring and heights. Do not duplicate walk geometry.
-- [Terrace 2](../src/city-terrace.ts) stores paired offsets per floor
+- [Terrace 2](../src/city/marina/terrace.ts) stores paired offsets per floor
   and shared wall sections. The worker mirrors end strips and repeats
   the dividers along each mapped front. The upper ring carries the
   roof layers, rail, pool strip, planting runs and lookout models.
@@ -551,7 +551,7 @@ mapped outlines. A plain street city can use it without a layout:
   the supports and radial shell separately. Only the drum supplies
   contact. These drawings require the matching dev.45 reader and a
   reviewed selection; they are not independent palette edits.
-- [Grove 1](../src/city-grove.ts): supply `height`, `tint` and `radius`
+- [Grove 1](../src/city/marina/grove.ts): supply `height`, `tint` and `radius`
   (metres or `{"foot":fraction}`) per stem. Each bed has one bearing
   ring; give every other ring a `plinth` height. Never change SGC2
   `sourceHeight` to adjust the design. The first ring fixes the axis,
@@ -566,7 +566,7 @@ mapped outlines. A plain street city can use it without a layout:
   plantings, observation deck and branching lattice. Bind each joint and
   finish at the selected scales; `tint` and `steel` vary by stem. Use
   dev.47 or later for the radial drawings.
-- [Garden furnishing 1](../src/garden.ts) binds court contact, suspended
+- [Garden furnishing 1](../src/city/marina/garden.ts) binds court contact, suspended
   signs, tree heights and border plantings. Preserve the bridge landing
   width and a one-metre lane from the elbow along the approach. Use
   matching local World and worker builds; changes require reselection.
@@ -576,7 +576,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Exhibition hall
 
-- [Dev.50](../src/city-exhibition.ts) uses the directed first-to-last
+- [Dev.50](../src/city/marina/quay/exhibition.ts) uses the directed first-to-last
   edge of the eight-corner survey as the entrance axis. Supply the apron,
   shop bays, glazing levels, door trim, screen and café dimensions. Keep
   the frit within the façade, cropped on the final bay.
@@ -588,30 +588,30 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Promontory
 
-- [Plaza](../src/city-plaza.ts), dev.49: measure sail positions and
+- [Plaza](../src/city/marina/quay/plaza.ts), dev.49: measure sail positions and
   van pose along the seawall, then inland. Retain the rotor clearance
   and broad open approach. Align the radial seam with the daylight
   ring. The blade pitch is independent of the simulation clock.
 - Mirror and door trim repeat on both sides of the van. The serving
-  hatch draws once. Each [Detail](../src/city-details.ts) uses local
+  hatch draws once. Each [Detail](../src/city/details.ts) uses local
   metres and a budget of 16. Keep the wheels under the body, seven
   flavours inside the counter and the stop clear of the serving side.
   Mount, pose, fixture or service changes need a new selection.
 
 ### Fountain and public lookout
 
-- [Bay 1](../src/bay-fitout.ts): pair `quay.fitout` with
+- [Bay 1](../src/city/marina/quay/fitout.ts): pair `quay.fitout` with
   `riverfront.merlion.carving`. Check the telescope, benches, promenade
   and Red Dot fittings against their hosts. Keep the relief inside the
   plinth radius and park height. The jet crosses an open pier span;
   both the dry base and outermost ripple must clear every pier segment.
   Retire the fixed inventory when no supported source uses a bare quay.
-- [Fountain](../src/city-fountain.ts), dev.48: use metres along the jet,
+- [Fountain](../src/city/marina/fountain.ts), dev.48: use metres along the jet,
   across the face and up. Keep plinth waves inside the base and scales
   on the trunk. Fins share one mirrored sweep. Order the mane cutoffs;
   the rear repeats the supplied ends. The jet must land within 20 cm
   of water level. Spray uses the existing reduced-motion clock.
-- [Lookout](../src/city-quay.ts): order rails by rise, no higher than
+- [Lookout](../src/city/marina/quay/layout.ts): order rails by rise, no higher than
   the posts. Preserve the surveyed pier opening and step clearance.
   The stone finish is not a new support or walk surface.
 
@@ -621,12 +621,12 @@ mapped outlines. A plain street city can use it without a layout:
   crossings and openings. Divide shops between jambs, not at each cut.
   Keep the lower display beyond the final escalator and place each boat
   inside a single straight wet span.
-- The [Earth binding](../src/city-gallery.ts) selects two basement
+- The [Earth binding](../src/city/marina/gallery.ts) selects two basement
   levels, street and roof. Use `marina.shoppes.design` for the vault,
   entrances, gallery frame spacing, canal, transfer paths and signs.
   Lift, upper flight and roof opening share the flat central landing.
   Reserve the full apron on both ends of each straight belt.
-- [Concourse 1](../src/concourse.ts): supply `design.concourse` instead
+- [Concourse 1](../src/city/marina/concourse.ts): supply `design.concourse` instead
   of `front` bank counts and stack rules. Each door uses relative bay
   widths and a stack in metres. Leave 2 m clear per opening and keep
   the guided approach clear. Check the shaft and lantern at all stops,
@@ -643,8 +643,8 @@ mapped outlines. A plain street city can use it without a layout:
 ### Regional drawings
 
 - Set `art.drawings` to `drawings.json` for surveyed scenes. Keep
-  [drawing dimensions](../src/city-drawings.ts) in metres and finish
-  names in [palettes](../src/city-palettes.ts). Assign related paths to
+  [drawing dimensions](../src/city/drawings.ts) in metres and finish
+  names in [palettes](../src/city/palettes.ts). Assign related paths to
   the same area. Drawing revisions require selection with a matching
   worker and renderer. Preview may repaint existing slots, not change
   measurements.
@@ -661,7 +661,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Residential exteriors
 
-- Set `layout.estate` to `"apex"` to select [Estate 1](../src/estate.ts).
+- Set `layout.estate` to `"apex"` to select [Estate 1](../src/city/estate.ts).
   The compiler resolves `garden.json` beside the selected walk and
   `exterior.json` beside its family. No second district, family or URL.
   Keep `layout.estate`, `art.drawings.estate` and `art.palettes.estate`
@@ -680,7 +680,7 @@ mapped outlines. A plain street city can use it without a layout:
 - [Quay 1](../packages/sdk/src/quay.ts) supplies the lower walk, graded
   ends, risers and fixtures. Align `marina.terrace.section` with the
   entire boulevard link. Retain the activity prefix and stations.
-- The [Earth binding](../src/city-quay.ts) joins the paved approach,
+- The [Earth binding](../src/city/marina/quay/layout.ts) joins the paved approach,
   boulevard and timber walk in order. Each `links` entry counts directed
   segments of one way. Piers consume the ordered `bayPier` group.
   `at` indexes the timber line, not the complete approach. Keep rails
@@ -696,7 +696,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Span assemblies
 
-- dev.23 compiles two [crossing recipes](../src/city-spans.ts) to
+- dev.23 compiles two [crossing recipes](../src/city/peninsula/spans.ts) to
   [Span 1](../packages/sdk/src/span.ts). Supply the corresponding layout
   and `art.suspension` together. This is a peninsula binding, not an
   additional required field for plain streets.
@@ -711,7 +711,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Curved crossings
 
-- dev.24 compiles the [Helix recipe](../src/city-sweep.ts) to Deck 1
+- dev.24 compiles the [Helix recipe](../src/city/marina/sweep.ts) to Deck 1
   and [Sweep 1](../packages/sdk/src/sweep.ts) with a winding finish.
   Provide the ordered spine in street metres. Bind each lookout by way,
   zero-based spine joint and surveyed far endpoint. A way may continue
@@ -727,7 +727,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Elevated ribbons
 
-- dev.25 compiles the [Bayfront approaches](../src/city-ribbons.ts) to
+- dev.25 compiles the [Bayfront approaches](../src/city/marina/ribbons.ts) to
   [Ribbon 1](../packages/sdk/src/ribbon.ts). Supply two one-way roads,
   a cycleway and a footway. Follow the road pack's directed node order,
   including the northbound carriageway. Specify each leg's way, far
@@ -741,7 +741,7 @@ mapped outlines. A plain street city can use it without a layout:
   Review underside, camera bounds and the walk beneath both carriageways
   together. Use the matching compiler and client for older layouts.
 
-- dev.26 adds [profiled runs](../src/city-parkway.ts) for the East Coast
+- dev.26 adds [profiled runs](../src/city/marina/parkway.ts) for the East Coast
   Parkway, Ophir approaches and Merdeka crossing. Supply the street
   class, flags, grade, lanes, half-width and ordered `[x,z]` pairs for each
   way. The target checks every point and retains atlas drawing order.
@@ -753,7 +753,7 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Open canopies
 
-- dev.27 compiles the [Barrage sections](../src/city-canopies.ts) into
+- dev.27 compiles the [Barrage sections](../src/city/marina/canopies.ts) into
   [Canopy 1](../packages/sdk/src/canopy.ts). Keep the SGC2 vertex order
   and omit the repeated closing vertex. The target checks every point.
   Both roofs use the same column and fascia design; measure `neck`
@@ -776,7 +776,7 @@ mapped outlines. A plain street city can use it without a layout:
   - The CLI resolves only those slots. No directories, links, scripts,
     globbing or recursive includes. Pass the resolved source and layout
     objects to the lower-level `compileCity` API.
-- [Layout 1](../src/city-layout.ts) uses the exact street frame, x east,
+- [Layout 1](../src/city/layout.ts) uses the exact street frame, x east,
   z south in metres. Ways use map IDs; node offsets use the selected road
   pack's local node indices. A trail path is an ordered list of ways or a
   reference to a reviewed way group in the city. Only the first path of
@@ -785,7 +785,7 @@ mapped outlines. A plain street city can use it without a layout:
   Check junctions and endpoint order against the actual pack.
 - Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
   way IDs, not display names. A cycleway may also have a deck role.
-- [Airport 1](../src/city-airport.ts): give each hall’s complete directed
+- [Airport 1](../src/city/airport/layout.ts): give each hall’s complete directed
   SGC2 outlines and source heights, including overlaps. Keep both jambs
   outside the opening. The first cut supplies the walking floor; remaining
   cuts retain walls only. `aisle` measures setbacks and furniture spacing.
@@ -793,7 +793,7 @@ mapped outlines. A plain street city can use it without a layout:
   increases in z and the south route in x; stop on opposite sides of the pool.
   Each roof course is [half width, half depth, offset, height]. The first
   meets the falling water and the last defines the ground ellipse.
-- [Airport 9](../src/airport-fitout.ts) pairs an ordered `atrium.rooms`
+- [Airport 9](../src/city/airport/fitout.ts) pairs an ordered `atrium.rooms`
   inventory with `fitout` 1. Match the four hall IDs in order. Use
   [bays](../packages/sdk/src/bays.ts) in each hall’s threshold frame;
   keep the centre 10 m open to the guide stop. Match the first door to
@@ -803,17 +803,17 @@ mapped outlines. A plain street city can use it without a layout:
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.
-- [Downtown 1](../src/city-downtown.ts) binds the three ways, Customs
+- [Downtown 1](../src/city/downtown/layout.ts) binds the three ways, Customs
   arcade and MRT stations to directed outlines and source heights. List
   the eight market spoke indices in ring order. The first temple edge
   gives the hall axis. ION’s upper volume is separate from the podium.
   Project each exit node onto its side or use the midpoint. Both jambs
   must fit. Only the arcade shortens a wall, never the station stairs.
-- [Coast 2–6](../src/city-coast.ts): give `shore.first` and a contiguous
+- [Coast 2–6](../src/city/coast/layout.ts): give `shore.first` and a contiguous
   `shore.line`, the complete `park` ring and the trimmed `walk`. Supply
   ordered [x,z] pairs on the centimetre grid without repeating the first
   point. The worker compares every position before rendering.
-- [Coast 3](../src/park.ts) adds `furniture`. Its zero-based `landing`
+- [Coast 3](../src/city/coast/park.ts) adds `furniture`. Its zero-based `landing`
   must join the first pier point at an interior walk vertex. The worker
   also checks the mapped node ID. Keep signs, fixed shelters and the
   picnic shade clear of every walk segment and both arms of the pier.
@@ -837,7 +837,7 @@ mapped outlines. A plain street city can use it without a layout:
 - Provide full `outline` rings for shelters and arcades. Only shelter
   roofs are replaced; columns, tables and the playground stay solid.
   Signs use [edge, metres along].
-- [Coast 4](../src/arcades.ts) adds `arcades` alongside `furniture`.
+- [Coast 4](../src/city/coast/arcades.ts) adds `arcades` alongside `furniture`.
   Supply `fronts` for each terrace and market. Each triple selects
   an edge, signed bay count and zero-based starting position in the
   repeating designs. Positive counts serve customers. Negative counts
@@ -851,7 +851,7 @@ mapped outlines. A plain street city can use it without a layout:
   Terrace roofs use [first vertex, last vertex, high edge in metres].
   Market hips span vertices a to b with optional fractional cuts (0 to 1).
   The first sets building height; a four-sided annex can use its own depth.
-- [Coast 5](../src/park.ts) adds `playground.structure` and
+- [Coast 5](../src/city/coast/park.ts) adds `playground.structure` and
   `planting.landscape` together. Keep `furniture` and `arcades`.
   Replace the old shared reach, swing and slide heights with two
   independent runs. Check the tower, slide mouths, landing contacts
@@ -861,7 +861,7 @@ mapped outlines. A plain street city can use it without a layout:
   cycleway at bind time. Planting changes require physical review.
   Retire shared-run input and the original grounds adapter with the
   last supported Coast 2–4 source and selection.
-- [Coast 6](../src/strand.ts) adds `marine` to a complete Coast 5.
+- [Coast 6](../src/city/coast/strand.ts) adds `marine` to a complete Coast 5.
   Pair sand, granite, formation and vessel profiles with `drawings.strand`.
   Keep the tide bands ordered through both wave extremes. Groynes need
   at least two edges. Neither the mat of sand nor the rocks create land.
@@ -872,12 +872,12 @@ mapped outlines. A plain street city can use it without a layout:
   arms, independently of the channel. Changing the design or stationing
   requires a new selection. Retire the centre-only placement path and
   original profiles with the last supported Coast 2–5 source and selection.
-- [Inland 1](../src/city-inland.ts) pairs all park, water and building
+- [Inland 1](../src/city/inland/layout.ts) pairs all park, water and building
   outlines with their layout keys. Supply each ring once, in pack order.
   Give each surveyed way its line and half-width. The pavilion spur and
   bridge must share the selected node. Trail coordinates precede offsets;
   omit the repeated first point of the circuit.
-- [Garden Pavilion 1](../src/garden-pavilion.ts) pairs
+- [Garden Pavilion 1](../src/city/inland/pavilion.ts) pairs
   `botanic.bandstand.pavilion` with `inland.garden.seed`. Omit both for
   older selections. Keep the full directed approach, forecourt, design,
   planting and symphony drawing in the same area. This is not the
@@ -886,7 +886,7 @@ mapped outlines. A plain street city can use it without a layout:
   supported, the lower rail open on that face and the hedge and flower
   rings broken at the steps. The spire sets the camera collision ceiling;
   the mapped outline stays solid. Use a matching worker for contact edits.
-- [Concert 1](../src/concert.ts) adds `botanic.stage.concert`. Omit for
+- [Concert 1](../src/city/inland/concert.ts) adds `botanic.stage.concert`. Omit for
   older gardens. Bind the full stage and lake outlines (`lake` indexes
   `botanic.lakes` from zero), unshifted shore footway, service ways in
   `groups.palmValley` order and `art.drawings.symphony` together. Preserve
@@ -894,7 +894,7 @@ mapped outlines. A plain street city can use it without a layout:
 - `deck.height` sets the stage contact height for the camera. The deck
   adds no support and the avenues grant no new driving access. Apply
   the palm cycle after reserving beds. Use a matching worker for edits.
-- [Garden Walk 1](../src/garden-walk.ts) adds `botanic.walk`. Omit for
+- [Garden Walk 1](../src/city/inland/garden-walk.ts) adds `botanic.walk`. Omit for
   older gardens. Pair the design with the orchid and symphony drawings,
   Inland 1 hall, garden and water rings, and the complete orchid way.
   Supply the other nine directed ways in `paths`. Omit the repeated last
@@ -903,17 +903,17 @@ mapped outlines. A plain street city can use it without a layout:
   lake indexes. Use the shared bank design outside the concert lake.
   The service, bridge and barrier rules still come from the selected
   packs. Use a matching worker and a new selection for physical edits.
-- [Journey 1](../src/journey.ts): optional `estuary.activity.journey`
+- [Journey 1](../src/city/inland/journey.ts): optional `estuary.activity.journey`
   selects cues, framing, and up to 12 ordered trail spines, each at
   most eight directed legs. Only surveyed public paths can participate.
   Check strict progress along the chosen axis, bounds and adjacent
   endpoints. No additional access. Earlier selections omit the field.
-- [Hill Assembly 1](../src/hill-assembly.ts): optional `fort.assembly`.
+- [Hill Assembly 1](../src/city/inland/hill-assembly.ts): optional `fort.assembly`.
   Directed way traces in approach order (entry, exit, bend), upper and
   lower stair landings, six greens, garden approach and aisle. Pair with
   the Inland 1 stair, tunnel and six-point wall and Relief 1 bench. Keep
   both faces of each arch clear. A covered anchor is not a new route.
-- [Lake Assembly 1](../src/lake-assembly.ts): optional `lakeside.assembly`.
+- [Lake Assembly 1](../src/city/inland/lake-assembly.ts): optional `lakeside.assembly`.
   Check the entire centreline against both banks, the pavilion against
   the roof drawing and oriented fork, and register tower, lodge and
   shelter against Inland 1. Use the same design for deck support and
@@ -972,7 +972,7 @@ mapped outlines. A plain street city can use it without a layout:
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
-- [Peninsula](../src/city-peninsula.ts) binds the relief grid, terrain
+- [Peninsula](../src/city/peninsula/layout.ts) binds the relief grid, terrain
   cuts, two crossings, harbor, frontage districts and skyline together.
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.

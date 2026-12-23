@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
 import {areaLimit} from '../packages/sdk/src/areas.ts';
 import {cityAreas, cityCatalog, cityCells, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
-import type {PreviewTool} from './preview.ts';
+import type {PreviewTool} from './preview/session.ts';
 
 const args = process.argv.slice(2);
 const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
@@ -122,7 +122,7 @@ try {
       '  '+JSON.stringify(id)+': '+cityJSON(c).replaceAll('\n','\n  '));
     console.log('{"schema":'+catalog.schema+',"cities":{\n'+entries.join(',\n')+'\n}}');
   } else if (command === 'mcp' && (args.length === 1 || district === '--preview' && extra.length === 1)) {
-    const {serve} = await import('./mcp.ts');
+    const {serve} = await import('./preview/mcp.ts');
     const run = workspace(root);
     serve(run, district ? createPreview(run, extra[0], process.env.ALAYA_WORLD_PAIR ?? '') : undefined);
   } else if (command === 'preview' && district && extra.length === 2 && extra[0] === '--watch') {

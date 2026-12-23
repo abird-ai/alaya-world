@@ -20,6 +20,20 @@ The Ālaya application retains its built-in fictional sanctuary. It builds and
 runs independently. It will consume published compiled world packs; it never
 needs to clone this repository or a country repository to start.
 
+## Source map
+
+- [Package API](src/index.ts) and [CLI](src/cli.ts) are the entry points.
+  [Workspace](src/workspace.ts) resolves bounded local inputs; the
+  [compiler](src/compiler.ts) checks registration for both authoring paths.
+- [City](src/city/compile.ts) binds [layout](src/city/layout.ts), places,
+  art and journeys. Follow a feature into its folder, e.g.
+  [airport](src/city/airport/) or [marina](src/city/marina/).
+  [Court](src/court/) compiles independent walks.
+- [Earth](src/earth/) owns coordinates, [sectors](src/sectors/) pack and
+  query objects, and [preview](src/preview/) hosts the browser and MCP
+  adapters. Keep portable geometry in the [SDK](packages/sdk/README.md)
+  and individual designs in the region.
+
 ## Repositories
 
 | Source | Region | Status |

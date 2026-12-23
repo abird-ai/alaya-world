@@ -5,11 +5,11 @@ import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, workspace} from '../src/index.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
-import {beach} from '../src/city-coast.ts';
-import {estuaryDrawings} from '../src/city-drawings.ts';
-import {circuit} from '../src/city-marina.ts';
-import {gallery, gardenBridge} from '../src/city-gallery.ts';
-import {terrain} from '../src/city-peninsula.ts';
+import {beach} from '../src/city/coast/layout.ts';
+import {estuaryDrawings} from '../src/city/drawings.ts';
+import {circuit} from '../src/city/marina/layout.ts';
+import {gallery, gardenBridge} from '../src/city/marina/gallery.ts';
+import {terrain} from '../src/city/peninsula/layout.ts';
 
 test('a pavilion roof shrinks on the way up and stays inside its footprint', () => {
   const roof=estuaryDrawings.shape.bandstandRoof;

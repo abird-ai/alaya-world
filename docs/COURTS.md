@@ -48,7 +48,7 @@ bun --no-install --no-env-file "$tool" --workspace "$region" build rain-court
 }
 ```
 
-- Exact fields; schema in [court.ts](../src/court.ts). Use stable lower-case
+- Exact fields; schema in [court compiler](../src/court/compile.ts). Use stable lower-case
   slugs, ≤48 characters. Prefix destinations with lower-case country code
   and hyphen. The registered authoring region is **not** a world anchor.
   Only original fictional MIT layouts, no imported data or rights inference.
@@ -67,7 +67,7 @@ bun --no-install --no-env-file "$tool" --workspace "$region" build rain-court
 
 Use `inspect`, `validate` or `build promontory` with the same regional
 workspace. [Layout](https://github.com/abird-ai/alaya-world-sg/tree/main/districts/promontory)
-and [schema](../src/waterfront.ts):
+and [schema](../src/court/waterfront.ts):
 
 - `waterfront-layout` reads a sibling `osm.geojson` (≤64 KiB). Check the
   pinned map digest, identity, credits, feature references, shared nodes,
@@ -91,8 +91,8 @@ and [schema](../src/waterfront.ts):
 ## Singapore residential exteriors · reader 3
 
 Run `inspect toa-payoh-apex`, then `validate` or `build` with the same district.
-[Layout and family schemas](../src/residential.ts) ·
-[projection and layer checks](../src/singapore.ts).
+[Layout and family schemas](../src/court/residential.ts) ·
+[projection](../src/earth/svy21.ts) and [layer checks](../src/court/singapore.ts).
 
 - `residential-layout` uses the same digest-pinned ODbL map, credits, metric
   frame and envelope rules as reader 2. The regional `family` slug selects

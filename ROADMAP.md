@@ -86,17 +86,17 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   joins, exhibition hall, lookout and eight shore paths. Local dev.32:
   18 Earth and 14 core tests, browser core and both regional compiles
   passed. SG uses 385,733 of 393,216 bytes.
-- [x] Index Structure 2 vertices and compile [Coast 1](src/city-coast.ts)
+- [x] Index Structure 2 vertices and compile [Coast 1](src/city/coast/layout.ts)
   with the [Pier 1](packages/sdk/src/pier.ts) deck. Local dev.33:
   18 Earth and 16 core tests, browser core and both regional compiles
   passed. SG uses 366,417 of 393,216 bytes.
 - [x] Compile [Relief 1](packages/sdk/src/relief.ts) and
-  [Inland 1](src/city-inland.ts). Check 37 outlines, six ways and three
+  [Inland 1](src/city/inland/layout.ts). Check 37 outlines, six ways and three
   trails. Coast 2 uses the same centimetre steps for long surveys.
   Local dev.34: 18 Earth and 16 core tests, browser core and both
   regional compiles passed. SG uses 382,624 of 393,216 bytes.
 - [x] Pack common indexed members as Structure 3 rows. Compile
-  [Airport 1](src/city-airport.ts) and [Downtown 1](src/city-downtown.ts)
+  [Airport 1](src/city/airport/layout.ts) and [Downtown 1](src/city/downtown/layout.ts)
   with complete directed walls and heights. Local dev.35: 18 Earth and
   16 core tests, browser core and both regional compiles passed. SG uses
   376,429 of 393,216 bytes. No city directory or SF body change.
@@ -146,15 +146,15 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Local dev.47 + SDK dev.23: Radial 1 for the Gardens court and
   Supertrees, measured Skyway rails and stays. Both compiles, 22 World
   and 25 SDK tests passed; 17 client mesh comparisons matched.
-- [x] Local dev.48: [fountain](src/city-fountain.ts) and lookout profiles.
+- [x] Local dev.48: [fountain](src/city/marina/fountain.ts) and lookout profiles.
   Both compiles, 22 World and 25 SDK tests; 17 matched client views.
-- [x] Local dev.49: [Promontory](src/city-plaza.ts) profiles, repeated
+- [x] Local dev.49: [Promontory](src/city/marina/quay/plaza.ts) profiles, repeated
   trim and serving hatch mounts. Both regional compiles, 22 World and
   25 SDK tests passed. Client matched 19 views.
-- [x] Local dev.50: [exhibition hall](src/city-exhibition.ts), SDK dev.24
+- [x] Local dev.50: [exhibition hall](src/city/marina/quay/exhibition.ts), SDK dev.24
   solar and design finishes. 546,451-byte Singapore selection split into
   parts ≤231,023 bytes; 22 World and 25 SDK tests, 19 matched visits.
-- [x] Local dev.51: [Boardwalk and seawall drawings](src/city-drawings.ts)
+- [x] Local dev.51: [Boardwalk and seawall drawings](src/city/drawings.ts)
   with bounded rails, lighting, courses, planting and shared life rings.
 - [x] Local dev.52: Waterfront, gallery and shore finish and dimension profiles.
 - [x] Local dev.53: Terminal, airframe, seafront, station and retail drawings.
