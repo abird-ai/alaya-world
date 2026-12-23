@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.82 tool. `city` checks one district. `catalog` checks the
+Use the local dev.83 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -377,6 +377,11 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   No landing, supported crossing, court walks or buses. Optional
   [scenic span](#span-assemblies) from dev.81. Keep the matching client
   with a rollback selection.
+- With dev.83 and its matching shell, use the same `layout.elevation`
+  and `packs.relief` on `scene:"relief"`. Keep the crossing, ways and
+  toll groups separate. A survey never adds a deck, trail or entry.
+  Supply exactly one survey. Retain nested `peninsula.terrain` only
+  until pre-dev.83 selections leave stock, offline and rollback use.
 - `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean` and `shore`.
   `grid` matches the 24-byte relief.bin header: ASCII SFE1, signed west
   and north in grid metres (100 m multiples), unsigned pitch (20), columns
@@ -405,9 +410,10 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 - Optional `fill` closes a clipped survey northwest of `corner`. List 1–16
   eastward, north-stepping `limits` (x,z), `seam` below grade, infill
   `color` and `green` finish up to `landTo`. No access or grade change.
-- In a crossing selection, use the same elevation with ocean bounds
-  in `peninsula.terrain`. See [distant blocks](#distant-blocks-and-skyline)
-  for roof and wall finishes. Use displays for floating models.
+- A crossing does not imply swell. Set `visit.waters:"none"` for
+  still water or bind the ocean range on the survey. See
+  [distant blocks](#distant-blocks-and-skyline) for roof and wall
+  finishes. Use displays for floating models.
   Do not mix in the earlier harbor, ocean paint or flotilla kit. Retain
   those together only for pre-dev.68 selections in offline or rollback use.
 
@@ -1282,11 +1288,9 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
 - Planting grids sample one candidate per step, starting at the northwest
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
-- [Peninsula](../src/city/peninsula/layout.ts) binds the relief grid, terrain
-  cuts and east walk. Keep the skyline in
-  [surveyed models](#surveyed-skyline-models).
-  Grade samples are unique grid vertices, with height in decimetres.
-  `ocean` fades swell from west to east.
+- [Peninsula](../src/city/peninsula/layout.ts) binds the east walk and
+  its approaches. Keep ground and shore in the [survey](#streets-on-a-survey)
+  and the skyline in [surveyed models](#surveyed-skyline-models).
   Keep distant block sizes and ranges in `art.horizon.mass`, not the foot grid.
   Legacy frontage corridors use an open interval on `axis` and a half-width
   across it. For Z, x = origin.x + slope × (z − origin.z); for X swap

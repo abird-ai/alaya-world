@@ -3,6 +3,7 @@ import {CourtError, slug} from '../compiler.ts';
 import {readBorders} from './streets/borders.ts';
 import {readParkland} from './streets/parkland.ts';
 import {readStreetLayout} from './streets/layout.ts';
+import {readElevation} from './streets/survey.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyPoints, surveyedWay, circuitWay, serviceWay, surrounds} from './shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../../packages/sdk/src/relief.ts';
@@ -238,6 +239,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   if (data.borders&&!plain&&!data.peninsula) throw new CourtError('Incompatible street borders');
   if (data.parkland!==undefined&&!plain&&!data.peninsula) throw new CourtError('Incompatible parkland selection');
   if (data.peninsula) {
+    if(plain||data.landing!==undefined)throw new CourtError('Incompatible crossing selection');
+    if((data.peninsula.terrain===undefined)===(data.elevation===undefined))
+      throw new CourtError('Expected one elevation survey');
     const {districts,span,survey,skyline}=data.peninsula;
     if(districts ? span.wallRange!==undefined : span.wallRange===undefined||skyline)
       throw new CourtError('Expected one survey wall range');
@@ -325,9 +329,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   }
   // Other layouts remain inspectable on their own; catalog admission
   // still requires a complete supported selection.
-  const street=data.landing!==undefined||data.elevation!==undefined||plain&&(data.trails?.walk||data.parkland!==undefined||data.borders)?
-    readStreetLayout(data,frame):undefined;
+  const street=!data.peninsula&&(data.landing!==undefined||data.elevation!==undefined||
+    plain&&(data.trails?.walk||data.parkland!==undefined||data.borders))?readStreetLayout(data,frame):undefined;
+  const elevation=data.peninsula&&data.elevation!==undefined?readElevation(data.elevation):street?.elevation;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
   const planting=data.borders&&(street?.borders??readBorders(data.borders));
-  return {...data,parkland,borders:planting,landing:street?.landing,elevation:street?.elevation,trails};
+  return {...data,parkland,borders:planting,landing:street?.landing,elevation,trails};
 }

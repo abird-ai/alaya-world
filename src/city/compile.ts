@@ -203,7 +203,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,footprints,data.scene==='streets');
   if (data.scene==='streets'&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
-  if (site?.elevation && (data.scene!=='streets'||data.packs.relief?.bytes!==surveyBytes(site.elevation.grid)))
+  const survey=site?.elevation??site?.peninsula?.terrain;
+  if (survey && (island||data.scene!=='streets'&&!site?.peninsula||data.packs.relief?.bytes!==surveyBytes(survey.grid)))
     throw new CourtError('Missing or mismatched elevation pack');
   if (site?.landing) {
     const start=places.find(p=>p.id===data.visit?.levels)?.start;
@@ -289,7 +290,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
-    if ((waters === 'ocean' && !site?.peninsula && !site?.elevation?.ocean) || (panorama === 'basin' && waters !== 'basin') ||
+    if ((waters === 'ocean' && !survey?.ocean) || (panorama === 'basin' && waters !== 'basin') ||
       (waters === 'basin' && !promenade) ||
       (levels && !site?.landing && !site?.marina) ||
       ((promenade || crossing || trails === 'promenade') && !site?.marina) ||
@@ -344,7 +345,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     }
   }
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
-  if(art.horizon&&(island||!site?.elevation&&!peninsula))throw new CourtError('Street horizon requires terrain');
+  if(art.horizon&&(island||!survey))throw new CourtError('Street horizon requires terrain');
   if(art.masonry&&island)throw new CourtError('Unsupported street masonry');
   if(art.stands&&island)throw new CourtError('Unsupported street stands');
   if(art.marquees&&island)throw new CourtError('Unsupported street marquees');
@@ -404,7 +405,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (peninsula && crossings) {
     if (!paint || !('gatePlaza' in paint)) throw new CourtError('Missing plaza paint');
     // Older selections carry the survey finish and fleet in the site kit.
-    const legacy=!('schema' in peninsula.terrain);
+    const legacy=!!peninsula.terrain&&!('schema' in peninsula.terrain);
     if (!drawings || !('viaduct' in drawings) || [peninsula.harbor,paint.wharf,paint.flotilla,paint.ocean,
         paint.headlands?.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
         !!(drawings.headlands&&'seam' in drawings.headlands)!==legacy)
