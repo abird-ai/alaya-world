@@ -306,18 +306,19 @@ const arches={
 const gateways={
   post:tube,height:span,rope:tube,width:unit,tip:span,axis:span,wheel:span,spoke:span,...arches,
 };
-const squares={
-  step:span,shaft:span,bronze:tube,wing:span,flag:span,band:tube,shrub:span,spread:tube,bloom:tube,
-};
+const flowers=z.strictObject({shrub:span,spread:tube,bloom:tube});
+const squares={step:span,shaft:span,bronze:tube,wing:span,flag:span,band:tube,...flowers.shape};
 const square=z.strictObject(squares);
 const festival=z.strictObject({...arches,...squares});
 const legacyFestival=z.strictObject({...gateways,...squares});
-const fitsSquare=(d:z.infer<typeof square>)=>d.bronze<d.shaft&&d.spread+d.bloom<d.shrub;
+const fitsBorder=(d:z.infer<typeof flowers>)=>d.spread+d.bloom<d.shrub;
+const fitsSquare=(d:z.infer<typeof square>)=>d.bronze<d.shaft&&fitsBorder(d);
 const fitsArch=(d:z.infer<typeof festival>)=>d.column<d.base&&d.neck<d.radius&&fitsSquare(d);
 const fitsLegacy=(d:z.infer<typeof legacyFestival>)=>d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&fitsArch(d);
 
 export const peninsulaDrawings = z.strictObject({
-  festival:z.union([legacyFestival.refine(fitsLegacy),festival.refine(fitsArch),square.refine(fitsSquare)]).optional(),
+  festival:z.union([legacyFestival.refine(fitsLegacy),festival.refine(fitsArch),square.refine(fitsSquare),
+    flowers.refine(fitsBorder)]).optional(),
   cableCar:z.strictObject({
     ...gateways,rail:tube,cabin:span,length:span,spacing:span,pole:tube,seat:span,roof:span,span:span,vent:span,
     cap:span,...squares,

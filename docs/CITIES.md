@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.75 tool. `city` checks one district. `catalog` checks the
+Use the local dev.76 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -521,6 +521,27 @@ display on a plain street (substitute an existing place and surveyed pose):
     mounted Detail budget per copy against 8,192. Do not combine with
     positional `gate`, `lanterns` or their festival and district slots.
     Retire those when pre-dev.75 stock, offline and rollback use ends.
+- [Street squares 1](../src/city/streets/squares.ts) (dev.76 and matching
+  worker): `art.squares` on plain or graded streets. Use `schema:1` and
+  1–16 `sites` in draw order. Group with their Details in the same area.
+  - Repeat one `model` at 1–32 grid `centers`, with yaw `angle` in radians
+    and exact slot `paint` in #RRGGBB. Each hexagonal contact uses
+    `radius` and `height` for walking and camera sight. Keep the drawing
+    within ±(radius + 0.25) m on each axis and −0.25 m to contact height.
+  - For flags add `pole:{width,color}`. Keep the pole radius ≤0.25 m.
+    The Detail is the cloth and trim only: up to 6 m either way, between
+    2.5 m and the mast head. The worker supplies the full-height pole.
+  - Optional `grove`: 1–32 grid `centers`, tree `height`, `form` (0–2) and
+    `detail` distance. Plant once per site after its last contact, before
+    mapped parkland. Paths, crossings, buildings and water still exclude trees.
+  - Use one `range` (390–2,500 m) about `focus` per site. Allow 390 m past
+    each monument contact and 391 m past each tree centre. A row of poles
+    may extend to 300 m inside the selection (twice held travel).
+  - Up to 128 contacts including tree candidates. Charge each Detail
+    copy and two units per pole against 4,096. Edit only paint and parts
+    within existing mounts. Do not mix with positional `column`, `flags`,
+    district paint or matching festival slots. Retire those together when
+    pre-dev.76 stock, offline and rollback use ends.
 - [Wall finishes 1](../src/city/streets/walls.ts) (dev.69 and matching shell):
   `art.walls` has `schema:1` and `groups`. Each group pairs `sites` with
   one to 16 ordered `layers` of `{id,y}` (detail key, metres above the
@@ -950,7 +971,8 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`, `marquees`, `gateways`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`,
+    `marquees`, `gateways`, `squares`.
   - Layout: `elevation`, `parkland`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Peninsula skyline: `buildings` (dev.71).

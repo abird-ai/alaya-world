@@ -148,7 +148,7 @@ const peninsula = z.strictObject({
     'leaf hedge rose lilac').optional(),
   festival:z.union([palette('blue wheel spoke jade stone column wire silk base statue wing leaf hedge rose lilac'),
     palette('jade stone column wire silk base statue wing leaf hedge rose lilac'),
-    palette('base statue wing leaf hedge rose lilac')]).optional(),
+    palette('base statue wing leaf hedge rose lilac'),palette('leaf hedge rose lilac')]).optional(),
   victorians: z.union([palette(monuments),palette(frontagePaint),palette('step finial '+frontagePaint)]).optional(),
   toll: palette('wall shadow coping road stripe glass door paving stone trim '+
     'joint viewer'),
@@ -156,7 +156,7 @@ const peninsula = z.strictObject({
   headlands: z.union([palette('roof'),palette('hill park slope roof dune bank ground water grass beach marin')]),
   ocean: palette('sea').optional(),
   gatePlaza: palette('red oxide cream metal yellow'),
-  districts: z.union([palette('gold vermillion pine white slate', {rainbow: 6}),palette('white slate',{rainbow:6})]),
+  districts: z.union([palette('gold vermillion pine white slate', {rainbow: 6}),palette('white slate',{rainbow:6})]).optional(),
   frontage: z.union([mappedPaint,palette('trim slate'),palette('trim slate', {pastels: 8, awnings: 6})]),
   skyline: palette('ivory cream bronze slate plinth stone wing cap rib'),
   wharf: palette('cream navy red oak').optional(),

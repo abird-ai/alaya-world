@@ -415,6 +415,24 @@ test('gateway admission covers the outer posts and charges each suspended light'
   expect(()=>build(site,site)).toThrow(/budget/);
 });
 
+test('square contacts stay resident and elevated banners cannot block the aisle',()=>{
+  const {region,map,home,pier}=sample(),focus={x:0,z:0};
+  const site={focus,range:460,angle:0,centers:[focus,{x:145,z:0}],radius:.09,height:6,
+    pole:{width:.1,color:'#346771'},model:'banner',paint:{cloth:'#e84b13'}};
+  const build=(lo:number,...sites:unknown[])=>{
+    const model={bounds:[0,lo,-.1,2,6,.1],budget:256,slots:['cloth'],parts:[
+      {kind:'rim',a:[0,6,0],b:[2,5.6,0],depth:1.2,color:'cloth'}]};
+    return compileCity(region,'sample',{...map,art:{
+      details:{banner:{place:pier.id,model}},squares:{schema:1,sites}}},[home,pier]);
+  };
+  expect(build(4,site).art.squares?.sites[0].pole?.color).toBe(0x346771);
+  expect(()=>build(2,site)).toThrow(/banner/);
+  expect(()=>build(4,{...site,range:440})).toThrow(/square range/);
+  expect(()=>build(4,{...site,grove:{centers:site.centers,height:10,form:1,detail:90}})).toThrow(/grove/);
+  expect(()=>build(4,{...site,paint:{}})).toThrow(/square paint/);
+  expect(()=>build(4,...Array(8).fill(site))).toThrow(/budget/);
+});
+
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
   const {region,map,home,pier}=sample();
   const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,

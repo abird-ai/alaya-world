@@ -41,6 +41,11 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const radius=Math.hypot(Math.max(-x,u),Math.max(-z,v));
     for (const pose of instances) place('art.details.'+id,enclose([pose]),radius);
   }
+  for(const {focus,range,model} of city.art.squares?.sites??[]){
+    const box=enclose([focus]);
+    place('art.squares',box,range);
+    place('art.details.'+model,box,range);
+  }
   for(const {focus,range,plaque,lanterns} of city.art.gateways?.sites??[]){
     const box=enclose([focus]);
     place('art.gateways',box,range);
@@ -124,7 +129,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
     for (const wall of p.survey.walls) place('layout.peninsula.skyline',survey(wall),p.districts.range);
     const {districts:d,harbor} = p;
-    for (const point of [d.pier?.center,d.wharf?.center,d.gate?.center,d.column.center,d.bends,d.flags.focus])
+    for (const point of [d.pier?.center,d.wharf?.center,d.gate?.center,d.column?.center,d.bends,d.flags?.focus])
       if(point)place('layout.peninsula.districts',enclose([point]),d.range);
     if(d.tram)place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
     if (harbor) {

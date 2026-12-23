@@ -153,7 +153,7 @@ const districts = z.strictObject({
     .refine(b=>b.clear<b.offset,'Border inside road'),
   pier: marquee.optional(), wharf: marquee.optional(), gate: pose.extend({focus: point}).optional(),
   tram: pose.extend({range:visibility,offset:size.max(4),gauge:size.max(1),focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}).optional(),
-  column: pose, flags: z.strictObject({focus: point, poles: z.array(point).max(32)}),
+  column: pose.optional(), flags: z.strictObject({focus: point, poles: z.array(point).max(32)}).optional(),
   bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64).optional(),
   forest: z.strictObject({westOf: coordinate, northOf: coordinate, belt: z.number().positive().max(2000),
     step:z.int().min(10).max(50),jitter:size,range:size,threshold:slope})

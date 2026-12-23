@@ -5,6 +5,7 @@ import {CourtError,slug} from '../compiler.ts';
 import {pose,trace,visibility,wall,way} from './shapes.ts';
 import {gatewayMounts,type StreetGateways} from './streets/gateways.ts';
 import {marqueeMounts,type StreetMarquees} from './streets/marquees.ts';
+import {squareMounts,type StreetSquares} from './streets/squares.ts';
 import {standMounts,type StreetStands} from './streets/stands.ts';
 import {wallMounts,type WallFinishes} from './streets/walls.ts';
 
@@ -19,6 +20,11 @@ export const details=z.record(slug,z.strictObject({place:slug,
 
 const slot=z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/);
 const paint=z.record(slot,color),n=z.number();
+export const squares=z.strictObject({schema:z.literal(1),sites:z.array(z.strictObject({
+  focus:point,range:n,centers:z.array(point).max(32),angle,radius:n,height:n,model:slug,paint,
+  pole:z.strictObject({width:n,color}).optional(),
+  grove:z.strictObject({centers:z.array(point).max(32),height:n,form:n,detail:n}).optional(),
+})).max(16)});
 export const gateways=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
   focus:point,range:n,post:n,base:n,column:n,beam:n,
   roof:z.strictObject({half:n,flare:n,rise:n,eave:n,ridge:n}),
@@ -48,9 +54,12 @@ export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictOb
   layers:z.array(z.strictObject({id:slug,y:z.number()})).min(1).max(16),
 })).min(1).max(32)});
 
-export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>,
-  plan?:WallFinishes,ground?:StreetStands,signs?:StreetMarquees,gates?:StreetGateways) {
-  const unused=new Set(Object.keys(library));
+interface MountedArt {
+  details?:z.output<typeof details>;walls?:WallFinishes;stands?:StreetStands;
+  marquees?:StreetMarquees;gateways?:StreetGateways;squares?:StreetSquares;
+}
+export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>) {
+  const library=art.details??{},unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
   function resolve(id:string){
     const entry=Object.hasOwn(library,id) && library[id];
@@ -64,10 +73,11 @@ export function detailBindings(library:z.output<typeof details>={},places:Readon
       throw new CourtError('Invalid model mount: '+id);
     return model;
   }
-  if(plan)wallMounts(plan,resolve);
-  if(ground)standMounts(ground,resolve);
-  if(signs)marqueeMounts(signs,resolve);
-  if(gates)gatewayMounts(gates,resolve);
+  if(art.walls)wallMounts(art.walls,resolve);
+  if(art.stands)standMounts(art.stands,resolve);
+  if(art.marquees)marqueeMounts(art.marquees,resolve);
+  if(art.gateways)gatewayMounts(art.gateways,resolve);
+  if(art.squares)squareMounts(art.squares,resolve);
   let budget=0;
   for (const [id,{instances}] of Object.entries(library)) if (instances) {
     const model=library[id]!.model;
