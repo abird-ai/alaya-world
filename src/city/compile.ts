@@ -314,7 +314,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);
   for(const wall of finishes)if(wall.way!==undefined)reserved.push(wall.way);
-  if (inventory&&island||peninsula&&!!inventory===!!peninsula.skyline)
+  if (inventory&&(island||peninsula?.skyline))
     throw new CourtError('Incompatible landmark selection');
   if (inventory)structures.push(...landmarkModels(inventory));
   if (peninsula?.skyline) {
@@ -428,16 +428,20 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         throw new CourtError('Expected one square selection');
     }else if(drawings.cableCar||drawings.festival||paint.cableCar||paint.festival||paint.districts)
       throw new CourtError('Unexpected legacy district drawing');
-    const authored=!peninsula.skyline||'buildings' in peninsula.skyline,{frontages}=peninsula;
+    const {skyline,frontages}=peninsula,{frontage}=paint;
+    const selected=!!(skyline||inventory);
+    if(!selected&&(peninsula.terrain||districts||frontages||art.structures)||
+      !!frontage!==selected||!!paint.skyline!==selected)throw new CourtError('Incompatible landmark selection');
+    const authored=!skyline||'buildings' in skyline;
     const d=drawings.victorians,p=paint.victorians;
-    if(authored===!!d||authored===!!p||!authored&&(!frontages||
-      !('pastels' in paint.frontage)&&Object.keys(paint.frontage).length!==2))
+    if(authored===!!d||authored===!!p||!authored&&(!frontages||!frontage||
+      !('pastels' in frontage)&&Object.keys(frontage).length!==2))
       throw new CourtError('Incompatible skyline drawing');
-    if(frontages&&(art.masonry||authored!==('stone' in paint.frontage)))
+    if(frontages&&(art.masonry||!frontage||authored!==('stone' in frontage)))
       throw new CourtError('Incompatible masonry selection');
     const oldRows=!!frontages&&'row' in frontages;
     if(oldRows===!!art.rows||oldRows!==!!(d&&'ray' in d)||oldRows!==!!(p&&'roof' in p)||
-      oldRows!==('pastels' in paint.frontage))throw new CourtError('Incompatible row selection');
+      oldRows!==!!(frontage&&'pastels' in frontage))throw new CourtError('Incompatible row selection');
     const gables=!!frontages&&'gables' in frontages&&!!frontages.gables;
     if (gables!==!!(d&&'half' in d) || gables!==!!(p&&'step' in p))
       throw new CourtError('Incompatible gable drawing');

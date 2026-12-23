@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.83 tool. `city` checks one district. `catalog` checks the
+Use the local dev.84 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -734,6 +734,13 @@ matching worker) binds models to measured walls independently of a crossing.
   to local walls. Choose at most one. `whole:true` keeps the full wall
   at the edge of the relief window. These are selection rules, not paint
   edits or access grants. Keep `sourceHeight` unchanged.
+- With dev.84 and its matching shell, a crossing using `layout.elevation`
+  and `span.wallRange` without legacy frontages can omit landmarks.
+  Omit the inventory, `art.palettes.frontage`, `art.palettes.skyline`
+  and their area entries together. Neither an empty list nor direct
+  Structures alone replace a surveyed inventory. Without landmarks,
+  the original walls and heights feed both local and distant views.
+  Keep the crossing survey and `art.horizon` independent.
 - Do not mix with `peninsula.skyline`. Keep the earlier combined survey
   and skyline reader until pre-dev.80 selections leave stock, offline
   and rollback use. The positional models before dev.71 still require

@@ -157,8 +157,8 @@ const peninsula = z.strictObject({
   ocean: palette('sea').optional(),
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: z.union([palette('gold vermillion pine white slate', {rainbow: 6}),palette('white slate',{rainbow:6})]).optional(),
-  frontage: z.union([mappedPaint,palette('trim slate', {pastels: 8, awnings: 6})]),
-  skyline: palette('ivory cream bronze slate plinth stone wing cap rib'),
+  frontage: z.union([mappedPaint,palette('trim slate', {pastels: 8, awnings: 6})]).optional(),
+  skyline: palette('ivory cream bronze slate plinth stone wing cap rib').optional(),
   wharf: palette('cream navy red oak').optional(),
 });
 
