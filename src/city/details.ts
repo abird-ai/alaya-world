@@ -2,7 +2,8 @@ import {z} from 'zod';
 import {displayPaint} from '../../packages/sdk/src/detail.ts';
 import {angle,color,compileDetail,point,type Detail} from '../../packages/sdk/src/index.ts';
 import {CourtError,slug} from '../compiler.ts';
-import {trace,visibility,wall,way} from './shapes.ts';
+import {pose,trace,visibility,wall,way} from './shapes.ts';
+import {standMounts,type StreetStands} from './streets/stands.ts';
 import {wallMounts,type WallFinishes} from './streets/walls.ts';
 
 // Free-standing instances are absolute, not snapped to a mutable terrain LOD.
@@ -14,15 +15,24 @@ export const details=z.record(slug,z.strictObject({place:slug,
     catch (e) {ctx.addIssue({code:'custom',message:String(e)});return z.NEVER;}
   }),instances:z.array(instance).min(1).max(64).optional()}));
 
-const mount=wall.extend({center:point,angle,way:way.optional(),
-  paint:z.record(z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/),color),
-}).transform(({outline,...pose})=>({...trace(outline),...pose}));
+const slot=z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/);
+const paint=z.record(slot,color),n=z.number();
+export const stands=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
+  focus:point,range:n,contact:z.tuple([n,n,n]),model:slug,paint,
+  pad:z.strictObject({radius:n,lo:n,hi:n,sides:n,color:slot}).optional(),
+  inlay:z.strictObject({count:n,pitch:n,y:n,
+    strips:z.array(z.strictObject({offset:n,half:n,color:slot})).max(16)}).optional(),
+})).max(32)});
+
+const mount=wall.extend({center:point,angle,way:way.optional(),paint})
+  .transform(({outline,...pose})=>({...trace(outline),...pose}));
 export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictObject({
   sites:z.array(mount).min(1).max(32),
   layers:z.array(z.strictObject({id:slug,y:z.number()})).min(1).max(16),
 })).min(1).max(32)});
 
-export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>,plan?:WallFinishes) {
+export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>,
+  plan?:WallFinishes,ground?:StreetStands) {
   const unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
   function resolve(id:string){
@@ -38,6 +48,7 @@ export function detailBindings(library:z.output<typeof details>={},places:Readon
     return model;
   }
   if(plan)wallMounts(plan,resolve);
+  if(ground)standMounts(ground,resolve);
   let budget=0;
   for (const [id,{instances}] of Object.entries(library)) if (instances) {
     const model=library[id]!.model;

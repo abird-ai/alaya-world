@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.71 tool. `city` checks one district. `catalog` checks the
+Use the local dev.72 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -431,6 +431,25 @@ display on a plain street (substitute an existing place and surveyed pose):
   e.g. `"library/painted-row/gable.json"`. One JSON model (≤64 KiB), no
   links or nested references. Each district selects its own place, mounts
   and area. Packages contain the compiled drawing, never the source path.
+- [Street stands 1](../src/city/streets/stands.ts) (dev.72, matching
+  plain or relief shell): use `art.stands` for **stationary** equipment
+  on the local grade. No routing, boarding or walkable roof.
+  - `schema:1`, one to 32 `sites`. Give each a Detail key `model`,
+    `center`, yaw `angle`, visibility `focus` and `range` in metres.
+    Cover the full contact plus a 390 m walking window. Sectors cover
+    the focus range for both placement and drawing.
+  - `contact:[width,depth,height]` fixes the rotated obstruction and
+    camera wall. Fit the model bounds inside, allowing 0.5 m of trim
+    on each side and 0.25 m below grade. Only parts inside the original
+    mount and existing `paint` slots (#RRGGBB) are presentation edits.
+  - Optional `pad` is a low disc (`radius,lo,hi,sides,color`). Optional
+    `inlay` runs along local −Z: repeat each of its parallel `strips`
+    (`offset,half,color`) by `pitch`, `count` times at `y`. Bind all
+    colors to site paint. Charge every model budget, twice the disc
+    sides and every strip segment against 4,096 units.
+  - Use `festival` for remaining district paint and drawings. Keep
+    positional `tram` with both `cableCar` tables and no stands until
+    pre-dev.72 selections leave stock, offline and rollback use.
 - [Wall finishes 1](../src/city/streets/walls.ts) (dev.69 and matching shell):
   `art.walls` has `schema:1` and `groups`. Each group pairs `sites` with
   one to 16 ordered `layers` of `{id,y}` (detail key, metres above the
@@ -860,7 +879,7 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`.
   - Layout: `elevation`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Peninsula skyline: `buildings` (dev.71).

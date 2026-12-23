@@ -12,7 +12,7 @@ import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
 import {mappedDrawing} from './perimeter.ts';
 import {readRows} from './streets/rows.ts';
-import {detailBindings,details,walls} from './details.ts';
+import {detailBindings,details,stands,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
@@ -113,6 +113,7 @@ const city = z.strictObject({
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
+    stands:stands.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -314,7 +315,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
-  const kit=detailBindings(art.details,byId,art.walls);
+  if(art.stands&&island)throw new CourtError('Unsupported street stands');
+  const kit=detailBindings(art.details,byId,art.walls,art.stands);
   if (waterfront) {
     if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
     const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
@@ -373,6 +375,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         paint.headlands.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
         ('seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
+    const tram=!!peninsula.districts.tram;
+    if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||tram===!!drawings.festival||
+      tram===!!paint.festival||tram&&art.stands)throw new CourtError('Incompatible district drawing');
     const authored='buildings' in peninsula.skyline;
     const d=drawings.victorians,p=paint.victorians;
     if(authored===!!d||authored===!!p||authored!==('stone' in paint.frontage))

@@ -345,6 +345,23 @@ test('perimeter courses select by edge width and repeat stations on directed ver
   expect(()=>mappedDrawing(draft,[wall])).toThrow(/colonnade/);
 });
 
+test('street stands keep their models, contacts and inlays in one visibility window',()=>{
+  const {region,map,home,pier}=sample();
+  const model={bounds:[-1,0,-1,1,3,1],budget:128,slots:['oak'],parts:[
+    {kind:'box',a:[-1,0,-1],b:[1,3,1],color:'oak'}]};
+  const site={model:'cart',center:{x:0,z:0},focus:{x:0,z:-100},range:500,angle:0,
+    contact:[2,2,3],paint:{oak:'#996633',bronze:'#dda423'},
+    inlay:{count:45,pitch:12,y:.01,strips:[{half:.04,offset:1,color:'bronze'}]}};
+  const build=(...sites:unknown[])=>compileCity(region,'sample',{...map,art:{
+    details:{cart:{place:pier.id,model}},stands:{schema:1,sites}}},[home,pier]);
+  expect(build(site).art.stands?.sites[0].paint.oak).toBe(0x996633);
+  expect(()=>build({...site,contact:[2,2,2]})).toThrow(/outside stand/);
+  expect(()=>build({...site,range:420})).toThrow(/stand range/);
+  expect(()=>build({...site,angle:Math.PI})).toThrow(/strip/);
+  expect(()=>build({...site,model:'missing'})).toThrow(/mount/);
+  expect(()=>build(...Array(24).fill(site))).toThrow(/budget/);
+});
+
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
   const {region,map,home,pier}=sample();
   const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,

@@ -41,6 +41,11 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const radius=Math.hypot(Math.max(-x,u),Math.max(-z,v));
     for (const pose of instances) place('art.details.'+id,enclose([pose]),radius);
   }
+  for(const {model,focus,range} of city.art.stands?.sites??[]){
+    const box=enclose([focus]);
+    place('art.stands',box,range);
+    place('art.details.'+model,box,range);
+  }
   for (const {sites,layers} of city.art.walls?.groups ?? []) for (const site of sites) {
     const box=survey(site);
     place('art.walls',box,5);
@@ -110,7 +115,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const {districts:d,harbor} = p;
     for (const point of [d.pier.center,d.wharf.center,d.gate.center,d.column.center,d.bends,d.flags.focus])
       place('layout.peninsula.districts',enclose([point]),d.range);
-    place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
+    if(d.tram)place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
     if (harbor) {
       const {floats}=harbor;
       place('layout.peninsula.harbor',enclose([floats.start]),floats.interval*floats.count+floats.width);

@@ -299,16 +299,25 @@ const gabled=z.strictObject({
     ...streetscape.shape,
 }).refine(d=>2*d.pane<d.pitch&&d.fall<d.rise&&d.turret<d.half&&d.point<d.finial,'Invalid gable profile');
 
+// Preserve the key order of older compiled district drawings.
+const gateways={
+  post:tube,height:span,rope:tube,width:unit,tip:span,axis:span,wheel:span,spoke:span,flare:span,
+  rise:span,eave:tube,ridge:tube,base:span,column:tube,wire:tube,lift:tube,radius:tube,neck:tube,
+};
+const squares={
+  step:span,shaft:span,bronze:tube,wing:span,flag:span,band:tube,shrub:span,spread:tube,bloom:tube,
+};
+const festival=z.strictObject({...gateways,...squares});
+const fitsSquare=(d:z.infer<typeof festival>)=>d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&d.column<d.base&&
+  d.neck<d.radius&&d.bronze<d.shaft&&d.spread+d.bloom<d.shrub;
+
 export const peninsulaDrawings = z.strictObject({
+  festival:festival.refine(fitsSquare,'Invalid festival profile').optional(),
   cableCar:z.strictObject({
-    post:tube,height:span,rope:tube,width:unit,tip:span,axis:span,wheel:span,spoke:span,flare:span,
-    rise:span,eave:tube,ridge:tube,base:span,column:tube,wire:tube,lift:tube,radius:tube,neck:tube,
-    rail:tube,cabin:span,length:span,spacing:span,pole:tube,seat:span,roof:span,span:span,vent:span,
-    cap:span,step:span,shaft:span,bronze:tube,wing:span,flag:span,band:tube,shrub:span,spread:tube,
-    bloom:tube,
-  }).refine(d=>
-    d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&d.column<d.base&&d.neck<d.radius&&d.cabin<d.roof&&
-    d.length<d.span&&d.vent<d.cap&&d.cap<d.roof&&4*d.spacing<d.span/2&&d.bronze<d.shaft&&d.spread+d.bloom<d.shrub,'Invalid cableCar profile'),
+    ...gateways,rail:tube,cabin:span,length:span,spacing:span,pole:tube,seat:span,roof:span,span:span,vent:span,
+    cap:span,...squares,
+  }).refine(d=>fitsSquare(d)&&d.cabin<d.roof&&d.length<d.span&&d.vent<d.cap&&d.cap<d.roof&&
+    4*d.spacing<d.span/2,'Invalid cableCar profile').optional(),
   victorians:z.union([monuments,streetscape,gabled]).refine(d=>
     d.spire>35&&d.cross>d.spire&&d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&
     d.column<d.ridge&&d.taper*(d.rings-1)<.83&&
