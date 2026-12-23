@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.78 tool. `city` checks one district. `catalog` checks the
+Use the local dev.79 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -405,10 +405,33 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   eastward, north-stepping `limits` (x,z), `seam` below grade, infill
   `color` and `green` finish up to `landTo`. No access or grade change.
 - In a crossing selection, use the same elevation with ocean bounds
-  in `peninsula.terrain`. Keep only roof paint and skirt, foundation, bay
-  and floor dimensions in `headlands`. Use displays for floating models.
+  in `peninsula.terrain`. See [distant blocks](#distant-blocks-and-skyline)
+  for roof and wall finishes. Use displays for floating models.
   Do not mix in the earlier harbor, ocean paint or flotilla kit. Retain
   those together only for pre-dev.68 selections in offline or rollback use.
+
+### Distant blocks and skyline
+
+[Street Horizon 1](../src/city/streets/horizon.ts) (`art.horizon`, dev.79
+and matching worker) needs a survey. Optional on plain streets. Keep the
+whole selection resident. No distant collision or access.
+
+- `schema:1`. All dimensions in metres. Scan buildings in pack order.
+  Keep whole outlines for heights ≥ `mass.high`, buildings with a mapped
+  way and tower groups. Outside the local window, draw them when the first
+  vertex is closer than `min(limit, base + height × gain)`. Supply
+  `mass.sky` as `[base,gain,limit]`.
+- For the rest, take the first low building in each `cell` (30–500).
+  Sample its first vertex on the graded terrain. Start at `half` width
+  each side; add `growth` per extra building up to `cap` (≤ half a cell).
+- `500 ≤ min < facade < middle < far ≤ land ≤ 10000` in `mass`.
+  Show blocks from `min` to `far`; beyond `middle` omit heights below
+  `low`. Use `faces.foundation`, `bay` and `floor` through `facade`, then
+  two visible faces with a deeper `skirt`. `land` sets distant terrain range.
+- Edit only `paint.roof` and existing `paint.stucco` slots (1–32,
+  `#RRGGBB`) in place. Do not mix with `peninsula.mass`, `stucco` or the
+  `headlands` paint and drawing. Retain those four together until
+  pre-dev.79 selections leave stock, offline and rollback support.
 
 ### A walk-in hall
 
@@ -1014,7 +1037,7 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `stands`,
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `stands`,
     `marquees`, `gateways`, `squares`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
@@ -1233,7 +1256,7 @@ and rollback use.
   cuts, two crossings, harbor, frontage districts and skyline together.
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.
-  Keep distant block sizes and ranges in `mass`, not the foot grid.
+  Keep distant block sizes and ranges in `art.horizon.mass`, not the foot grid.
   Legacy frontage corridors use an open interval on `axis` and a half-width
   across it. For Z, x = origin.x + slope × (z − origin.z); for X swap
   axes. First match selects murals and solid versus striped awnings.

@@ -358,6 +358,23 @@ test('a street row selects mapped uses and bounds repeating detail',()=>{
   expect(()=>build({...pattern,course:{...pattern.course,base:5}})).toThrow(/row course/);
 });
 
+test('distant blocks need a survey, ordered ranges and bounded cells',()=>{
+  const {region,map,home,pier,pack}=sample();
+  const horizon={schema:1,mass:{sky:[700,30,1900],cell:60,half:12,growth:2,cap:25,high:46,low:9,
+    min:550,facade:800,middle:1000,far:1300,land:1400},faces:{skirt:12,foundation:7,bay:2,floor:4},
+    paint:{roof:'#b6afa6',stucco:['#deeace']}};
+  const grid={west:0,north:0,columns:11,rows:6,pitch:20};
+  const elevation={schema:1,grid,grade:[],paint:{land:1,water:2,park:3,bank:4,sea:5}};
+  const build=(mass:object)=>compileCity(region,map.id,{...map,layout:'layout.json',art:{horizon:{
+    ...horizon,mass:{...horizon.mass,...mass}}},packs:{...map.packs,relief:{...pack,bytes:156}}},
+    [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation});
+  expect(build({}).art.horizon?.paint.stucco).toEqual([0xdeeace]);
+  expect(()=>build({cap:31})).toThrow(/distant block/);
+  expect(()=>build({middle:800})).toThrow(/distant block/);
+  expect(()=>build({sky:[900,30,900]})).toThrow(/distant block/);
+  expect(()=>compileCity(region,map.id,{...map,art:{horizon}},[home,pier])).toThrow(/requires terrain/);
+});
+
 test('masonry finishes use bounded courses independently of shop rows',()=>{
   const {region,map,home,pier}=sample();
   const zone={bounds:{west:0,north:0,east:21,south:17},floor:4,drop:.3,rise:.2,

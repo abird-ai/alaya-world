@@ -27,7 +27,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
   for (const [area,fields] of Object.entries(city.areas ?? {})) for (const field of fields) owners.set(field,area);
   // Selection tests a wall's first vertex, not its full footprint. An
   // arbitrarily long edge can remain visible beyond the selection box.
-  const fixed=new Set(['art.rows','art.masonry','layout.parkland'].map(field=>owners.get(field)));
+  const fixed=new Set(['art.rows','art.masonry','art.horizon','layout.parkland'].map(field=>owners.get(field)));
   function place(field: string, box: Box, pad: number) {
     const name = owners.get(field);
     if (!name || fixed.has(name)) return; // Root or always-resident area.

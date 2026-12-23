@@ -226,9 +226,9 @@ const elevation=z.unknown().transform((source,ctx)=>{
   return z.NEVER;
 });
 
-export const peninsula = z.strictObject({survey,mass,terrain:z.union([terrain,elevation]),span,bay,
+export const peninsula = z.strictObject({survey,mass:mass.optional(),terrain:z.union([terrain,elevation]),span,bay,
   harbor:harbor.optional(),districts,frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]).optional(),skyline,
-  stucco: z.array(color).min(1).max(32)});
+  stucco: z.array(color).min(1).max(32).optional()});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
   return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...(frontages&&'gables' in frontages?frontages.gables?.houses.map(h=>h.foot)??[]:[]),

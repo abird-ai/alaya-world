@@ -355,5 +355,5 @@ export const peninsulaDrawings = z.strictObject({
     z.strictObject({skirt:span,foundation:span,bay:span.min(1),floor:span.min(1)}),
     z.strictObject({seam:tube,drop:tube,skirt:span,foundation:span,bay:span.min(1),floor:span.min(1),
       range:visibility,cut:tube}).refine(d=>d.seam<d.drop,'Invalid seam'),
-  ]).refine(d=>d.foundation<d.skirt,'Invalid headlands profile'),
+  ]).refine(d=>d.foundation<d.skirt,'Invalid headlands profile').optional(),
 });

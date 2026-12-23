@@ -153,7 +153,7 @@ const peninsula = z.strictObject({
   toll: palette('wall shadow coping road stripe glass door paving stone trim '+
     'joint viewer'),
   flotilla: palette('fur coat').optional(),
-  headlands: z.union([palette('roof'),palette('hill park slope roof dune bank ground water grass beach marin')]),
+  headlands: z.union([palette('roof'),palette('hill park slope roof dune bank ground water grass beach marin')]).optional(),
   ocean: palette('sea').optional(),
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: z.union([palette('gold vermillion pine white slate', {rainbow: 6}),palette('white slate',{rainbow:6})]).optional(),

@@ -11,6 +11,7 @@ import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
 import {mappedDrawing} from './perimeter.ts';
+import {readHorizon} from './streets/horizon.ts';
 import {readMasonry,readRows} from './streets/rows.ts';
 import {detailBindings,details,gateways,marquees,squares,stands,walls} from './details.ts';
 import {palettes} from './palettes.ts';
@@ -87,6 +88,12 @@ const lettering = z.strictObject({
   departures:lines(11), pairs:lines(4), shops:lines(5), entry:lines(1),
 }).partial();
 const colors=z.array(color).min(1).max(16);
+const horizon=z.looseObject({
+  paint:z.strictObject({roof:color,stucco:z.array(color).min(1).max(32)}),
+}).transform((plan,ctx)=>{
+  try{return readHorizon(plan);}
+  catch(e){ctx.addIssue({code:'custom',message:String(e)});return z.NEVER;}
+});
 const masonry=z.looseObject({zones:z.array(z.looseObject({
   paint:z.strictObject({wall:color,coping:color,roof:color}),
 })).max(16)}).transform((plan,ctx)=>{
@@ -119,7 +126,7 @@ const city = z.strictObject({
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
-    masonry:masonry.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
+    masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -321,6 +328,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  if(art.horizon&&(island||!site?.elevation&&!peninsula))throw new CourtError('Street horizon requires terrain');
   if(art.masonry&&island)throw new CourtError('Unsupported street masonry');
   if(art.stands&&island)throw new CourtError('Unsupported street stands');
   if(art.marquees&&island)throw new CourtError('Unsupported street marquees');
@@ -381,10 +389,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     if (!paint || !('gatePlaza' in paint)) throw new CourtError('Missing plaza paint');
     // Older selections carry the survey finish and fleet in the site kit.
     const legacy=!('schema' in peninsula.terrain);
-    if (!drawings || !('headlands' in drawings) || [peninsula.harbor,paint.wharf,paint.flotilla,paint.ocean,
-        paint.headlands.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
-        ('seam' in drawings.headlands)!==legacy)
+    if (!drawings || !('viaduct' in drawings) || [peninsula.harbor,paint.wharf,paint.flotilla,paint.ocean,
+        paint.headlands?.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
+        !!(drawings.headlands&&'seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
+    if([peninsula.mass,peninsula.stucco,paint.headlands,drawings.headlands].some(field=>(field!==undefined)===!!art.horizon))
+      throw new CourtError('Expected one horizon selection');
     const tram=!!peninsula.districts.tram;
     const festival=!!peninsula.districts.border&&!tram;
     if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||festival!==!!drawings.festival||

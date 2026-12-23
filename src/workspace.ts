@@ -149,7 +149,7 @@ export function workspace(path: string) {
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
     const art=fields(fields(source).art);
-    components(art,'drawings','waterfront','skypark','details','walls','rows','masonry','stands','marquees','gateways','squares');
+    components(art,'drawings','waterfront','skypark','details','walls','rows','masonry','horizon','stands','marquees','gateways','squares');
     // One explicit region-local library member, never an include chain.
     const entries=Object.values(fields(art.details));
     if(entries.length>32)throw new CourtError('Too many details');
