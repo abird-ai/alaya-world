@@ -73,6 +73,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     place('art.walls',box,5);
     for(const id of new Set(layers.map(layer=>layer.id)))place('art.details.'+id,box,5);
   }
+  for(const wall of city.art.localHeights?.walls??[])place('art.localHeights',survey(wall),40);
   for(const site of city.art.rotundas?.sites??[]){
     const box=survey(site);
     place('art.rotundas',box,5);

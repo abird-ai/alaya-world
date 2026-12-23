@@ -439,6 +439,12 @@ test('surveyed landmarks bind on plain streets without a crossing or a recipe se
   expect(()=>build({way:28})).toThrow(/landmark way/);
   expect(()=>build({height:10})).toThrow(/Conflicting landmark heights/);
   expect(()=>build({outline:wall.outline.slice(1)})).toThrow(/footprint survey/);
+
+  const local=(walls:unknown[])=>compileCity(region,map.id,{...map,art:{localHeights:{schema:1,walls}}},[home,pier]);
+  expect(local([wall]).art.localHeights?.walls[0]).toEqual({
+    foot:model.foot,steps:[800,0,0,300,-800,0],way:27,sourceHeight:6,localHeight:9});
+  expect(()=>local([wall,wall])).toThrow(/Duplicate wall/);
+  expect(()=>local([{...wall,whole:true}])).toThrow();
 });
 
 test('perimeter courses select by edge width and repeat stations on directed vertices',()=>{

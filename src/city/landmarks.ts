@@ -43,7 +43,13 @@ export function validProfiles(s:z.output<typeof profiles>){
     s.radio.shaft.every(([lo,hi],i,a) => lo < hi && (!i || lo === a[i-1]![1]));
 }
 
-const outline=wall.extend({way:way.optional(),height:size.optional(),localHeight:size.optional(),whole:z.literal(true).optional()})
+const mappedWall=wall.extend({way:way.optional()});
+export const localHeights=z.strictObject({
+  schema:z.literal(1),walls:z.array(mappedWall.extend({localHeight:size})
+    .transform(({outline,...row})=>({...trace(outline),...row}))).min(1).max(32),
+});
+
+const outline=mappedWall.extend({height:size.optional(),localHeight:size.optional(),whole:z.literal(true).optional()})
   .refine(w=>w.height===undefined||w.localHeight===undefined,'Conflicting landmark heights')
   .transform(({outline,...row})=>({...trace(outline),...row}));
 export const landmarks=z.strictObject({

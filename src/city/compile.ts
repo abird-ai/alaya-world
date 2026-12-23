@@ -10,7 +10,7 @@ import {areaParts} from '../../packages/sdk/src/index.ts';
 import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
-import {landmarks,landmarkModels,type SurveyedBinding} from './landmarks.ts';
+import {landmarks,landmarkModels,localHeights,type SurveyedBinding} from './landmarks.ts';
 import {mappedDrawing} from './perimeter.ts';
 import {readHorizon} from './streets/horizon.ts';
 import {readMasonry,readRows} from './streets/rows.ts';
@@ -131,7 +131,7 @@ const city = z.strictObject({
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rotundas:rotundas.optional(),rows:rows.optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
-    landmarks:landmarks.optional(), scenic:scenic.optional(),overlooks:overlooks.optional(),
+    landmarks:landmarks.optional(),localHeights:localHeights.optional(),scenic:scenic.optional(),overlooks:overlooks.optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -346,6 +346,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     }
   }
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  if(art.localHeights&&island)throw new CourtError('Unsupported local heights');
   if(art.rotundas&&island)throw new CourtError('Unsupported street rotundas');
   if(art.overlooks&&(island||!survey))throw new CourtError('Street overlooks require terrain');
   if(art.horizon&&(island||!survey))throw new CourtError('Street horizon requires terrain');
@@ -456,7 +457,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     kit.mount(booths.canopy,48,paint.gatePlaza);
     kit.mount(booths.island,64,paint.gatePlaza);
     kit.mount(booths.signal,24,paint.gatePlaza);
-    const {cafe,signs,overlook,connection}=peninsula.span;
+    const {cafe,signs,overlook,connection,vistaRoofs}=peninsula.span;
+    if(vistaRoofs?art.localHeights:bundled||cafe||!connection)
+      throw new CourtError('Incompatible local height selection');
     if((cafe?art.rotundas:bundled||overlook)||!!cafe!==!!signs.cafe||
       !!cafe!==('glass' in paint.toll)||!!cafe!==('panes' in drawings.toll))
       throw new CourtError('Incompatible rotunda selection');

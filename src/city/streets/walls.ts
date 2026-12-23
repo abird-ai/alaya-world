@@ -2,19 +2,23 @@ import {count,fields,range} from '../design-checks.ts';
 import type {Detail} from '../../../packages/sdk/src/detail.ts';
 
 interface Point {x:number;z:number}
-interface Wall {
-  foot:Point&{count:number};steps:number[];sourceHeight:number;way?:number;
+interface Survey {foot:Point&{count:number};steps:number[];sourceHeight:number;way?:number}
+export interface LocalHeights {schema:1;walls:(Survey&{localHeight:number})[]}
+interface Wall extends Survey {
   center:Point;angle:number;paint:Record<string,number>;
 }
 interface Layer {id:string;y:number}
 export interface WallFinishes {schema:1;groups:{sites:Wall[];layers:Layer[]}[]}
 
 const coordinate=(n:number)=>range(n,-40000,40000);
+function survey({foot,steps,sourceHeight,way}:Survey){
+  return fields(foot,3)&&count(foot.count,3,512)&&coordinate(foot.x)&&coordinate(foot.z)&&
+    range(sourceHeight,0,500)&&(way===undefined||count(way,1,0xffffffff))&&
+    Array.isArray(steps)&&steps.length===2*(foot.count-1)&&steps.every(Number.isSafeInteger);
+}
 function envelope(site:Wall,radius?:number){
-  const {foot,steps,center,angle,paint,sourceHeight,way}=site;
-  if(!fields(site,6+Number(way!==undefined)+(radius===undefined?0:4))||!fields(foot,3)||!count(foot.count,3,512)||
-    !coordinate(foot.x)||!coordinate(foot.z)||!range(sourceHeight,0,500)||way!==undefined&&!count(way,1,0xffffffff)||
-    !Array.isArray(steps)||steps.length!==2*(foot.count-1)||!steps.every(Number.isSafeInteger)||
+  const {foot,steps,center,angle,paint,way}=site;
+  if(!fields(site,6+Number(way!==undefined)+(radius===undefined?0:4))||!survey(site)||
     !fields(center,2)||!coordinate(center.x)||!coordinate(center.z)||!range(angle,-Math.PI,Math.PI)||
     !paint||typeof paint!=='object'||Array.isArray(paint))throw Error('Invalid wall finish');
   let x=Math.round(100*foot.x),z=Math.round(100*foot.z);
@@ -87,13 +91,22 @@ export interface Rotunda extends Wall {
 }
 export interface StreetRotundas {schema:1;sites:Rotunda[]}
 
-export function wallSites(art?:{walls?:WallFinishes;rotundas?:StreetRotundas}){
-  const sites=art?.walls?.groups.flatMap(group=>group.sites)??[];
-  if(art?.rotundas){
-    sites.push(...art.rotundas.sites);
-    if(new Set(sites.map(({foot:f})=>[f.x,f.z,f.count].join(':'))).size!==sites.length)
-      throw Error('Duplicate wall finish');
+export function wallSites(art?:{walls?:WallFinishes;rotundas?:StreetRotundas;localHeights?:LocalHeights}){
+  const sites:(Wall|LocalHeights['walls'][number])[]=art?.walls?.groups.flatMap(group=>group.sites)??[];
+  if(art?.rotundas)sites.push(...art.rotundas.sites);
+  const plan=art?.localHeights;
+  if(plan!==undefined){
+    if(!fields(plan,2)||plan.schema!==1||!Array.isArray(plan.walls)||!count(plan.walls.length,1,32))
+      throw Error('Invalid local heights');
+    for(const site of plan.walls){
+      if(!fields(site,4+Number(site.way!==undefined))||!survey(site)||!range(site.localHeight,0,500)||!site.localHeight)
+        throw Error('Invalid local height');
+      sites.push(site);
+    }
   }
+  const ways=sites.flatMap(s=>s.way===undefined?[]:[s.way]);
+  if(new Set(sites.map(({foot:f})=>[f.x,f.z,f.count].join(':'))).size!==sites.length||new Set(ways).size!==ways.length)
+    throw Error('Duplicate wall finish');
   return sites;
 }
 

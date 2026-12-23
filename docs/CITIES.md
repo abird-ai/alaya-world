@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.89 tool. `city` checks one district. `catalog` checks the
+Use the local dev.90 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -775,6 +775,22 @@ mapped outlines. A plain street city can use it without a layout:
   the results, not the recipe functions. Check the actual pack and
   physical fit separately; a loft or roof does not define clearance.
 
+### Local wall heights
+
+[Local Heights 1](../src/city/landmarks.ts) (`art.localHeights`, dev.90 and
+matching worker) adjusts ordinary mapped buildings without a model.
+
+- Use `schema:1` and 1–32 `walls` on plain streets or relief. Supply the
+  full directed SGC2 `outline`, exact `sourceHeight` (zero if unmeasured),
+  `way` if mapped and `localHeight` in metres (0 < height ≤ 500).
+- Keep each wall and way exclusive. The worker checks every centimetre
+  step before binding the local drawing and camera ceiling. No distant
+  override, `whole` flag, new access or in-place paint edit. Omit the
+  layer and its area entry to restore the mapped building.
+- Select independently of the crossing. Keep legacy `span.vistaRoofs`
+  with its crossing survey rows, without this layer, until pre-dev.90
+  selections leave stock, offline and rollback support.
+
 ### Surveyed skyline models
 
 [Landmarks 1](../src/city/landmarks.ts) (`art.landmarks`, dev.80 and its
@@ -799,7 +815,7 @@ matching worker) binds models to measured walls independently of a crossing.
   Omit the inventory, `art.palettes.frontage`, `art.palettes.skyline`
   and their area entries together. Neither an empty list nor direct
   Structures alone replace a surveyed inventory. Without landmarks,
-  the original walls and heights feed both local and distant views.
+  their original walls and heights feed both local and distant views.
   Keep the crossing survey and `art.horizon` independent.
 - Do not mix with `peninsula.skyline`. Keep the earlier combined survey
   and skyline reader until pre-dev.80 selections leave stock, offline
@@ -1141,7 +1157,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
-    `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`.
+    `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
@@ -1363,7 +1379,8 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   across it. For Z, x = origin.x + slope × (z − origin.z); for X swap
   axes. First match selects murals and solid versus striped awnings.
 - `peninsula.survey`: one entire SGC2 outline with source height per
-  crossing replacement. Legacy inventories also include the skyline walls.
+  crossing replacement. Keep [ordinary heights](#local-wall-heights)
+  separate. Legacy inventories can include local heights, café and skyline.
   Record whole SGR1 ways in east walk, plaza approach, vista and toll lane
   order before reversing, bridging a gap or cutting a trail. Keep ordinary
   [street borders](#mapped-street-borders) outside this inventory.

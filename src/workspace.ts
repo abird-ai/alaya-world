@@ -149,7 +149,7 @@ export function workspace(path: string) {
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
     const art=fields(fields(source).art);
-    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','scenic','stands','overlooks','marquees','gateways','squares');
+    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','stands','overlooks','marquees','gateways','squares');
     components(art.landmarks,'walls','buildings');
     // One explicit region-local library member, never an include chain.
     const entries=Object.values(fields(art.details));

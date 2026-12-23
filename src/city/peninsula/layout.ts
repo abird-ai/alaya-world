@@ -90,7 +90,7 @@ export const span = z.strictObject({
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways.optional(), vista: ways.optional(), vistaStop: way.optional(), portals: z.strictObject({south: portal, north: portal}),
   profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}).optional(), overlook: pose.extend({focus: point,viewer:slug}).optional(),
-  vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}),
+  vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}).optional(),
 }).transform((s,ctx)=>{
   const c=s.connection;
   if (c ? s.approach || s.vista || s.vistaStop : !s.approach || !s.vista || !s.vistaStop) {
@@ -191,7 +191,7 @@ export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).m
   stucco: z.array(color).min(1).max(32).optional()});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
-  const crossing=[...span.toll.replace,...(span.cafe?[span.cafe.foot]:[]),...span.vistaRoofs.feet,
+  const crossing=[...span.toll.replace,...(span.cafe?[span.cafe.foot]:[]),...(span.vistaRoofs?.feet??[]),
     ...(frontages&&'gables' in frontages?frontages.gables?.houses.map(h=>h.foot)??[]:[])];
   if(!s)return crossing;
   return [...crossing,s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
