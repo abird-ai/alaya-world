@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from './court.ts';
+import {readLanding} from './landing.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyedWay, circuitWay, serviceWay, surrounds} from './city-shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../packages/sdk/src/relief.ts';
@@ -129,7 +130,7 @@ const layout = z.strictObject({
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
-  peninsula: peninsula.optional(),
+  peninsula: peninsula.optional(), landing:z.unknown().optional(),
 });
 
 export function compileLayout(source: unknown, frame: string, places: ReadonlyMap<string,unknown>,
@@ -302,5 +303,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
         head?.length!==1 || !stub || new Set([...stem,...head,stub]).size!==stem.length+2)
       throw new CourtError('Invalid coastal walk or jetty ways');
   }
-  return {...data,trails};
+  const landing=data.landing===undefined?undefined:readLanding(data.landing);
+  if(landing&&(Object.keys(data).length!==5||Object.keys(data.ways).length||Object.keys(data.groups).length))
+    throw new CourtError('Mixed landing layout');
+  return {...data,landing,trails};
 }

@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.62 tool. `city` checks one district. `catalog` checks the
+Use the local dev.63 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -302,6 +302,28 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### A walk-in hall
+
+- dev.63 adds optional [Landing 1](../src/landing.ts) on plain streets.
+  Supply `layout:"layout.json"`, with `schema:1`, the grid's `frame`,
+  empty `ways` and `groups`, and one `landing`. Select its entrance
+  with `visit.levels`. Omit both fields for ordinary streets. Earlier
+  clients reject this pairing; use a matching shell for preview or rollback.
+- `start` → `end` is the frontage in grid metres. From its midpoint,
+  local +x follows the edge, +z enters the room. Set `depth`, deck height
+  `roof`, lift offset `lift`, two `floors` names and `camera` (floor and
+  roof pitch, lift, distance and field of view). Aim the entrance view
+  down the clear aisle, 1–16 m outside and within 1 m of its centreline.
+- `finish` = floor, metal, timber, grass (integer RGB). List `walls` as
+  [left, front, right, back, paint], `benches` as [x,z] facing the entrance,
+  `banks` as [x,z,half-width,rise,tree height,tree form]. The lift runs
+  from street to roof at [lift, depth−2]. Keep the 3 m aisle and paths to
+  seats free. Model trim separately with Detail instances, not contact walls.
+- Use clear dry land. The consuming shell checks the lot against its actual
+  street packs. Keep the entire landing together in one area or in the common
+  body. Review entrances, sight lines, both floors and seated poses in Solo;
+  source validation alone cannot verify map fit or decorative clearance.
 
 ### Replaceable local models
 

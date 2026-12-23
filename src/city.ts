@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import {svy21} from './singapore.ts';
+import {checkEntrance} from './landing.ts';
 import {checkVessels} from './strand.ts';
 import {readArcades} from './arcades.ts';
 import {checkParkRoof,readGrounds} from './park.ts';
@@ -166,6 +168,18 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
   const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed);
+  if (site?.landing) {
+    const start=places.find(p=>p.id===data.visit?.levels)?.start;
+    if (data.scene!=='streets'||!start||typeof start==='string'||!('view' in start))
+      throw new CourtError('Missing landing entrance or incompatible scene');
+    const {grid}=data,{lat,lon}=start.view;
+    if (grid.projection==='tangent')
+      checkEntrance(site.landing,{x:(lon-grid.x)*grid.east,z:(grid.z-lat)*grid.south});
+    else {
+      const {east,north}=svy21([lon,lat]);
+      checkEntrance(site.landing,{x:east-grid.x,z:grid.z-north});
+    }
+  }
   if (drawings && 'parkDetails' in drawings && (site?.coast?.schema ?? 2)<5 &&
       (drawings.parkDetails.top<=7.39 || drawings.parkDetails.slide>.62))
     throw new CourtError('Invalid parkDetails profile');
@@ -240,7 +254,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
     if ((waters === 'ocean' && !site?.peninsula) || (panorama === 'basin' && waters !== 'basin') ||
       (waters === 'basin' && !promenade) ||
-      ((levels || promenade || crossing || trails === 'promenade') && !site?.marina) ||
+      (levels && !site?.landing && !site?.marina) ||
+      ((promenade || crossing || trails === 'promenade') && !site?.marina) ||
       (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
   }
   const {layout:_file,art:{waterfront,...art},...map} = data;
@@ -412,7 +427,7 @@ export function cityCatalog(selections: City[]) {
     cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
-          layout || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||
+          layout && !layout.landing || walks.length || packs.relief || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
     } else {

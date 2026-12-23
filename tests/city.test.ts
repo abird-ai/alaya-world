@@ -230,6 +230,23 @@ function sample() {
   return {region, pack, map, home, pier};
 }
 
+test('a street landing reserves the approach, lift and seated path',()=>{
+  const {region,map,home,pier}=sample();
+  const source={...map,layout:'layout.json',visit:{range:1500,levels:pier.id,panorama:'open',trails:'none',waters:'none'}};
+  const build=(walls:number[][],lift=0)=>compileCity(region,map.id,source,[home,pier],{
+    schema:1,frame:map.grid.frame,ways:{},groups:{},landing:{
+      schema:1,start:{x:-9,z:10},end:{x:9,z:10},depth:12,roof:6,lift,
+      floors:['Hall','Roof'],finish:[1,2,3,4],walls,benches:[[6,6]],banks:[],
+      camera:{floor:0,roof:.15,distance:4,lift:.2,fov:1.2},
+    },
+  });
+  const side=[8,0,9,12,5];
+  expect(cityCatalog([build([side])])).toBeDefined();
+  expect(()=>build([side],-4)).toThrow(/entrance/);
+  expect(()=>build([[0,3,1,4,5]])).toThrow(/approach/);
+  expect(()=>build([[3,4,4,5,5]])).toThrow(/seat/);
+});
+
 test('Earth inspection distinguishes map centres and landings without changing City 1', () => {
   const {region,map,home,pier} = sample();
   const road = {...pier,id:'lane',path:'/lane',center:map.center,start:{road:'Ferry Lane'}};

@@ -32,6 +32,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     resident.delete(name);
   }
   const layout = city.layout;
+  if (layout?.landing) place('layout.landing',enclose([layout.landing.start,layout.landing.end]),40);
   if (layout?.airport) {
     const {extent,origin,east,detail} = layout.airport;
     const corners = [extent.west,extent.east].flatMap(u => [extent.north,extent.south].map(v =>
