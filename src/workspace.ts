@@ -148,7 +148,18 @@ export function workspace(path: string) {
     }
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
-    components(fields(source).art,'drawings','waterfront','skypark','details');
+    const art=fields(fields(source).art);
+    components(art,'drawings','waterfront','skypark','details','walls');
+    // One explicit region-local library member, never an include chain.
+    const entries=Object.values(fields(art.details));
+    if(entries.length>32)throw new CourtError('Too many details');
+    for(const entry of entries){
+      const model=fields(entry).model;
+      if(typeof model!=='string')continue;
+      const match=/^library\/([a-z][a-z0-9-]{0,47})\/([a-z][a-z0-9-]{0,47}\.json)$/.exec(model);
+      if(!match)throw new CourtError('Expected library/family/model.json');
+      fields(entry).model=json(directory(root,'library'),match[2],match[1]);
+    }
     components(layout,'airport','coast','inland','marina','downtown','botanic','fort','lakeside');
     components(fields(layout).airport,'atrium','fitout');
     components(fields(layout).marina,'parkway','shoppes');

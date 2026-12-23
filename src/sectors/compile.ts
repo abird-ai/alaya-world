@@ -38,6 +38,11 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const radius=Math.hypot(Math.max(-x,u),Math.max(-z,v));
     for (const pose of instances) place('art.details.'+id,enclose([pose]),radius);
   }
+  for (const {sites,layers} of city.art.walls?.groups ?? []) for (const site of sites) {
+    const box=survey(site);
+    place('art.walls',box,5);
+    for(const id of new Set(layers.map(layer=>layer.id)))place('art.details.'+id,box,5);
+  }
   if (layout?.landing) place('layout.landing',enclose([layout.landing.start,layout.landing.end]),40);
   if (layout?.airport) {
     const {extent,origin,east,detail} = layout.airport;

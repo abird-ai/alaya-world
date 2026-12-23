@@ -1,20 +1,20 @@
-// Detail 1–3 · local metres (x, y up, z). Dependency-free contract for
+// Detail 1–4 · local metres (x, y up, z). Dependency-free contract for
 // authoring, release admission and the client. No references or recursion.
 type XYZ = [number,number,number];
 type Member = {a:XYZ;b:XYZ;color:string} & (
   | {kind:'block'|'box'}
   | {kind:'rod';radius:number}
   | {kind:'rim';depth:number}
-  | {kind:'face';finish:'crystal'|'glass'|'steel'|'frit'|'shop'|'foliage'|'display';bays:number}
+  | {kind:'face';finish:'house'|'crystal'|'glass'|'steel'|'frit'|'shop'|'foliage'|'display';bays:number}
   | {kind:'drum';radius:number;top:number;depth?:[number,number];sides:number;cap:boolean;
-      finish?:'classic'|'crystal'|'edge'|'glow';rows?:number}
+      phase?:number;finish?:'house'|'classic'|'crystal'|'edge'|'glow';rows?:number}
   | {kind:'triangle';c:XYZ}
   | {kind:'quad';c:XYZ;d:XYZ;glow:boolean}
 ) | {kind:'disc';a:XYZ;radius:number;sides:number;glow:boolean;color:string}
   | {kind:'loft';lower:XYZ[];upper:XYZ[];cap:boolean;color:string}
   | {kind:'radial';color:string;count:number;profile:XYZ[]};
 export interface Detail {
-  schema:1|2|3;
+  schema:1|2|3|4;
   bounds:[...XYZ,...XYZ];
   budget:number;
   slots:string[];
@@ -40,7 +40,7 @@ export interface DetailMounts {
 
 // Absolute displays have no host palette. Bind only declared slots, in order.
 export function displayPaint({schema,slots}:Detail,{paint,order}:{paint?:number[];order?:number}) {
-  check(schema===3 || paint===undefined && order===undefined,'display version');
+  check(schema>=3 || paint===undefined && order===undefined,'display version');
   check(order===undefined || Number.isInteger(order) && order>=0 && order<=4095,'display order');
   check(paint===undefined ? !slots.length : slots.length>0 && tuple(paint,slots.length) &&
     paint.every(c=>Number.isInteger(c)&&c>=0&&c<=0xffffff),'display paint');
@@ -69,7 +69,7 @@ export function readDetailMounts(input:unknown,limit:Detail['bounds']):DetailMou
 export function readDetail(value:unknown): Detail {
   fields(value,['schema','bounds','slots','budget','parts']);
   const model=value as Detail,{bounds:b,slots,budget,parts}=model;
-  check((model.schema===1 || model.schema===2 || model.schema===3) && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
+  check(count(model.schema,4) && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
   check(bounds(b),'bounds');
   check(Array.isArray(slots) && slots.length<=16 && new Set(slots).size===slots.length &&
     slots.every(s=>typeof s==='string' && /^[a-z][a-zA-Z0-9]{0,31}$/.test(s)),'paint slots');
@@ -89,7 +89,7 @@ export function readDetail(value:unknown): Detail {
     if (part.kind==='loft') {
       fields(part,['kind','lower','upper','cap','color']);
       const {lower,upper,cap}=part;
-      check(model.schema===3 && typeof cap==='boolean' && Array.isArray(lower) && Array.isArray(upper) &&
+      check(model.schema>=3 && typeof cap==='boolean' && Array.isArray(lower) && Array.isArray(upper) &&
         count(lower.length,32) && lower.length>=3 && lower.length===upper.length,'loft');
       for(const ring of [lower,upper]){
         for(const p of ring)inside(p);
@@ -139,16 +139,22 @@ export function readDetail(value:unknown): Detail {
         check(typeof cap==='boolean' && Math.abs(dy)>=.001,'drum');
         if (part.depth!==undefined) {
           keys.push('depth');
-          check(model.schema===3 && !finish && tuple(part.depth,2),'elliptical drum');
+          check(model.schema>=3 && !finish && tuple(part.depth,2),'elliptical drum');
         }
         circle(a,radius,sides,part.depth?.[0]); circle(end,top,sides,part.depth?.[1]);
+        if (part.phase!==undefined) {
+          keys.push('phase');
+          check(model.schema>=4 && !part.depth && Number.isFinite(part.phase) &&
+            Math.abs(part.phase)<=Math.PI,'drum phase');
+        }
         if (finish!==undefined) {
           keys.push('finish');
-          check(model.schema>=2 && ['classic','crystal','edge','glow'].includes(finish),'drum finish');
+          check(model.schema>=2 && (['classic','crystal','edge','glow'].includes(finish) ||
+            model.schema>=4 && finish==='house'),'drum finish');
           if (finish==='edge') check(!dx && !dz && radius===top && dy>0,'straight edge');
           if (rows!==undefined) {
             keys.push('rows');
-            check((finish==='classic'||finish==='crystal') && count(rows,128),'drum rows');
+            check((finish==='classic'||finish==='crystal'||finish==='house') && count(rows,128),'drum rows');
           }
         }
         cost+=cap?2*sides:sides; break;
@@ -159,7 +165,8 @@ export function readDetail(value:unknown): Detail {
         inside([a[0],a[1]-part.depth,a[2]]); inside([end[0],end[1]-part.depth,end[2]]); cost++; break;
       case 'face':
         keys.push('finish','bays');
-        check(['crystal','glass','steel','frit','shop','foliage','display'].includes(part.finish) &&
+        check((['crystal','glass','steel','frit','shop','foliage','display'].includes(part.finish) ||
+          model.schema>=4 && part.finish==='house') &&
           count(part.bays,128) && Math.hypot(dx,dz)>=.001 && dy>=.001,'face');
         cost++; break;
       case 'triangle': case 'quad': {
@@ -170,8 +177,9 @@ export function readDetail(value:unknown): Detail {
           keys.push('d','glow');
           inside(part.d);
           check(typeof part.glow==='boolean' && a[1]===end[1] && part.c[1]===part.d[1],'quad courses');
-          faces.push([part.c,part.d]);
-        }else check(model.schema===3,'triangle');
+          // A pitched course may end in a single peak.
+          if(model.schema<4||part.c.some((n,i)=>n!==part.d[i]))faces.push([part.c,part.d]);
+        }else check(model.schema>=3,'triangle');
         for (const [v,w] of faces) {
           const x=v[0]-a[0],y=v[1]-a[1],z=v[2]-a[2],u=w[0]-a[0],h=w[1]-a[1],k=w[2]-a[2];
           check(Math.hypot(y*k-z*h,z*u-x*k,x*h-y*u)>=1e-6,'degenerate '+part.kind);

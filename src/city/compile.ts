@@ -10,7 +10,7 @@ import {areaParts} from '../../packages/sdk/src/index.ts';
 import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
-import {detailBindings,details} from './details.ts';
+import {detailBindings,details,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
@@ -101,7 +101,7 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),
+  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -167,7 +167,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (paint && (data.scene === 'streets' || island !== ('apron' in paint)))
     throw new CourtError('Incompatible scene palettes');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
-  const surveyed = data.art.waterfront && hotel && [...waterfrontFootprints(data.art.waterfront),...hotel.joins];
+  const finishes=data.art.walls?.groups.flatMap(group=>group.sites)??[];
+  const surveyed=data.art.waterfront && hotel ? [...waterfrontFootprints(data.art.waterfront),...hotel.joins] : [];
+  for(const wall of finishes)surveyed.push(wall.foot);
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed,data.scene==='streets');
   if (data.scene==='streets'&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
@@ -280,6 +282,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const structures = [...art.structures ?? []];
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);
+  for(const wall of finishes)if(wall.way!==undefined)reserved.push(wall.way);
   if (peninsula) {
     reserved.push(peninsula.skyline.steeple.way);
     structures.push(...skylineModels(peninsula.skyline));
@@ -289,16 +292,16 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     structures.push(...roofModels(downtown));
   }
   checkBindings(structures,reserved,paint);
-  if (surveyed) {
+  if (surveyed.length) {
     for (const {model:{foot:f}} of structures) if (f && surveyed.some(foot =>
         foot.x===f.x && foot.z===f.z && foot.count===f.count))
-      throw new CourtError('Duplicate waterfront structure');
+      throw new CourtError('Duplicate surveyed structure');
   }
   // Only contact, height and legacy frontage inputs survive lowering.
   const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
-  const kit=detailBindings(art.details,byId);
+  const kit=detailBindings(art.details,byId,art.walls);
   if (waterfront) {
     if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
     const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
@@ -357,6 +360,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         paint.headlands.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
         ('seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
+    const gables=!!peninsula.frontages.gables;
+    if (gables!==('half' in drawings.victorians) || gables!==('step' in paint.victorians))
+      throw new CourtError('Incompatible gable drawing');
     const {finish:{lamp},toll:{booths}}=peninsula.span;
     kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
     kit.mount(booths.canopy,48,paint.gatePlaza);

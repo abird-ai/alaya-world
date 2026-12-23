@@ -162,7 +162,7 @@ const frontages = z.strictObject({
   row:z.strictObject({min:size,max:size.max(60),floor:size.min(2),bay:size.min(2),base:size,
     shop:size.min(2),detail:visibility,mural:size}).refine(r=>r.base<r.min && r.min<r.max,'Invalid shop band'),
   gables:z.strictObject({angle,first:size.min(10),height:size.min(10),rise:size.min(2),depth:size.min(8),
-    houses:z.array(anchored).min(1).max(8)}),
+    houses:z.array(anchored).min(1).max(8)}).optional(),
   compound:bounds,
   corridors:z.array(z.strictObject({axis:z.enum(['x','z']),from:coordinate,to:coordinate,origin:point,slope,half:size,
     murals:z.boolean(),solid:z.boolean()}).refine(c=>c.from<c.to,'Invalid frontage corridor')).max(16),
@@ -227,7 +227,7 @@ export const peninsula = z.strictObject({survey,mass,terrain:z.union([terrain,el
   stucco: z.array(color).min(1).max(32)});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
-  return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...frontages.gables.houses.map(h => h.foot),
+  return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...frontages.gables?.houses.map(h=>h.foot) ?? [],
     s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
     s.steeple.foot,s.hall.foot,s.radio.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot];
 }

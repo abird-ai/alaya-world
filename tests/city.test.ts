@@ -313,6 +313,22 @@ test('a plain city places a display without a site kit and pays for every instan
   expect(()=>colored(['#aabbcc'],2)).toThrow(/display version/);
 });
 
+test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
+  const {region,map,home,pier}=sample();
+  const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,
+    center:{x:1,z:1},angle:0,paint:{wall:'#ddeeff'}};
+  const model={bounds:[-1,0,-1,1,3,1],budget:512,slots:['wall'],parts:[
+    {kind:'block',a:[-1,0,-1],b:[1,3,1],color:'wall'}]};
+  const build=(sites:unknown[],n=1)=>compileCity(region,'sample',{...map,art:{
+    details:{shell:{place:pier.id,model}},walls:{schema:1,groups:[
+      {sites,layers:Array(n).fill({id:'shell',y:0})}]}}},[home,pier]);
+  expect(build([site]).art.walls?.groups[0].sites[0].steps).toEqual([300,0,0,300,-300,0]);
+  expect(()=>build([site,site])).toThrow(/Duplicate wall/);
+  expect(()=>build([{...site,center:{x:8,z:1}}])).toThrow(/outside survey/);
+  expect(()=>build([{...site,paint:{}}])).toThrow(/paint/);
+  expect(()=>build([site],9)).toThrow(/budget/);
+});
+
 test('assembly and sector rejoin require the complete pinned local inputs', async () => {
   const {region, map, home, pier} = sample();
   function street(magic: string, counts: object, payload = 0) {
@@ -372,6 +388,20 @@ test('assembly and sector rejoin require the complete pinned local inputs', asyn
       expect(()=>withDetails(name)).toThrow(/expected file\.json/);
     for (const name of ['link/models.json','art/alias.json'])
       expect(()=>withDetails(name)).toThrow(/expected local UTF-8 JSON/);
+
+    const family=join(root,'library','row');
+    mkdirSync(family,{recursive:true});
+    const panel={bounds:[-1,0,-1,1,2,1],budget:8,parts:[
+      {kind:'block',a:[-1,0,-1],b:[1,2,1],color:'#2288ff'}]};
+    writeFileSync(join(family,'panel.json'),JSON.stringify(panel));
+    symlinkSync('row',join(root,'library','link'),'dir');
+    symlinkSync('panel.json',join(family,'alias.json'));
+    const display=(model:unknown)=>withDetails({panel:{place:home.id,model,
+      instances:[{x:0,y:0,z:0,angle:0,range:80}]}});
+    expect(display('library/row/panel.json')).toEqual(display(panel));
+    expect(()=>display('library/../panel.json')).toThrow(/Expected library/);
+    for(const name of ['library/link/panel.json','library/row/alias.json'])
+      expect(()=>display(name)).toThrow(/expected local UTF-8 JSON/);
 
     packs.roads = pack('roads',Buffer.from('map'));
     writeFileSync(join(dir,'city.json'),JSON.stringify({...map,packs}));

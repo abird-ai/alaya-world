@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.68 tool. `city` checks one district. `catalog` checks the
+Use the local dev.69 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -387,7 +387,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 ### Replaceable local models
 
 Use `art.details` inline or put the dictionary in `details.json`. A key names
-one [Detail 1–3](../packages/sdk/README.md) drawing. For example, a stand-alone
+one [Detail 1–4](../packages/sdk/README.md) drawing. For example, a stand-alone
 display on a plain street (substitute an existing place and surveyed pose):
 
 ```json
@@ -406,6 +406,24 @@ display on a plain street (substitute an existing place and surveyed pose):
   ties retain library and instance order). Own complete models as
   `art.details.<id>` to cover every pose in an area. Budget every instance,
   even when out of sight. Displays grant neither support nor camera contact.
+- For a shared drawing only, `model` can instead name a region-root file,
+  e.g. `"library/painted-row/gable.json"`. One JSON model (≤64 KiB), no
+  links or nested references. Each district selects its own place, mounts
+  and area. Packages contain the compiled drawing, never the source path.
+- [Wall finishes 1](../src/city/streets/walls.ts) (dev.69 and matching shell):
+  `art.walls` has `schema:1` and `groups`. Each group pairs `sites` with
+  one to 16 ordered `layers` of `{id,y}` (detail key, metres above the
+  original foundation). At most 32 sites and 4,096 units across all
+  repeats, separate from absolute displays.
+  - Author each site with a directed SGC2 `outline` of [x,z] pairs on
+    the cm grid, `sourceHeight`, optional `way`, local origin `center`,
+    yaw `angle` in radians and `paint` for exactly the union of layer slots.
+    The rotated envelopes must fit the outline's XZ box plus 5 m for
+    eaves and steps. No second building owner.
+  - The worker matches the full trace and original height before use.
+    Replace the visible wall only. Keep ground, collision and camera on
+    the survey. Retain the peninsula's old gable list, drawing and paint
+    together until pre-dev.69 selections leave offline and rollback use.
 - For a site mount omit instances and bind its key from the assembly.
   Mounts supply their local axes and paint slots. Train bodies repeat on
   the guideway; the paired links mirror about the hall axis. Booth islands
@@ -793,12 +811,13 @@ mapped outlines. A plain street city can use it without a layout:
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
   and add that file alongside it. Keep related pieces inline or use
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
-  All references start at the district root. For example, even inside
+  Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`.
   - Layout: `elevation`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
-  - Only those slots can load files. Each name starts with a lower-case
+  - Only those slots and the region library models above load files.
+    Each name starts with a lower-case
     letter and uses up to 48 lower-case letters, digits and hyphens.
     No links, deeper paths, scripts, globbing or recursive includes.
     Pass resolved objects to `compileCity`. Folders never define area

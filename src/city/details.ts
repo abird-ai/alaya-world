@@ -2,7 +2,8 @@ import {z} from 'zod';
 import {displayPaint} from '../../packages/sdk/src/detail.ts';
 import {angle,color,compileDetail,point,type Detail} from '../../packages/sdk/src/index.ts';
 import {CourtError,slug} from '../compiler.ts';
-import {visibility} from './shapes.ts';
+import {trace,visibility,wall,way} from './shapes.ts';
+import {wallMounts,type WallFinishes} from './streets/walls.ts';
 
 // Free-standing instances are absolute, not snapped to a mutable terrain LOD.
 const instance=point.extend({y:z.number().min(-50).max(500),angle,range:visibility.max(2500),
@@ -13,17 +14,30 @@ export const details=z.record(slug,z.strictObject({place:slug,
     catch (e) {ctx.addIssue({code:'custom',message:String(e)});return z.NEVER;}
   }),instances:z.array(instance).min(1).max(64).optional()}));
 
-export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>) {
+const mount=wall.extend({center:point,angle,way:way.optional(),
+  paint:z.record(z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/),color),
+}).transform(({outline,...pose})=>({...trace(outline),...pose}));
+export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictObject({
+  sites:z.array(mount).min(1).max(32),
+  layers:z.array(z.strictObject({id:slug,y:z.number()})).min(1).max(16),
+})).min(1).max(32)});
+
+export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>,plan?:WallFinishes) {
   const unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
-  function mount(id:string,max:number,paint:Record<string,unknown>) {
+  function resolve(id:string){
     const entry=Object.hasOwn(library,id) && library[id];
-    if (!entry || !places.has(entry.place) || entry.model.budget>max ||
-        entry.model.slots.some(k=>!Object.hasOwn(paint,k)||typeof paint[k]!=='number'))
-      throw new CourtError('Invalid model mount: '+id);
+    if (!entry || !places.has(entry.place)) throw new CourtError('Invalid model mount: '+id);
     unused.delete(id);
     return entry.model;
   }
+  function mount(id:string,max:number,paint:Record<string,unknown>) {
+    const model=resolve(id);
+    if (model.budget>max || model.slots.some(k=>!Object.hasOwn(paint,k)||typeof paint[k]!=='number'))
+      throw new CourtError('Invalid model mount: '+id);
+    return model;
+  }
+  if(plan)wallMounts(plan,resolve);
   let budget=0;
   for (const [id,{instances}] of Object.entries(library)) if (instances) {
     const model=library[id]!.model;

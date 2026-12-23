@@ -284,6 +284,18 @@ export const estuaryDrawings = z.strictObject({
     'Invalid boardwalk rail, marker or life ring'),
 });
 
+const streetscape=z.strictObject({
+    steeple:span,spire:visibility,cross:visibility,
+    stadium:span,pole:span,lamp:tube,gallery:span,lantern:span,cap:span,column:span,inset:tube,soffit:span,
+    ridge:span,rings:count.max(12),taper:tube,ray:span.min(.5),sky:span,hill:span,wave:span,sun:span,
+    center:span,stripe:span.min(.3),reach:span,edge:span,
+});
+const gabled=z.strictObject({
+    half:span,bar:tube,rise:span,fall:tube,pitch:span,pane:tube,post:tube,steps:count.max(12),tread:tube,
+    riser:tube,turret:span,point:span,finial:span,
+    ...streetscape.shape,
+}).refine(d=>2*d.pane<d.pitch&&d.fall<d.rise&&d.turret<d.half&&d.point<d.finial,'Invalid gable profile');
+
 export const peninsulaDrawings = z.strictObject({
   cableCar:z.strictObject({
     post:tube,height:span,rope:tube,width:unit,tip:span,axis:span,wheel:span,spoke:span,flare:span,
@@ -294,16 +306,10 @@ export const peninsulaDrawings = z.strictObject({
   }).refine(d=>
     d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&d.column<d.base&&d.neck<d.radius&&d.cabin<d.roof&&
     d.length<d.span&&d.vent<d.cap&&d.cap<d.roof&&4*d.spacing<d.span/2&&d.bronze<d.shaft&&d.spread+d.bloom<d.shrub,'Invalid cableCar profile'),
-  victorians:z.strictObject({
-    half:span,bar:tube,rise:span,fall:tube,pitch:span,pane:tube,post:tube,steps:count.max(12),tread:tube,
-    riser:tube,turret:span,point:span,finial:span,steeple:span,spire:visibility,cross:visibility,
-    stadium:span,pole:span,lamp:tube,gallery:span,lantern:span,cap:span,column:span,inset:tube,soffit:span,
-    ridge:span,rings:count.max(12),taper:tube,ray:span.min(.5),sky:span,hill:span,wave:span,sun:span,
-    center:span,stripe:span.min(.3),reach:span,edge:span,
-  }).refine(d=>
-    2*d.pane<d.pitch&&d.fall<d.rise&&d.turret<d.half&&d.point<d.finial&&d.spire>35&&d.cross>d.spire&&
-    d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&d.column<d.ridge&&d.taper*(d.rings-1)<.83&&
-    d.center+d.sun<d.sky&&d.wave<d.hill&&d.edge<3.56,'Invalid victorians profile'),
+  victorians:z.union([streetscape,gabled]).refine(d=>
+    d.spire>35&&d.cross>d.spire&&d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&
+    d.column<d.ridge&&d.taper*(d.rings-1)<.83&&d.center+d.sun<d.sky&&d.wave<d.hill&&
+    d.edge<3.56,'Invalid victorians profile'),
   toll:z.strictObject({
     width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
     setback:span,bottom:tube,top:span,column:span,kerb:span,panes:count.min(12),glass:span,rim:span,

@@ -39,6 +39,18 @@ test('Detail 3 checks both loft profiles, sail area and full elliptical extent',
   expect(()=>compileDetail({...base,parts:[{...float,depth:[1,2]}]})).toThrow(/mount/);
 });
 
+test('Detail 4 admits a pitched peak and a turned house drum, not a collapsed base',()=>{
+  const roof={kind:'quad',a:[-1,1,0],b:[1,1,0],c:[0,2,0],d:[0,2,0],glow:false,color:'#334455'};
+  const tower={kind:'drum',a:[0,0,0],b:[0,1,0],radius:1,top:1,sides:8,cap:false,
+    finish:'house',phase:-1.2,rows:2,color:'#ffeecc'};
+  const model=compileDetail({schema:4,bounds:[-1,0,-1,1,2,1],budget:10,parts:[roof,tower]});
+  expect(readDetail(JSON.parse(JSON.stringify(model)))).toEqual(model);
+  expect(()=>readDetail({...model,schema:3})).toThrow(/degenerate/);
+  expect(()=>readDetail({...model,schema:3,parts:[tower]})).toThrow(/phase/);
+  expect(()=>readDetail({...model,parts:[{...tower,phase:4}]})).toThrow(/phase/);
+  expect(()=>readDetail({...model,parts:[{...roof,b:roof.a}]})).toThrow(/degenerate/);
+});
+
 test('textured courses and separate lids require Detail 2 and fit the same envelope',()=>{
   const base={schema:2,bounds:[-1,0,-1,1,2,1],budget:16};
   const shell={kind:'drum',a:[0,0,0],b:[0,2,0],radius:1,top:.7,sides:8,cap:false,
