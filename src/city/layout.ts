@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
+import {readBorders} from './streets/borders.ts';
 import {readParkland} from './streets/parkland.ts';
 import {readStreetLayout} from './streets/layout.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
@@ -121,6 +122,11 @@ const estuary = z.strictObject({
   }),
 }).transform(r=>({schema:1 as const,...r}));
 
+const borders=z.strictObject({schema:z.literal(1),sites:z.array(z.strictObject({
+  survey:surveyedWay,focus:point,range:z.number(),pitch:size,offset:size,clear:size,margin:z.number(),
+  shrub:size,spread:size,bloom:size,paint:z.strictObject({tint:color,leaf:color,hedge:color,rose:color,lilac:color}),
+})).min(1).max(16)});
+
 const layout = z.strictObject({
   schema: z.literal(1), frame: slug, ways: z.record(group,way), groups: z.record(group,ways),
   trails: z.record(group,trail).optional(),
@@ -130,7 +136,7 @@ const layout = z.strictObject({
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
-  parkland:z.unknown().optional(),
+  parkland:z.unknown().optional(), borders:borders.optional(),
   peninsula: peninsula.optional(), landing:z.unknown().optional(), elevation:z.unknown().optional(),
 });
 
@@ -229,6 +235,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       throw new CourtError('Missing or overlapping bridge ways');
     footprints.push(...marinaFootprints(data.marina));
   }
+  if (data.borders&&!plain&&!data.peninsula) throw new CourtError('Incompatible street borders');
   if (data.parkland!==undefined&&!plain&&!data.peninsula) throw new CourtError('Incompatible parkland selection');
   if (data.peninsula) {
     const {forest,clearings}=data.peninsula.districts;
@@ -238,7 +245,11 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       if (data.groups.tollLanes) throw new CourtError('Duplicate toll lane selection');
       data.groups.tollLanes=[...join.pairs.map(([a])=>a),...join.pairs.map(([,b])=>b)];
     }
-    if (!data.ways.lombard || !data.groups.highway || !data.groups.tollLanes ||
+    const {border,bends}=data.peninsula.districts;
+    const legacy=data.ways.lombard;
+    if (!!legacy!==!!border||!!legacy!==!!bends||legacy&&data.borders)
+      throw new CourtError('Incompatible border selection');
+    if (!data.groups.highway || !data.groups.tollLanes ||
         !data.groups.bayBridge || !data.groups.gateDeck)
       throw new CourtError('Missing peninsula ways');
     const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
@@ -254,7 +265,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       if (m?.way!==way) throw new CourtError('Mismatched skyline way');
     }
     const lanes=data.groups.tollLanes;
-    matchWays(survey.ways,[...span.eastWalk,...span.approach,...span.vista,...lanes,data.ways.lombard]);
+    const crossing=[...span.eastWalk,...span.approach,...span.vista,...lanes];
+    matchWays(survey.ways,legacy?[...crossing,legacy]:crossing);
+    if(data.borders?.sites.some(({survey})=>crossing.includes(survey.way)))
+      throw new CourtError('Border overlaps crossing');
     if (lanes.length!==4*span.toll.booths.pairs || survey.ways.slice(0,span.eastWalk.length).some(r=>
       r.kind!=='cycleway' || r.grade!==1 || (r.flags!==0 && r.flags!==32)))
       throw new CourtError('Invalid toll lane or walkway selection');
@@ -310,8 +324,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   }
   // Other layouts remain inspectable on their own; catalog admission
   // still requires a complete supported selection.
-  const street=data.landing!==undefined||data.elevation!==undefined||plain&&(data.trails?.walk||data.parkland!==undefined)?
+  const street=data.landing!==undefined||data.elevation!==undefined||plain&&(data.trails?.walk||data.parkland!==undefined||data.borders)?
     readStreetLayout(data,frame):undefined;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
-  return {...data,parkland,landing:street?.landing,elevation:street?.elevation,trails};
+  const planting=data.borders&&(street?.borders??readBorders(data.borders));
+  return {...data,parkland,borders:planting,landing:street?.landing,elevation:street?.elevation,trails};
 }

@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.76 tool. `city` checks one district. `catalog` checks the
+Use the local dev.77 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -321,6 +321,31 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   choose **Wander**. Map and guidance only; no new deck or access.
   Older clients reject this layout. Keep the matching rollback shell.
 
+### Mapped street borders
+
+- [Street Borders 1](../src/city/streets/borders.ts) (dev.77 and matching
+  worker): `layout.borders` on plain streets or a peninsula. Use `schema:1`
+  and 1–16 `sites` in drawing order. No walk, landing or crossing required.
+- Per site, supply one complete directed SGR1 `survey`:
+  `way,kind,flags,grade,half,line`. Use a distinct surface residential,
+  pedestrian, footway or path ID. No bridge, tunnel or crossing. Preserve
+  every `[x,z]` in metres to the centimetre, including both endpoints.
+  The worker checks the actual pack before streaming. No change to access.
+- Keep the way inside `range` (1–1200 m) of `focus:{x,z}`. Each link
+  restarts at zero, stepping by `pitch` (1–16 m) before the endpoint.
+  Budget 512 pairs across all links, charging one plus whole pitches
+  per link. Plant both sides at `offset` (1–12 m). Skip centres nearer
+  than `clear` to any link of that way, or half-width plus `margin`
+  (0–4 m) to any other road. Require half-width + `shrub` ≤ `clear` < `offset`.
+- `shrub` radius 0.2–1.5 m; `spread` (0.05–1 m) plus `bloom` radius
+  (0.05–0.4 m) must be smaller. Draw after square mounts, before
+  parkland. Only `paint` slots change in place: `leaf,hedge,rose,lilac`
+  and `tint` (#RRGGBB). Tint covers the entire way even outside the
+  planting window. An area owns all of `layout.borders`.
+- Never mix with `ways.lombard`, its trailing crossing survey,
+  district `bends` and `border` or the old festival tables. Retire these
+  together after pre-dev.77 stock, offline and rollback use ends.
+
 ### Mapped parkland
 
 - [Parkland 1](../src/city/streets/parkland.ts) (dev.73 and matching worker):
@@ -470,8 +495,7 @@ display on a plain street (substitute an existing place and surveyed pose):
     (`offset,half,color`) by `pitch`, `count` times at `y`. Bind all
     colors to site paint. Charge every model budget, twice the disc
     sides and every strip segment against 4,096 units.
-  - Use `festival` for remaining district paint and drawings. Keep
-    positional `tram` with both `cableCar` tables and no stands until
+  - Keep positional `tram` with both `cableCar` tables and no stands until
     pre-dev.72 selections leave stock, offline and rollback use.
 - [Street marquees 1](../src/city/streets/marquees.ts) (dev.74 and
   matching worker): `art.marquees` on plain streets or a peninsula.
@@ -973,7 +997,7 @@ and rollback use.
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`,
     `marquees`, `gateways`, `squares`.
-  - Layout: `elevation`, `parkland`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
+  - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
@@ -1196,8 +1220,9 @@ and rollback use.
   axes. First match selects murals and solid versus striped awnings.
 - `peninsula.survey`: one entire SGC2 outline with source height per
   replacement or skyline selection; include the seven mapped way IDs.
-  Record whole SGR1 ways in east walk, plaza approach, vista, toll lanes,
-  then hairpin order, before reversing, bridging a gap or cutting a trail.
+  Record whole SGR1 ways in east walk, plaza approach, vista and toll lane
+  order before reversing, bridging a gap or cutting a trail. Keep ordinary
+  [street borders](#mapped-street-borders) outside this inventory.
   Pair the split half of the lane list with the merge half by booth.
   Check class, width, flags, grade, every centimetre step and junction.
   A compressed trace is an identity check, not a source of travel rights.

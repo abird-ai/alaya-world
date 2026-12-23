@@ -41,6 +41,10 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const radius=Math.hypot(Math.max(-x,u),Math.max(-z,v));
     for (const pose of instances) place('art.details.'+id,enclose([pose]),radius);
   }
+  for(const {focus,range,survey:way} of layout?.borders?.sites??[]){
+    place('layout.borders',enclose([focus]),range);
+    place('layout.borders',survey(way),way.half+64);
+  }
   for(const {focus,range,model} of city.art.squares?.sites??[]){
     const box=enclose([focus]);
     place('art.squares',box,range);

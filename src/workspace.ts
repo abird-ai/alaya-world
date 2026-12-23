@@ -165,7 +165,7 @@ export function workspace(path: string) {
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey','terrain');
     components(fields(fields(layout).peninsula).skyline,'buildings');
-    components(layout,'elevation','parkland');
+    components(layout,'elevation','parkland','borders');
     // Resolve both companions from the selected walk, never from a second
     // district or family path supplied by the city.
     let estate;

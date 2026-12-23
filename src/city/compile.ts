@@ -379,10 +379,11 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         ('seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
     const tram=!!peninsula.districts.tram;
-    if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||tram===!!drawings.festival||
-      tram===!!paint.festival||tram&&art.stands)throw new CourtError('Incompatible district drawing');
+    const festival=!!peninsula.districts.border&&!tram;
+    if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||festival!==!!drawings.festival||
+      festival!==!!paint.festival||tram&&(!peninsula.districts.border||art.stands))throw new CourtError('Incompatible district drawing');
     const {pier,wharf,bunting,gate,lanterns,column,flags}=peninsula.districts;
-    const sketch=drawings.festival??drawings.cableCar!,swatch=paint.festival??paint.cableCar!;
+    const sketch=drawings.festival??drawings.cableCar??{},swatch=paint.festival??paint.cableCar??{};
     if([!!pier,!!wharf,!!bunting,'post' in sketch,'blue' in swatch].some(old=>old===!!art.marquees))
       throw new CourtError('Expected one marquee selection');
     if([!!gate,!!lanterns,'flare' in sketch,'jade' in swatch,paint.districts?.gold!==undefined]
@@ -481,7 +482,7 @@ export function cityCatalog(selections: City[]) {
     cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
-          layout && !layout.landing && !layout.elevation && !layout.parkland && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
+          layout && !layout.landing && !layout.elevation && !layout.parkland && !layout.borders && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
           walks.length || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);

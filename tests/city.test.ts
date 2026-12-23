@@ -265,6 +265,23 @@ test('mapped parkland stands alone with bounded density, height and coverage',()
   expect(()=>build({zones:[{...zone,boxes:[]}]})).toThrow(/parkland zone/);
 });
 
+test('street borders pack whole surface ways and bound planting across links',()=>{
+  const {region,map,home,pier}=sample();
+  const survey={way:31,kind:'residential',flags:9,grade:0,half:2.9,line:[[1,3],[1.05,3],[4,6]]};
+  const site={survey,focus:{x:1,z:3},range:800,pitch:1.2,offset:4.8,clear:4,margin:.65,shrub:.7,spread:.33,bloom:.16,
+    paint:{tint:'#bc6348',leaf:'#347751',hedge:'#599c45',rose:'#efabc9',lilac:'#bd91d8'}};
+  const build=(...sites:unknown[])=>compileCity(region,map.id,{...map,layout:'layout.json',
+    visit:{range:1400,panorama:'open',trails:'none',waters:'none'}},[home,pier],
+    {schema:1,frame:map.grid.frame,ways:{},groups:{},borders:{schema:1,sites}});
+  const result=cityCatalog([build(site)]).cities.sample!.layout!.borders!.sites[0]!;
+  expect(result.survey.steps).toEqual([5,0,295,300]);
+  expect(result.paint.tint).toBe(0xbc6348);
+  expect(()=>build(site,site)).toThrow(/border survey/);
+  expect(()=>build({...site,clear:3})).toThrow(/border spacing/);
+  expect(()=>build({...site,survey:{...survey,grade:1}})).toThrow(/border survey/);
+  expect(()=>build({...site,survey:{...survey,line:[[1,3],[770,3]]}})).toThrow(/border plantings/);
+});
+
 test('an independent mapped walk needs a single directed surface route and follow behavior',()=>{
   const {region,map,home,pier}=sample();
   const walk={center:{x:0,z:0},range:100,closed:false,paths:[[31,35]],ends:{from:5,to:9},offsets:[]};

@@ -2,6 +2,7 @@ import {count,fields,range} from '../design-checks.ts';
 import {readLanding} from './landing.ts';
 import {readElevation} from './survey.ts';
 import {readParkland} from './parkland.ts';
+import {readBorders} from './borders.ts';
 
 interface Walk {
   center:{x:number;z:number};range:number;closed:false;
@@ -23,15 +24,16 @@ function readWalk(trails:{walk:Walk}){
 }
 
 export function readStreetLayout(source:unknown,frame:string){
-  const {schema,frame:key,ways,groups,landing,elevation,trails,parkland,...extra}=source as {
-    schema:number;frame:string;ways:object;groups:object;landing?:unknown;elevation?:unknown;parkland?:unknown;trails?:{walk:Walk};
+  const {schema,frame:key,ways,groups,landing,elevation,trails,parkland,borders,...extra}=source as {
+    schema:number;frame:string;ways:object;groups:object;landing?:unknown;elevation?:unknown;parkland?:unknown;borders?:unknown;trails?:{walk:Walk};
   };
   if(schema!==1||key!==frame||!fields(ways,0)||!fields(groups,0)||Object.keys(extra).length||
     landing!==undefined&&elevation!==undefined||
-    landing===undefined&&elevation===undefined&&trails===undefined&&parkland===undefined)
+    landing===undefined&&elevation===undefined&&trails===undefined&&parkland===undefined&&borders===undefined)
     throw Error('Incompatible street layout');
   return {landing:landing===undefined?undefined:readLanding(landing),
     elevation:elevation===undefined?undefined:readElevation(elevation),
     parkland:parkland===undefined?undefined:readParkland(parkland),
+    borders:borders===undefined?undefined:readBorders(borders),
     walk:trails===undefined?undefined:readWalk(trails)};
 }
