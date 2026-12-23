@@ -238,14 +238,16 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   if (data.borders&&!plain&&!data.peninsula) throw new CourtError('Incompatible street borders');
   if (data.parkland!==undefined&&!plain&&!data.peninsula) throw new CourtError('Incompatible parkland selection');
   if (data.peninsula) {
-    const {forest,clearings}=data.peninsula.districts;
+    const {districts,span,survey,skyline}=data.peninsula;
+    if(districts ? span.wallRange!==undefined : span.wallRange===undefined||skyline)
+      throw new CourtError('Expected one survey wall range');
+    const {forest,clearings,border,bends}=districts??{};
     if (!!forest!==!!clearings||!!forest===(data.parkland!==undefined)) throw new CourtError('Expected one parkland selection');
     const join=data.peninsula.span.connection;
     if (join) {
       if (data.groups.tollLanes) throw new CourtError('Duplicate toll lane selection');
       data.groups.tollLanes=[...join.pairs.map(([a])=>a),...join.pairs.map(([,b])=>b)];
     }
-    const {border,bends}=data.peninsula.districts;
     const legacy=data.ways.lombard;
     if (!!legacy!==!!border||!!legacy!==!!bends||legacy&&data.borders)
       throw new CourtError('Incompatible border selection');
@@ -254,7 +256,6 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       throw new CourtError('Missing peninsula ways');
     const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
     if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');
-    const {survey,span,skyline} = data.peninsula;
     if (!places.has(span.place)) throw new CourtError('Missing bridge label');
     const selected = peninsulaFootprints(data.peninsula);
     matchSurveys(survey.walls,selected);

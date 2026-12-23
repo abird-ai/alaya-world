@@ -136,12 +136,15 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
       place(bay.has(way.way) ? 'layout.peninsula.bay' : 'layout.peninsula.span',survey(way),way.half+64);
     place('layout.peninsula.span',enclose([p.span.south,p.span.north,p.span.toll.plaza]),160);
     if(p.bay)place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
-    for (const wall of p.survey.walls)
-      place(p.skyline?'layout.peninsula.skyline':'layout.peninsula.span',survey(wall),p.districts.range);
     const {districts:d,harbor} = p;
-    for (const point of [d.pier?.center,d.wharf?.center,d.gate?.center,d.column?.center,d.bends,d.flags?.focus])
-      if(point)place('layout.peninsula.districts',enclose([point]),d.range);
-    if(d.tram)place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
+    const wallRange=d?d.range:p.span.wallRange!;
+    for (const wall of p.survey.walls)
+      place(p.skyline?'layout.peninsula.skyline':'layout.peninsula.span',survey(wall),wallRange);
+    if(d){
+      for (const point of [d.pier?.center,d.wharf?.center,d.gate?.center,d.column?.center,d.bends,d.flags?.focus])
+        if(point)place('layout.peninsula.districts',enclose([point]),d.range);
+      if(d.tram)place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
+    }
     if (harbor) {
       const {floats}=harbor;
       place('layout.peninsula.harbor',enclose([floats.start]),floats.interval*floats.count+floats.width);

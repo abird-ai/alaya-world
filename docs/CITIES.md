@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.81 tool. `city` checks one district. `catalog` checks the
+Use the local dev.82 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -521,6 +521,11 @@ display on a plain street (substitute an existing place and surveyed pose):
   e.g. `"library/painted-row/gable.json"`. One JSON model (≤64 KiB), no
   links or nested references. Each district selects its own place, mounts
   and area. Packages contain the compiled drawing, never the source path.
+- On plain streets and dev.82 relief, choose the four street exhibits
+  independently. Draw in this order: marquees, gateways, stands, squares.
+  Omit a group rather than sending empty sites. Remove its unused Details
+  and area references too. Adding or removing a mount requires a new
+  selection, not a presentation edit.
 - [Street stands 1](../src/city/streets/stands.ts) (dev.72, matching
   plain or relief shell): use `art.stands` for **stationary** equipment
   on the local grade. No routing, boarding or walkable roof.
@@ -1278,7 +1283,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
 - [Peninsula](../src/city/peninsula/layout.ts) binds the relief grid, terrain
-  cuts, east walk and frontage districts. Keep the skyline in
+  cuts and east walk. Keep the skyline in
   [surveyed models](#surveyed-skyline-models).
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.
@@ -1304,8 +1309,11 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   nodes, rails and heights at both ends. The bay anchor is a distance
   from the start along the span. Boat rows advance by `step` per vessel;
   colors repeat in order. Angles and turns use radians.
-- In `peninsula.districts`, `center` places a model; `focus` centres the
-  visibility window. Planting clearings use half-extents.
+- dev.82: set `peninsula.span.wallRange` (metres, 0 < range ≤ 5,000)
+  for sector coverage around crossing walls. Do not mix with the old
+  skyline inventory, `peninsula.districts` or its drawing and paint tables.
+  Retain the older district range and exhibit requirements together until
+  pre-dev.82 selections leave stock, offline and rollback support.
 - Compare the resulting snapshot before selection. Check referenced packs,
   locators, ground, visuals and rights separately. Successful compilation
   does not grant a runtime capability, a Live room, or publication.

@@ -80,7 +80,7 @@ const connection=z.strictObject({
 export const span = z.strictObject({
   connection:connection.optional(),
   finish,
-  place:slug,traffic,
+  place:slug,traffic,wallRange:visibility.optional(),
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
   carriageway: z.strictObject({offset: size, drop: size}),
@@ -185,7 +185,8 @@ const elevation=z.unknown().transform((source,ctx)=>{
 });
 
 export const peninsula = z.strictObject({survey,mass:mass.optional(),terrain:z.union([terrain,elevation]),span,bay:twinDeck.optional(),
-  harbor:harbor.optional(),districts,frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]).optional(),skyline:skyline.optional(),
+  harbor:harbor.optional(),districts:districts.optional(),
+  frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]).optional(),skyline:skyline.optional(),
   stucco: z.array(color).min(1).max(32).optional()});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {

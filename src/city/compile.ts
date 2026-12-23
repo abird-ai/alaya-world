@@ -411,18 +411,22 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       throw new CourtError('Incompatible coastal drawing');
     if([peninsula.mass,peninsula.stucco,paint.headlands,drawings.headlands].some(field=>(field!==undefined)===!!art.horizon))
       throw new CourtError('Expected one horizon selection');
-    const tram=!!peninsula.districts.tram;
-    const festival=!!peninsula.districts.border&&!tram;
-    if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||festival!==!!drawings.festival||
-      festival!==!!paint.festival||tram&&(!peninsula.districts.border||art.stands))throw new CourtError('Incompatible district drawing');
-    const {pier,wharf,bunting,gate,lanterns,column,flags}=peninsula.districts;
-    const sketch=drawings.festival??drawings.cableCar??{},swatch=paint.festival??paint.cableCar??{};
-    if([!!pier,!!wharf,!!bunting,'post' in sketch,'blue' in swatch].some(old=>old===!!art.marquees))
-      throw new CourtError('Expected one marquee selection');
-    if([!!gate,!!lanterns,'flare' in sketch,'jade' in swatch,paint.districts?.gold!==undefined]
-      .some(old=>old===!!art.gateways))throw new CourtError('Expected one gateway selection');
-    if([!!column,!!flags,'step' in sketch,'statue' in swatch,!!paint.districts].some(old=>old===!!art.squares))
-      throw new CourtError('Expected one square selection');
+    const {districts}=peninsula;
+    if(districts){
+      const tram=!!districts.tram;
+      const festival=!!districts.border&&!tram;
+      if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||festival!==!!drawings.festival||
+        festival!==!!paint.festival||tram&&(!districts.border||art.stands))throw new CourtError('Incompatible district drawing');
+      const {pier,wharf,bunting,gate,lanterns,column,flags}=districts;
+      const sketch=drawings.festival??drawings.cableCar??{},swatch=paint.festival??paint.cableCar??{};
+      if([!!pier,!!wharf,!!bunting,'post' in sketch,'blue' in swatch].some(old=>old===!!art.marquees))
+        throw new CourtError('Expected one marquee selection');
+      if([!!gate,!!lanterns,'flare' in sketch,'jade' in swatch,paint.districts?.gold!==undefined]
+        .some(old=>old===!!art.gateways))throw new CourtError('Expected one gateway selection');
+      if([!!column,!!flags,'step' in sketch,'statue' in swatch,!!paint.districts].some(old=>old===!!art.squares))
+        throw new CourtError('Expected one square selection');
+    }else if(drawings.cableCar||drawings.festival||paint.cableCar||paint.festival||paint.districts)
+      throw new CourtError('Unexpected legacy district drawing');
     const authored=!peninsula.skyline||'buildings' in peninsula.skyline,{frontages}=peninsula;
     const d=drawings.victorians,p=paint.victorians;
     if(authored===!!d||authored===!!p||!authored&&(!frontages||
