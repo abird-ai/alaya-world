@@ -1,6 +1,6 @@
 import {readBays,type Bays,type Wing,type Mount} from '../../../packages/sdk/src/bays.ts';
 
-// Airport 9. Survey cuts still belong to the site. Each terminal has
+// Airport 9–10. Survey cuts still belong to the site. Each terminal has
 // its own usable door, canopy, repeated interior and back elevation.
 const fixtures=['seat','bowl','column','rail','desk','bed','shop','display','pot'] as const;
 type Kind=typeof fixtures[number];
@@ -14,10 +14,12 @@ export interface Terminal {
     {kind:'garden';pitch:number;row:number;sign:[number,number,number,number]};
 }
 export type Fitted=Terminal&{mounts:Fixture[]};
-export interface Fitout {
-  schema:1;
+// Hall IDs select existing facade tiles, not positions in the survey.
+export const terminalSlots=4;
+type Interior=Omit<Terminal,'id'>&{wings:Wing[]};
+export type Fitout=({schema:1;terminals:(Interior&{id:number})[]}|
+  {schema:2;terminals:Record<string,Interior>})&{
   bays:Bays<Kind>;
-  terminals:(Terminal&{wings:Wing[]})[];
   tower:{sides:number;flutes:number[];ledges:[number,number][];grove:[number,number,number];plinth:number};
   airside:{bridges:([number,number,number,number,number,number]|null)[];
     gear:[number,number][];doors:number[];stripes:[number,'tint'|'gold'|'enamel'][]};
@@ -26,7 +28,7 @@ export type FittedSite=Pick<Fitout,'airside'|'tower'>&{terminals:Fitted[]};
 export const seatMount={bounds:[-.81,0,0,.81,1.14,6],budget:128};
 export const railLength=13;
 interface Site {
-  halls:{id:number;window:boolean;facing:string;width:number;depth:number;height:number;
+  halls:{id:number;place:string;window:boolean;facing:string;width:number;depth:number;height:number;
     ceiling:{drop:number;wave:number;reflectors:boolean}}[];
   aisle:{opening:number;front:number;rear:number;rows?:number;columns?:number};
   tower:{radius:number;sourceHeight:number};
@@ -90,12 +92,32 @@ function checkRoom(room:Fitted,h:Site['halls'][number],{opening,rear}:Site['aisl
   check(seats<=20,name+'seat budget');
 }
 
-export function airportFitout(input:unknown,site:Site){
+// Resolve once, in wall order. Retire the positional form with Airport 9.
+function interiors(source:Fitout,halls:Site['halls'],atrium:string){
+  check(fields(source,5)&&list(halls,1,terminalSlots),'inventory');
+  if(source.schema===1){
+    check(list(source.terminals,4)&&halls.length===4&&halls.every((h,i)=>h.id===i+1),'inventory');
+    return source.terminals;
+  }
+  check(source.schema===2&&fields(source.terminals,halls.length),'inventory');
+  const signs=new Set<number>(),places=new Set([atrium]);
+  return halls.map(({id,place})=>{
+    check(Number.isInteger(id)&&range(id,1,terminalSlots)&&!signs.has(id),'sign slot');
+    check(typeof place==='string'&&!places.has(place)&&Object.hasOwn(source.terminals,place),'terminal '+place);
+    signs.add(id);
+    places.add(place);
+    const room=source.terminals[place];
+    check(fields(room,5),'room '+place);
+    return {...room,id};
+  });
+}
+
+export function airportFitout(input:unknown,site:Site,atrium:string){
   const source=input as Fitout;
-  check(fields(source,5)&&source.schema===1&&list(source.terminals,4)&&site.halls.length===4,'inventory');
+  const rooms=interiors(source,site.halls,atrium);
   const {front,rear,rows,columns}=site.aisle;
   check(rows===undefined&&columns===undefined&&range(front,1,200)&&range(rear,1,200)&&
-    site.halls.every((h,i)=>h.id===i+1&&h.window===(i===0)&&
+    site.halls.every((h,i)=>h.window===(i===0)&&
       (i===0?h.facing==='north':(h.facing==='east'||h.facing==='west')&&front+rear<h.depth)),'aisle');
   const {tower,airside}=source;
   check(fields(tower,5)&&Number.isInteger(tower.sides)&&range(tower.sides,12,64)&&
@@ -117,7 +139,7 @@ export function airportFitout(input:unknown,site:Site){
       range(p[3],7,15)&&range(p[4],-3.8,-2.9)&&range(p[5],p[3]+1,p[3]+4),'bridge '+i);
   }
   const {place}=readBays(source.bays,fixtures);
-  const terminals=source.terminals.map((room,i)=>{
+  const terminals=rooms.map((room,i)=>{
     check(fields(room,6),'room '+i);
     const {wings,...design}=room;
     const result={...design,mounts:place(wings)};

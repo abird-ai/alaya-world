@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {airportFitout,type Fitout} from './fitout.ts';
+import {airportFitout,terminalSlots,type Fitout} from './fitout.ts';
 import {airportHalls} from './halls.ts';
 import {compileHall,checkBanks,checkCrossing,checkPassage,checkPlaza,compileLattice,lattice,readAssembly,readBasin,readDetailMounts,readLatticeSection,readPerimeter,readPlantedStrip,readPlanting,readTrestle} from '../../../packages/sdk/src/index.ts';
 import {slug} from '../../compiler.ts';
@@ -18,7 +18,7 @@ const pendants=z.strictObject({
   sway:wave,wave:z.tuple([z.number().min(0).max(8),phase,phase]),crest:wave,colors:z.array(color).min(1).max(8),
 }).refine(p=>p.columns*p.rows*(p.mirrored?2:1)<=384 && (p.columns===1 || p.dx>0),'Invalid hanging array');
 const hall=z.strictObject({
-  id:z.int().min(1).max(4),place:slug,u:coordinate,v:coordinate,facing:z.enum(['north','east','west']),
+  id:z.int().min(1).max(terminalSlots),place:slug,u:coordinate,v:coordinate,facing:z.enum(['north','east','west']),
   window:z.boolean(),pendants:pendants.optional(),
   ceiling:z.strictObject({drop:size.max(3),wave:z.number().min(0).max(2),frequency:phase,
     beam:z.enum(['steel','wood']),reflectors:z.boolean()}).refine(c=>c.wave<=c.drop),
@@ -209,7 +209,7 @@ function fits(h:z.output<typeof hall>,origin:z.output<typeof point>,east:z.outpu
   });
 }
 export const airport=z.strictObject({
-  origin:point,east:point,extent:bounds,detail:visibility,halls:z.array(hall).length(4),
+  origin:point,east:point,extent:bounds,detail:visibility,halls:z.array(hall).min(1).max(terminalSlots),
   tower,atrium:z.union([wall.extend({
     place:slug,u:coordinate,detail:visibility,pool:size.min(14).max(14.5),rooms:z.array(z.unknown()).min(1).max(2),
   }),legacyAtrium]),apron,overlaps:z.array(wall).max(32),north:route,south:route,
@@ -221,8 +221,9 @@ export const airport=z.strictObject({
     const {rows,columns}=site.aisle;
     if(input!==undefined){
       if(!('rooms' in atrium))throw Error('Mixed terminal layouts');
-      fitout=airportFitout(input,site).source;
-    }else if(rows===undefined||columns===undefined)throw Error('Missing terminal layout');
+      fitout=airportFitout(input,site,atrium.place).source;
+    }else if(rows===undefined||columns===undefined||site.halls.length!==4||site.halls.some((h,i)=>h.id!==i+1))
+      throw Error('Invalid legacy terminal layout');
   }catch(e){
     ctx.addIssue({code:'custom',path:['fitout'],message:(e as Error).message});
     return z.NEVER;
@@ -236,7 +237,7 @@ export const airport=z.strictObject({
     return z.NEVER;
   }
 }).refine(({origin,east,east:{x,z},north,south,aisle,halls,atrium,apron,extent})=>{
-  if (halls.length!==4 || !north.length || !south.length) return false;
+  if (!halls.length || !north.length || !south.length) return false;
   const [gallery]=halls, [u,v]=north[0], [a,b]=north.at(-1)!, [c,d]=south.at(-1)!;
   const roof='rooms' in atrium?atrium.rooms[0].roof:atrium.roof;
   const pool=roof[0][2], back=gallery.v-gallery.depth,linkEnd=-roof.at(-1)![1];
@@ -249,8 +250,8 @@ export const airport=z.strictObject({
     v>back && v<gallery.v && Math.abs(u)<aisle.opening && apron.south<back && back-apron.south<=1 &&
     gallery.v<linkEnd && gallery.v>linkEnd-150 && ('rooms' in atrium||!atrium.columns||atrium.columns.every(v=>v>gallery.v&&v<linkEnd)) &&
     extent.north<apron.north && extent.west< -apron.half && extent.east>apron.half &&
-    halls.slice(1).every(h=>!h.window) && new Set([...halls.map(h=>h.place),atrium.place]).size===5 &&
-    halls.every((h,i)=>h.id===i+1 && fits(h,origin,east) && (i===0 || h.facing!=='north' &&
+    halls.slice(1).every(h=>!h.window) && new Set([...halls.map(h=>h.place),atrium.place]).size===halls.length+1 &&
+    halls.every((h,i)=>fits(h,origin,east) && (i===0 || h.facing!=='north' &&
       h.v+h.width<extent.south && h.v-h.width>extent.north && h.u-h.depth>extent.west && h.u+h.depth<extent.east &&
       h.depth>aisle.front+aisle.rear));
 },'Invalid terminal, frontage or public aisle').superRefine(({atrium,halls,aisle},ctx)=>{
@@ -267,7 +268,7 @@ export const airport=z.strictObject({
   }
 }).transform(({tower,atrium,halls,overlaps,...frame})=>{
   const {outline:base,profile,...control}=tower,{outline:floor,...garden}=atrium;
-  const schema=frame.fitout!==undefined?9:'rooms' in garden?8:garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
+  const schema=frame.fitout?.schema===2?10:frame.fitout?9:'rooms' in garden?8:garden.section?7:'trestle' in garden.transit?6:'basin' in garden.fountain?5:'strip' in garden.terraces?4:'plaza' in garden.concourse?3:garden.passage?2:1;
   return {schema,...frame,tower:{...control,...trace(base),
       profile:profile.map(([from,to,lo,hi,tint,glass])=>({from,to,lo,hi,tint,glass}))},atrium:{...garden,...trace(floor)},
     halls:halls.map(({openings,...h})=>({...h,openings:openings.map(o=>({...volume(o),first:o.first,last:o.last}))})),

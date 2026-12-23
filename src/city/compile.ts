@@ -324,7 +324,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       throw new CourtError('Mismatched airport and atriumDetails drawings');
     const {atrium,aisle}=site.airport;
     const bench=kit.mount(aisle.bench,seatMount.budget,paint.changi);
-    if(site.airport.schema===9&&bench.bounds.some((v,i)=>v!==seatMount.bounds[i]))
+    if(site.airport.schema>=9&&bench.bounds.some((v,i)=>v!==seatMount.bounds[i]))
       throw new CourtError('Seat mount does not match '+aisle.bench);
     for (const {pendants:p,height} of site.airport.halls) if (p) {
       const {bounds:b}=kit.mount(p.model,16,{accent:p.colors[0]});

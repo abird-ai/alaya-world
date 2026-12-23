@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.65 tool. `city` checks one district. `catalog` checks the
+Use the local dev.66 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -800,6 +800,14 @@ mapped outlines. A plain street city can use it without a layout:
   the gallery approach. Bridges follow stand order and do not grant
   access. Retain `aisle.rows` and `columns` **only** for Airport 1–8,
   until those sources and their selections retire.
+- **Airport 10 · dev.66 and matching client.** Use `fitout.schema: 2`.
+  Give each surveyed hall one interior under `fitout.terminals[hall.place]`,
+  without a second `id`. Keep the gallery first for the covered approach;
+  side halls may follow in any order. The one to four distinct hall IDs
+  select concourse sign tiles 1–4, not array positions. Place IDs must
+  be unique and distinct from the atrium. Missing and unused interiors
+  fail. Entrance, aisle, wall and apron checks still apply. Retain the
+  positional reader until Airport 9 leaves source and rollback support.
 - A footprint matches the first vertex and vertex count, not a nearby
   building. Edge and cut indices start at zero. Model angles are radians;
   bus dwell and interval are seconds, cruise is metres per second.
