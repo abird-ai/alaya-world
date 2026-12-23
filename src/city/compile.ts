@@ -14,7 +14,8 @@ import {landmarks,landmarkModels,type SurveyedBinding} from './landmarks.ts';
 import {mappedDrawing} from './perimeter.ts';
 import {readHorizon} from './streets/horizon.ts';
 import {readMasonry,readRows} from './streets/rows.ts';
-import {detailBindings,details,gateways,marquees,overlooks,squares,stands,walls} from './details.ts';
+import {wallSites} from './streets/walls.ts';
+import {detailBindings,details,gateways,marquees,overlooks,rotundas,squares,stands,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
@@ -127,7 +128,7 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
+  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rotundas:rotundas.optional(),rows:rows.optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     landmarks:landmarks.optional(), scenic:scenic.optional(),overlooks:overlooks.optional(),
@@ -195,7 +196,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (paint && (data.scene === 'streets' || island !== ('apron' in paint)))
     throw new CourtError('Incompatible scene palettes');
   if (!data.layout && layout !== undefined) throw new CourtError('Undeclared city layout');
-  const finishes=data.art.walls?.groups.flatMap(group=>group.sites)??[];
+  const finishes=wallSites(data.art);
   const surveyed=data.art.waterfront && hotel ? [...waterfrontFootprints(data.art.waterfront),...hotel.joins] : [];
   for(const wall of finishes)surveyed.push(wall.foot);
   const inventory=data.art.landmarks;
@@ -345,6 +346,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     }
   }
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  if(art.rotundas&&island)throw new CourtError('Unsupported street rotundas');
   if(art.overlooks&&(island||!survey))throw new CourtError('Street overlooks require terrain');
   if(art.horizon&&(island||!survey))throw new CourtError('Street horizon requires terrain');
   if(art.masonry&&island)throw new CourtError('Unsupported street masonry');
@@ -454,10 +456,13 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     kit.mount(booths.canopy,48,paint.gatePlaza);
     kit.mount(booths.island,64,paint.gatePlaza);
     kit.mount(booths.signal,24,paint.gatePlaza);
-    kit.mount(peninsula.span.cafe.eaves,512,paint.gatePlaza);
-    const {overlook,connection}=peninsula.span;
+    const {cafe,signs,overlook,connection}=peninsula.span;
+    if((cafe?art.rotundas:bundled||overlook)||!!cafe!==!!signs.cafe||
+      !!cafe!==('glass' in paint.toll)||!!cafe!==('panes' in drawings.toll))
+      throw new CourtError('Incompatible rotunda selection');
+    if(cafe)kit.mount(cafe.eaves,512,paint.gatePlaza);
     if((overlook?art.overlooks:bundled||!connection)||connection&&connection.plaza.length!==(overlook?3:2)||
-      !!overlook!==('viewer' in paint.toll)||!!overlook!==(drawings.toll.viewer!==undefined))
+      !!overlook!==('viewer' in paint.toll)||!!overlook!==('viewer' in drawings.toll&&drawings.toll.viewer!==undefined))
       throw new CourtError('Incompatible overlook selection');
     if(overlook)kit.mount(overlook.viewer,24,paint.gatePlaza);
   }

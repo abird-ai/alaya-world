@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.88 tool. `city` checks one district. `catalog` checks the
+Use the local dev.89 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -672,6 +672,27 @@ display on a plain street (substitute an existing place and surveyed pose):
     Replace the visible wall only. Keep ground, collision and camera on
     the survey. Retain the peninsula's old gable list, drawing and paint
     together until pre-dev.69 selections leave offline and rollback use.
+- [Street rotundas 1](../src/city/streets/walls.ts) (dev.89 and matching
+  worker): `art.rotundas` on plain streets or relief. Pair 1–8 `sites`
+  with their roof Details in one area. Use the same directed survey,
+  `center`, `angle` and paint rules as wall finishes. One owner per wall.
+  - Use at least 12 vertices in one turn around the center, no gap
+    over 45°. Match every vertex to `front.radius` (4–18 m) within 0.4 m.
+    `height` (5–30 m) must match a nonzero `sourceHeight`. Zero means
+    unmeasured: supply the local height, not a distant override.
+  - `front`: 12–96 `panes`, glazing top `glass`, higher `rim`, post
+    radius `mullion` and narrower `bead`. Give the closed door a yaw
+    `entry`, half-spacing `jamb` and shade width `awning`. All dimensions
+    in metres. `sign` has its own yaw `angle`, board `width`, lettering
+    half-width `half` and nonblank `text` (≤48 characters).
+  - `eaves` selects a Detail starting between glass and rim and ending
+    at the reviewed height. Bind `base, band, trim, glass, door, handle`
+    plus its slots in `paint`. Charge roof budget + 2 per pane + 5 per
+    vertex + 64 per site against 4,096 units. Only paint, lettering and
+    parts inside the approved mount can change in place.
+  - Keep the old crossing `cafe`, sign, survey, toll profile and paint
+    together without rotundas until pre-dev.89 selections leave stock,
+    offline and rollback support.
 - For a site mount omit instances and bind its key from the assembly.
   Mounts supply their local axes and paint slots. Train bodies repeat on
   the guideway; the paired links mirror about the hall axis. Booth islands
@@ -1120,7 +1141,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
-    `overlooks`, `marquees`, `gateways`, `squares`.
+    `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).

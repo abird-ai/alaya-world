@@ -533,6 +533,21 @@ test('square contacts stay resident and elevated banners cannot block the aisle'
   expect(()=>build(4,...Array(8).fill(site))).toThrow(/budget/);
 });
 
+test('a rotunda follows one surveyed turn and preserves the measured roof height',()=>{
+  const outline=Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)].map(x=>Math.round(x*600)/100));
+  const model={bounds:[-7,3.6,-7,7,6,7],budget:32,slots:['band'],parts:[
+    {kind:'drum',a:[0,3.6,0],b:[0,6,0],radius:7,top:2,sides:16,cap:true,color:'band'}]};
+  const site={outline,center:{x:0,z:0},angle:0,sourceHeight:6,height:6,eaves:'roof',
+    front:{radius:6,panes:16,glass:3.5,rim:3.7,mullion:.08,bead:.03,entry:0,jamb:.6,awning:3},
+    sign:{angle:.5,width:4,half:1.8,text:'PIER'},
+    paint:{base:'#225577',band:'#ee7744',trim:'#ffeebb',door:'#256644',glass:'#263944',handle:'#dd9944'}};
+  const build=(change={})=>surveyedStreet({details:{roof:{place:'pier',model}},rotundas:{schema:1,sites:[{...site,...change}]}});
+  expect(build().art.rotundas?.sites[0].foot.count).toBe(16);
+  expect(()=>build({outline:outline.slice(0,12)})).toThrow(/surveyed ring/);
+  expect(()=>build({sourceHeight:7})).toThrow(/rotunda profile/);
+  expect(()=>build({sign:{...site.sign,text:' '}})).toThrow(/rotunda sign/);
+});
+
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
   const {region,map,home,pier}=sample();
   const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,

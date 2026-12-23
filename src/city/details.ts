@@ -8,7 +8,7 @@ import {marqueeMounts,type StreetMarquees} from './streets/marquees.ts';
 import {overlookMounts,type StreetOverlooks} from './streets/overlooks.ts';
 import {squareMounts,type StreetSquares} from './streets/squares.ts';
 import {standMounts,type StreetStands} from './streets/stands.ts';
-import {wallMounts,type WallFinishes} from './streets/walls.ts';
+import {rotundaMounts,wallMounts,type StreetRotundas,type WallFinishes} from './streets/walls.ts';
 
 // Free-standing instances are absolute, not snapped to a mutable terrain LOD.
 const instance=point.extend({y:z.number().min(-50).max(500),angle,range:visibility.max(2500),
@@ -52,15 +52,21 @@ export const stands=z.strictObject({schema:z.literal(1),sites:z.array(pose.exten
     strips:z.array(z.strictObject({offset:n,half:n,color:slot})).max(16)}).optional(),
 })).max(32)});
 
-const mount=wall.extend({center:point,angle,way:way.optional(),paint})
-  .transform(({outline,...pose})=>({...trace(outline),...pose}));
+const placement=wall.extend({center:point,angle,way:way.optional(),paint});
+const mount=placement.transform(({outline,...pose})=>({...trace(outline),...pose}));
+const rotunda=placement.extend({
+  height:n,eaves:slug,
+  front:z.strictObject({radius:n,panes:n,glass:n,rim:n,mullion:n,bead:n,entry:angle,jamb:n,awning:n}),
+  sign:z.strictObject({angle,width:n,half:n,text:z.string()}),
+}).transform(({outline,...pose})=>({...trace(outline),...pose}));
+export const rotundas=z.strictObject({schema:z.literal(1),sites:z.array(rotunda).max(8)});
 export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictObject({
   sites:z.array(mount).min(1).max(32),
   layers:z.array(z.strictObject({id:slug,y:z.number()})).min(1).max(16),
 })).min(1).max(32)});
 
 interface MountedArt {
-  details?:z.output<typeof details>;walls?:WallFinishes;stands?:StreetStands;overlooks?:StreetOverlooks;
+  details?:z.output<typeof details>;walls?:WallFinishes;rotundas?:StreetRotundas;stands?:StreetStands;overlooks?:StreetOverlooks;
   marquees?:StreetMarquees;gateways?:StreetGateways;squares?:StreetSquares;
 }
 export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>) {
@@ -79,6 +85,7 @@ export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>
     return model;
   }
   if(art.walls)wallMounts(art.walls,resolve);
+  if(art.rotundas)rotundaMounts(art.rotundas,resolve);
   if(art.stands)standMounts(art.stands,resolve);
   if(art.overlooks)overlookMounts(art.overlooks,resolve);
   if(art.marquees)marqueeMounts(art.marquees,resolve);

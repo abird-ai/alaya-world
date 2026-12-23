@@ -150,7 +150,7 @@ const peninsula = z.strictObject({
     palette('jade stone column wire silk base statue wing leaf hedge rose lilac'),
     palette('base statue wing leaf hedge rose lilac'),palette('leaf hedge rose lilac')]).optional(),
   victorians: z.union([palette(monuments),palette(frontagePaint),palette('step finial '+frontagePaint)]).optional(),
-  toll:z.union([palette('wall shadow coping road stripe glass door'),
+  toll:z.union([palette('wall shadow coping road stripe'),palette('wall shadow coping road stripe glass door'),
     palette('wall shadow coping road stripe glass door paving stone trim joint viewer')]),
   flotilla: palette('fur coat').optional(),
   headlands: z.union([palette('roof'),palette('hill park slope roof dune bank ground water grass beach marin')]).optional(),

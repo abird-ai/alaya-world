@@ -84,12 +84,12 @@ export const span = z.strictObject({
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
   carriageway: z.strictObject({offset: size, drop: size}),
-  signs:z.strictObject({plaza:label,cafe:label,walk:label,north:label,south:label}),
+  signs:z.strictObject({plaza:label,cafe:label.optional(),walk:label,north:label,south:label}),
   labels: z.strictObject({start: label, end: label, plaza: label, trail: label}),
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways.optional(), vista: ways.optional(), vistaStop: way.optional(), portals: z.strictObject({south: portal, north: portal}),
-  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}), overlook: pose.extend({focus: point,viewer:slug}).optional(),
+  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}).optional(), overlook: pose.extend({focus: point,viewer:slug}).optional(),
   vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}),
 }).transform((s,ctx)=>{
   const c=s.connection;
@@ -191,7 +191,7 @@ export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).m
   stucco: z.array(color).min(1).max(32).optional()});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
-  const crossing=[...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,
+  const crossing=[...span.toll.replace,...(span.cafe?[span.cafe.foot]:[]),...span.vistaRoofs.feet,
     ...(frontages&&'gables' in frontages?frontages.gables?.houses.map(h=>h.foot)??[]:[])];
   if(!s)return crossing;
   return [...crossing,s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,

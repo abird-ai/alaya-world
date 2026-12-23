@@ -73,6 +73,11 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     place('art.walls',box,5);
     for(const id of new Set(layers.map(layer=>layer.id)))place('art.details.'+id,box,5);
   }
+  for(const site of city.art.rotundas?.sites??[]){
+    const box=survey(site);
+    place('art.rotundas',box,5);
+    place('art.details.'+site.eaves,box,5);
+  }
   if (layout?.landing) place('layout.landing',enclose([layout.landing.start,layout.landing.end]),40);
   if (layout?.airport) {
     const {extent,origin,east,detail} = layout.airport;

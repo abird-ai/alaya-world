@@ -316,6 +316,18 @@ const fitsSquare=(d:z.infer<typeof square>)=>d.bronze<d.shaft&&fitsBorder(d);
 const fitsArch=(d:z.infer<typeof festival>)=>d.column<d.base&&d.neck<d.radius&&fitsSquare(d);
 const fitsLegacy=(d:z.infer<typeof legacyFestival>)=>d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&fitsArch(d);
 
+const plaza={
+  width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
+  setback:span,bottom:tube,top:span,column:span,kerb:span,
+};
+const cafe={panes:count.min(12),glass:span,rim:span,radius:span,mullion:tube,bead:tube,jamb:span,awning:span,board:span,half:span};
+const barriers={detail:visibility,base:tube,middle:span,high:span,spacing:span.min(1),panel:span};
+const oldPlaza=z.strictObject({...plaza,...cafe,ledge:span.optional(),cap:span.optional(),
+  joint:tube.optional(),viewer:tube.optional(),...barriers}).refine(d=>
+  d.glass<d.rim&&d.bead<d.mullion&&d.half*2<d.board&&
+  (d.ledge===undefined?d.cap===undefined&&d.joint===undefined&&d.viewer===undefined:
+    d.cap!==undefined&&d.ledge<d.cap&&d.cap<=1&&d.joint!==undefined&&d.viewer!==undefined&&d.viewer<.26),'Invalid toll profile');
+
 export const peninsulaDrawings = z.strictObject({
   festival:z.union([legacyFestival.refine(fitsLegacy),festival.refine(fitsArch),square.refine(fitsSquare),
     flowers.refine(fitsBorder)]).optional(),
@@ -328,16 +340,9 @@ export const peninsulaDrawings = z.strictObject({
     d.spire>35&&d.cross>d.spire&&d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&
     d.column<d.ridge&&d.taper*(d.rings-1)<.83&&
     (!('ray' in d)||d.center+d.sun<d.sky&&d.wave<d.hill&&d.edge<3.56),'Invalid victorians profile').optional(),
-  toll:z.strictObject({
-    width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
-    setback:span,bottom:tube,top:span,column:span,kerb:span,panes:count.min(12),glass:span,rim:span,
-    radius:span,mullion:tube,bead:tube,jamb:span,awning:span,board:span,half:span,ledge:span.optional(),cap:span.optional(),
-    joint:tube.optional(),viewer:tube.optional(),detail:visibility,base:tube,middle:span,high:span,spacing:span.min(1),panel:span,
-  }).refine(d=>
-    d.parapet<d.depth&&d.line<d.inset&&d.bottom<d.top&&d.column<d.kerb&&d.glass<d.rim&&d.bead<d.mullion&&
-    d.half*2<d.board&&d.base<d.middle&&d.middle<d.high&&d.high<=1.1&&d.panel<1.295&&
-    (d.ledge===undefined?d.cap===undefined&&d.joint===undefined&&d.viewer===undefined:
-      d.cap!==undefined&&d.ledge<d.cap&&d.cap<=1&&d.joint!==undefined&&d.viewer!==undefined&&d.viewer<.26),'Invalid toll profile'),
+  toll:z.union([z.strictObject({...plaza,...barriers}),oldPlaza]).refine(d=>
+    d.parapet<d.depth&&d.line<d.inset&&d.bottom<d.top&&d.column<d.kerb&&
+    d.base<d.middle&&d.middle<d.high&&d.high<=1.1&&d.panel<1.295,'Invalid toll profile'),
   viaduct:z.strictObject({
     depth:span,divider:tube,lip:span,chord:tube,diagonal:tube,upright:tube,curb:tube,span:span,cap:span,
     leg:span,brace:tube,hanger:tube,strut:tube,walk:span,joint:span,seam:tube,slab:span,edge:span,rail:tube,
