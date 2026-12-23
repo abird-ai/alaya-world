@@ -3,7 +3,7 @@ import {readDetail, type Detail} from './detail.ts';
 
 const repeat=z.strictObject({count:z.int().min(2).max(64),step:z.tuple([z.number(),z.number(),z.number()]),
   members:z.array(z.unknown()).min(1).max(32)});
-const source=z.strictObject({schema:z.union([z.literal(1),z.literal(2)]).default(1),
+const source=z.strictObject({schema:z.union([z.literal(1),z.literal(2),z.literal(3)]).default(1),
   bounds:z.unknown(),budget:z.unknown(),slots:z.array(z.string()).default([]),
   parts:z.array(z.unknown()).min(1).max(256)});
 

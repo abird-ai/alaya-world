@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.67 tool. `city` checks one district. `catalog` checks the
+Use the local dev.68 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -328,7 +328,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   `frame`, empty `ways` and `groups`, and one `elevation` in that layout.
   No landing, crossing, bridge art, court walks or buses. Older readers reject
   this combination; keep the matching client with a rollback selection.
-- `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean`.
+- `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean` and `shore`.
   `grid` matches the 24-byte relief.bin header: ASCII SFE1, signed west
   and north in grid metres (100 m multiples), unsigned pitch (20), columns
   and rows. All five integers little-endian 32-bit. Each dimension is
@@ -343,6 +343,24 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   `visit.waters:"ocean"` only with a local `ocean:{west,east}` range.
   Omit it for still water. Keep the survey declaration and its exact pack
   together when changing terrain.
+
+### A survey shore
+
+- With dev.68 and the matching shell, add [Shore 1](../src/city/streets/survey.ts)
+  to an elevation. Supply `schema:1`, bank drawing `range` in metres,
+  near `cut`, distant `drop`, and integer RGB `slope`, `sand`, `dune`.
+- Up to 16 `beaches` and 16 `shades`. Within open north/south bounds,
+  mark sand on the `west` or `east` side of
+  `x = origin.x + (z - origin.z) * slope` and omit automatic trees there.
+  First matching west/north/east/south rectangle sets distant `color`.
+- Optional `fill` closes a clipped survey northwest of `corner`. List 1–16
+  eastward, north-stepping `limits` (x,z), `seam` below grade, infill
+  `color` and `green` finish up to `landTo`. No access or grade change.
+- In a crossing selection, use the same elevation with ocean bounds
+  in `peninsula.terrain`. Keep only roof paint and skirt, foundation, bay
+  and floor dimensions in `headlands`. Use displays for floating models.
+  Do not mix in the earlier harbor, ocean paint or flotilla kit. Retain
+  those together only for pre-dev.68 selections in offline or rollback use.
 
 ### A walk-in hall
 
@@ -369,7 +387,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 ### Replaceable local models
 
 Use `art.details` inline or put the dictionary in `details.json`. A key names
-one [Detail 1–2](../packages/sdk/README.md) drawing. For example, a stand-alone
+one [Detail 1–3](../packages/sdk/README.md) drawing. For example, a stand-alone
 display on a plain street (substitute an existing place and surveyed pose):
 
 ```json
@@ -382,7 +400,12 @@ display on a plain street (substitute an existing place and surveyed pose):
 - `place` selects the preview destination, not the model origin. For an
   absolute display use one to 64 instances in city XYZ metres, yaw in
   radians and range in metres. No palette or site provider required.
-  At most 32 models and 4,096 reserved display units across all instances.
+  At most 32 models, 256 units per display and 4,096 across all instances.
+  Detail 3 adds per-instance `paint` (#RRGGBB in declared slot order,
+  omit without slots) and optional `order` (0–4095, default 0, ascending,
+  ties retain library and instance order). Own complete models as
+  `art.details.<id>` to cover every pose in an area. Budget every instance,
+  even when out of sight. Displays grant neither support nor camera contact.
 - For a site mount omit instances and bind its key from the assembly.
   Mounts supply their local axes and paint slots. Train bodies repeat on
   the guideway; the paired links mirror about the hall axis. Booth islands
@@ -773,8 +796,8 @@ mapped outlines. A plain street city can use it without a layout:
   All references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`.
-  - Layout: `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
-  - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`.
+  - Layout: `elevation`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
+  - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Only those slots can load files. Each name starts with a lower-case
     letter and uses up to 48 lower-case letters, digits and hyphens.
     No links, deeper paths, scripts, globbing or recursive includes.

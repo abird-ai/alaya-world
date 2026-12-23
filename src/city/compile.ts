@@ -351,6 +351,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   }
   if (peninsula && crossings) {
     if (!paint || !('gatePlaza' in paint)) throw new CourtError('Missing plaza paint');
+    // Older selections carry the survey finish and fleet in the site kit.
+    const legacy=!('schema' in peninsula.terrain);
+    if (!drawings || !('headlands' in drawings) || [peninsula.harbor,paint.wharf,paint.flotilla,paint.ocean,
+        paint.headlands.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
+        ('seam' in drawings.headlands)!==legacy)
+      throw new CourtError('Incompatible coastal drawing');
     const {finish:{lamp},toll:{booths}}=peninsula.span;
     kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
     kit.mount(booths.canopy,48,paint.gatePlaza);

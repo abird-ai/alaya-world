@@ -326,10 +326,10 @@ export const peninsulaDrawings = z.strictObject({
   }).refine(d=>
     d.stem<d.beam&&d.transom<d.beam&&d.mast<d.bow&&d.deck<d.rail&&d.rail<d.cabin&&d.cabin<d.glass&&
     d.glass<d.roof&&d.short<d.jib&&d.jib<d.sail&&d.sail<d.main&&d.stay<d.pole&&d.back<d.width&&
-    d.shoulder<d.length&&d.float<d.body&&d.body<d.head&&2*d.width<d.spacing,'Invalid flotilla profile'),
-  headlands:z.strictObject({
-    seam:tube,drop:tube,skirt:span,foundation:span,bay:span.min(1),floor:span.min(1),range:visibility,
-    cut:tube,
-  }).refine(d=>
-    d.seam<d.drop&&d.foundation<d.skirt,'Invalid headlands profile'),
+    d.shoulder<d.length&&d.float<d.body&&d.body<d.head&&2*d.width<d.spacing,'Invalid flotilla profile').optional(),
+  headlands:z.union([
+    z.strictObject({skirt:span,foundation:span,bay:span.min(1),floor:span.min(1)}),
+    z.strictObject({seam:tube,drop:tube,skirt:span,foundation:span,bay:span.min(1),floor:span.min(1),
+      range:visibility,cut:tube}).refine(d=>d.seam<d.drop,'Invalid seam'),
+  ]).refine(d=>d.foundation<d.skirt,'Invalid headlands profile'),
 });

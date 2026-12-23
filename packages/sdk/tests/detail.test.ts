@@ -24,6 +24,21 @@ test('a small count cannot conceal a large sweep or an unbudgeted cap',()=>{
   expect(()=>compileDetail({...base,parts:[ray]})).toThrow(/mount/);
 });
 
+test('Detail 3 checks both loft profiles, sail area and full elliptical extent',()=>{
+  const lower=[[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]];
+  const hull={kind:'loft',lower,upper:lower.map(([x,,z])=>[x,1,z]),cap:true,color:'shell'};
+  const sail={kind:'triangle',a:[0,1,0],b:[0,1,1],c:[0,2,0],color:'shell'};
+  const float={kind:'drum',a:[0,0,0],b:[0,1,0],radius:.5,top:.2,depth:[1,.4],sides:8,cap:true,color:'shell'};
+  const base={schema:3,bounds:[-1,0,-1,1,2,1],budget:25,slots:['shell'],parts:[hull,sail,float]};
+  const model=compileDetail(base);
+  expect(model.parts.map(p=>p.kind)).toEqual(['loft','triangle','drum']);
+  expect(()=>readDetail({...model,schema:2})).toThrow(/loft/);
+  expect(()=>readDetail({...model,budget:24})).toThrow(/budget/);
+  expect(()=>compileDetail({...base,parts:[{...hull,upper:hull.upper.toReversed()}]})).toThrow(/profile/);
+  expect(()=>compileDetail({...base,parts:[{...sail,c:sail.b}]})).toThrow(/degenerate/);
+  expect(()=>compileDetail({...base,parts:[{...float,depth:[1,2]}]})).toThrow(/mount/);
+});
+
 test('textured courses and separate lids require Detail 2 and fit the same envelope',()=>{
   const base={schema:2,bounds:[-1,0,-1,1,2,1],budget:16};
   const shell={kind:'drum',a:[0,0,0],b:[0,2,0],radius:1,top:.7,sides:8,cap:false,

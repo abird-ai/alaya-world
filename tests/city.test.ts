@@ -240,6 +240,12 @@ test('a street survey binds its own grades and optional ocean, without a crossin
     [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation:survey});
   expect(cityCatalog([build()]).cities.sample?.layout?.elevation).toEqual({...elevation,ocean});
   expect(()=>build({...elevation,ocean,grade:[[20,20,90],[20,20,80]]})).toThrow(/survey/);
+  const shore={schema:1 as const,range:300,cut:.08,drop:.2,slope:6,sand:7,dune:8,shades:[],
+    beaches:[{north:-60,south:40,origin:{x:0,z:0},slope:.3,side:'east' as const}]};
+  const coast={...elevation,ocean,shore};
+  expect(cityCatalog([build(coast)]).cities.sample?.layout?.elevation).toEqual(coast);
+  expect(()=>build({...coast,shore:{...shore,access:true}})).toThrow(/shore/);
+  expect(()=>build({...coast,shore:{...shore,beaches:Array(17).fill(shore.beaches[0])}})).toThrow(/shore/);
   expect(()=>build(elevation)).toThrow(/dependency/);
   expect(()=>build(undefined,pack.bytes)).toThrow(/elevation pack/);
 });
@@ -300,6 +306,11 @@ test('a plain city places a display without a site kit and pays for every instan
   expect(build(2).art.details?.lantern.model.schema).toBe(1);
   expect(()=>build(33)).toThrow(/budget/);
   expect(()=>build(1,'missing')).toThrow(/mount/);
+  const colored=(paint:string[],schema=3)=>compileCity(region,'sample',{...map,art:{details:{
+    lamp:{place:home.id,model:{...model,schema,slots:['tint']},instances:[{...pose,paint,order:4}]}}}},[home,pier]);
+  expect(colored(['#aabbcc']).art.details?.lamp.instances?.[0].paint).toEqual([0xaabbcc]);
+  expect(()=>colored(['#aabbcc','#112233'])).toThrow(/display paint/);
+  expect(()=>colored(['#aabbcc'],2)).toThrow(/display version/);
 });
 
 test('assembly and sector rejoin require the complete pinned local inputs', async () => {

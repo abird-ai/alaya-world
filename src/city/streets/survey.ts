@@ -8,6 +8,36 @@ export interface Survey {grid:Grid;grade:number[][]}
 export interface Elevation extends Survey {
   schema:1;paint:{land:number;water:number;park:number;bank:number;sea:number};
   ocean?:{west:number;east:number};
+  shore?:Shore;
+}
+
+interface Point {x:number;z:number}
+interface Strip {north:number;south:number}
+export interface Shore {
+  schema:1;range:number;cut:number;drop:number;slope:number;sand:number;dune:number;
+  beaches:(Strip&{origin:Point;slope:number;side:'west'|'east'})[];
+  shades:(Strip&{west:number;east:number;color:number})[];
+  fill?:{corner:Point;landTo:number;limits:Point[];seam:number;color:number;green:number};
+}
+
+const color=(n:number)=>count(n,0,0xffffff);
+const coordinate=(n:number)=>range(n,-40000,40000);
+const point=(p:Point)=>fields(p,2)&&coordinate(p.x)&&coordinate(p.z);
+const strip=(p:Strip)=>coordinate(p.north)&&coordinate(p.south)&&p.north<p.south;
+function validShore(s:Shore){
+  if(!s||s.schema!==1||!fields(s,s.fill===undefined?9:10)||!range(s.range,1,5000)||
+    !range(s.cut,0,1)||!range(s.drop,0,1)||![s.slope,s.sand,s.dune].every(color)||
+    !Array.isArray(s.beaches)||s.beaches.length>16||!s.beaches.every(b=>fields(b,5)&&strip(b)&&point(b.origin)&&
+      range(b.slope,-1,1)&&(b.side==='east'||b.side==='west'))||
+    !Array.isArray(s.shades)||s.shades.length>16||!s.shades.every(b=>fields(b,5)&&strip(b)&&color(b.color)&&
+      coordinate(b.west)&&coordinate(b.east)&&b.west<b.east))return false;
+  const f=s.fill;
+  if(f===undefined)return true;
+  // A stepped survey cut, not a new coastline or a grant of access.
+  return fields(f,6)&&point(f.corner)&&coordinate(f.landTo)&&f.landTo>=f.corner.x&&
+    range(f.seam,0,s.drop)&&color(f.color)&&color(f.green)&&Array.isArray(f.limits)&&
+    count(f.limits.length,1,16)&&f.limits.every((p,i)=>point(p)&&p.x<=f.corner.x&&p.z<=f.corner.z&&
+      (!i||p.x>f.limits[i-1].x&&p.z<f.limits[i-1].z));
 }
 
 const origin=(n:number)=>range(n,-40000,40000)&&n%100===0;
@@ -28,10 +58,11 @@ export function validSurvey({grid,grade}:Survey){
 
 export function readElevation(source:unknown){
   const plan=source as Elevation;
-  if(!plan||plan.schema!==1||!fields(plan,plan.ocean===undefined?4:5)||!validSurvey(plan))
+  if(!plan||plan.schema!==1||!fields(plan,4+Number(plan.ocean!==undefined)+Number(plan.shore!==undefined))||!validSurvey(plan))
     throw Error('Invalid elevation survey');
-  const {paint,ocean}=plan;
-  if(!fields(paint,5)||![paint.land,paint.water,paint.park,paint.bank,paint.sea].every(n=>count(n,0,0xffffff)))
+  const {paint,ocean,shore}=plan;
+  if(shore!==undefined&&!validShore(shore))throw Error('Invalid survey shore');
+  if(!fields(paint,5)||![paint.land,paint.water,paint.park,paint.bank,paint.sea].every(color))
     throw Error('Invalid elevation paint');
   if(ocean!==undefined&&(!fields(ocean,2)||!range(ocean.west,-40000,40000)||
     !range(ocean.east,-40000,40000)||ocean.west>=ocean.east))throw Error('Invalid ocean range');

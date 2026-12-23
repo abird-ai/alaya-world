@@ -67,7 +67,7 @@ See [examples and boundary cases](tests/spatial.test.ts).
   does not erase walls; a span leaves its terminal approaches open.
 - `tiers` checks a bounded stack of local solids and finishes. Assign
   source identities and choose any geographic footprint outside the core.
-- [Detail 1–2](src/detail.ts) is a replaceable visual model in a fixed local
+- [Detail 1–3](src/detail.ts) is a replaceable visual model in a fixed local
   envelope. [`compileDetail`](src/compile-detail.ts) expands a single level
   of rows; `readDetail` checks both the compiled output and any proposed edit.
   Use `bounds: [minX,minY,minZ,maxX,maxY,maxZ]` in metres, a positive
@@ -83,7 +83,12 @@ See [examples and boundary cases](tests/spatial.test.ts).
     (straight upright rim, equal radii). For a separate horizontal lid
     use `disc` with centre `a`, radius, sides, color and boolean glow.
     The host checks both the full radial extent and the surface count.
-  - Costs: wall, rim or quad 1; rod 2; solid 5; drum 1 per side, twice
+  - Detail 3 adds `triangle` (three XYZ points a, b, c), `loft` (horizontal
+    `lower` and `upper` XYZ rings with 3–32 corresponding vertices,
+    strictly convex in positive XZ winding, boolean `cap`) and optional
+    `depth:[base,top]` for unfinished elliptical drums (Z radii).
+    Upper profiles must sit above lower profiles. Charge lofts like drums.
+  - Costs: wall, rim, triangle or quad 1; rod 2; solid 5; drum 1 per side, twice
     when capped; disc 1 per side; radial 1 per blade. A row repeats point-based members
     in source order at `step` XYZ up to 64 times. Charge every copy.
   - The host owns the pose, paint bindings, permitted volume and budget.

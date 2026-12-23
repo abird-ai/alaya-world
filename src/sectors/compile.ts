@@ -32,6 +32,12 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     resident.delete(name);
   }
   const layout = city.layout;
+  for (const [id,{model,instances}] of Object.entries(city.art.details ?? {})) {
+    if (!instances) continue;
+    const [x,,z,u,,v]=model.bounds;
+    const radius=Math.hypot(Math.max(-x,u),Math.max(-z,v));
+    for (const pose of instances) place('art.details.'+id,enclose([pose]),radius);
+  }
   if (layout?.landing) place('layout.landing',enclose([layout.landing.start,layout.landing.end]),40);
   if (layout?.airport) {
     const {extent,origin,east,detail} = layout.airport;
@@ -93,14 +99,17 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     place('layout.peninsula.span',enclose([p.span.south,p.span.north,p.span.toll.plaza]),160);
     place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
     for (const wall of p.survey.walls) place('layout.peninsula.skyline',survey(wall),p.districts.range);
-    const {districts:d, harbor:{floats}} = p;
+    const {districts:d,harbor} = p;
     for (const point of [d.pier.center,d.wharf.center,d.gate.center,d.column.center,d.bends,d.flags.focus])
       place('layout.peninsula.districts',enclose([point]),d.range);
     place('layout.peninsula.districts',enclose([d.tram.center,d.tram.focus]),d.tram.range);
-    place('layout.peninsula.harbor',enclose([floats.start]),floats.interval*floats.count+floats.width);
-    for (const fleet of p.harbor.fleets) for (const {start,step,sway} of fleet.rows) {
-      const end = {x:start.x+step.x*(fleet.count-1),z:start.z+step.z*(fleet.count-1)};
-      place('layout.peninsula.harbor',enclose([start,end]),64+Math.abs(sway?.amplitude ?? 0));
+    if (harbor) {
+      const {floats}=harbor;
+      place('layout.peninsula.harbor',enclose([floats.start]),floats.interval*floats.count+floats.width);
+      for (const fleet of harbor.fleets) for (const {start,step,sway} of fleet.rows) {
+        const end = {x:start.x+step.x*(fleet.count-1),z:start.z+step.z*(fleet.count-1)};
+        place('layout.peninsula.harbor',enclose([start,end]),64+Math.abs(sway?.amplitude ?? 0));
+      }
     }
   }
   if (walks && city.grid.projection === 'svy21') {

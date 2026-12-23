@@ -1,4 +1,4 @@
-// Detail 1–2 · local metres (x, y up, z). Dependency-free contract for
+// Detail 1–3 · local metres (x, y up, z). Dependency-free contract for
 // authoring, release admission and the client. No references or recursion.
 type XYZ = [number,number,number];
 type Member = {a:XYZ;b:XYZ;color:string} & (
@@ -6,13 +6,15 @@ type Member = {a:XYZ;b:XYZ;color:string} & (
   | {kind:'rod';radius:number}
   | {kind:'rim';depth:number}
   | {kind:'face';finish:'crystal'|'glass'|'steel'|'frit'|'shop'|'foliage'|'display';bays:number}
-  | {kind:'drum';radius:number;top:number;sides:number;cap:boolean;
+  | {kind:'drum';radius:number;top:number;depth?:[number,number];sides:number;cap:boolean;
       finish?:'classic'|'crystal'|'edge'|'glow';rows?:number}
+  | {kind:'triangle';c:XYZ}
   | {kind:'quad';c:XYZ;d:XYZ;glow:boolean}
 ) | {kind:'disc';a:XYZ;radius:number;sides:number;glow:boolean;color:string}
+  | {kind:'loft';lower:XYZ[];upper:XYZ[];cap:boolean;color:string}
   | {kind:'radial';color:string;count:number;profile:XYZ[]};
 export interface Detail {
-  schema:1|2;
+  schema:1|2|3;
   bounds:[...XYZ,...XYZ];
   budget:number;
   slots:string[];
@@ -34,6 +36,15 @@ const bounds=(b:number[])=>tuple(b,6)&&b.every(x=>Math.abs(x)<=256)&&b[0]<b[3]&&
 export interface DetailMounts {
   bounds:Detail['bounds'];
   at:[...XYZ,-1|1][];
+}
+
+// Absolute displays have no host palette. Bind only declared slots, in order.
+export function displayPaint({schema,slots}:Detail,{paint,order}:{paint?:number[];order?:number}) {
+  check(schema===3 || paint===undefined && order===undefined,'display version');
+  check(order===undefined || Number.isInteger(order) && order>=0 && order<=4095,'display order');
+  check(paint===undefined ? !slots.length : slots.length>0 && tuple(paint,slots.length) &&
+    paint.every(c=>Number.isInteger(c)&&c>=0&&c<=0xffffff),'display paint');
+  return Object.fromEntries(slots.map((key,i)=>[key,paint![i]]));
 }
 
 // Check in the outward frame before reflecting x. The host binds the
@@ -58,23 +69,41 @@ export function readDetailMounts(input:unknown,limit:Detail['bounds']):DetailMou
 export function readDetail(value:unknown): Detail {
   fields(value,['schema','bounds','slots','budget','parts']);
   const model=value as Detail,{bounds:b,slots,budget,parts}=model;
-  check((model.schema===1 || model.schema===2) && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
+  check((model.schema===1 || model.schema===2 || model.schema===3) && count(budget,512) && Array.isArray(parts) && count(parts.length,Math.min(budget,256)),'version or budget');
   check(bounds(b),'bounds');
   check(Array.isArray(slots) && slots.length<=16 && new Set(slots).size===slots.length &&
     slots.every(s=>typeof s==='string' && /^[a-z][a-zA-Z0-9]{0,31}$/.test(s)),'paint slots');
   function inside(p:XYZ,r=0) {
     check(tuple(p,3) && p.every((x,i)=>x-r>=b[i]-1e-9 && x+r<=b[i+3]+1e-9),'outside mount');
   }
-  function circle(p:XYZ,r:number,sides:number) {
+  function circle(p:XYZ,r:number,sides:number,d=r) {
     inside(p);
-    check(count(sides,96) && sides>=3 && Number.isFinite(r) && r>=.001,'circle');
-    inside([p[0]-r,p[1],p[2]-r]); inside([p[0]+r,p[1],p[2]+r]);
+    check(count(sides,96) && sides>=3 && Number.isFinite(r) && r>=.001 && Number.isFinite(d) && d>=.001,'circle');
+    inside([p[0]-r,p[1],p[2]-d]); inside([p[0]+r,p[1],p[2]+d]);
   }
   let cost=0;
   for (const part of parts) {
     check(part && typeof part==='object','member');
     const {color}=part;
     check(typeof color==='string' && (/^#[a-fA-F0-9]{6}$/.test(color) || slots.includes(color)),'paint');
+    if (part.kind==='loft') {
+      fields(part,['kind','lower','upper','cap','color']);
+      const {lower,upper,cap}=part;
+      check(model.schema===3 && typeof cap==='boolean' && Array.isArray(lower) && Array.isArray(upper) &&
+        count(lower.length,32) && lower.length>=3 && lower.length===upper.length,'loft');
+      for(const ring of [lower,upper]){
+        for(const p of ring)inside(p);
+        // Strictly convex, positive XZ winding. No folded or crossed caps.
+        for(const [i,[x,y,z]] of ring.entries()){
+          const j=(i+1)%ring.length,[u,,v]=ring[j];
+          check(y===ring[0][1] && ring.every(([a,,b],k)=>k===i||k===j||
+            (u-x)*(b-z)-(v-z)*(a-x)>1e-6),'loft profile');
+        }
+      }
+      check(upper[0][1]-lower[0][1]>=.001,'loft height');
+      cost+=lower.length*(cap?2:1);
+      continue;
+    }
     if (part.kind==='radial') {
       fields(part,['kind','color','count','profile']);
       check(count(part.count,64) && Array.isArray(part.profile) && part.profile.length===4,'radial profile');
@@ -88,7 +117,7 @@ export function readDetail(value:unknown): Detail {
     }
     if (part.kind==='disc') {
       fields(part,['kind','color','a','radius','sides','glow']);
-      check(model.schema===2 && typeof part.glow==='boolean','disc');
+      check(model.schema>=2 && typeof part.glow==='boolean','disc');
       circle(part.a,part.radius,part.sides);
       cost+=part.sides;
       continue;
@@ -108,10 +137,14 @@ export function readDetail(value:unknown): Detail {
         keys.push('radius','top','sides','cap');
         const {radius,top,sides,cap,finish,rows}=part;
         check(typeof cap==='boolean' && Math.abs(dy)>=.001,'drum');
-        circle(a,radius,sides); circle(end,top,sides);
+        if (part.depth!==undefined) {
+          keys.push('depth');
+          check(model.schema===3 && !finish && tuple(part.depth,2),'elliptical drum');
+        }
+        circle(a,radius,sides,part.depth?.[0]); circle(end,top,sides,part.depth?.[1]);
         if (finish!==undefined) {
           keys.push('finish');
-          check(model.schema===2 && ['classic','crystal','edge','glow'].includes(finish),'drum finish');
+          check(model.schema>=2 && ['classic','crystal','edge','glow'].includes(finish),'drum finish');
           if (finish==='edge') check(!dx && !dz && radius===top && dy>0,'straight edge');
           if (rows!==undefined) {
             keys.push('rows');
@@ -129,15 +162,22 @@ export function readDetail(value:unknown): Detail {
         check(['crystal','glass','steel','frit','shop','foliage','display'].includes(part.finish) &&
           count(part.bays,128) && Math.hypot(dx,dz)>=.001 && dy>=.001,'face');
         cost++; break;
-      case 'quad':
-        keys.push('c','d','glow');
-        inside(part.c); inside(part.d);
-        check(typeof part.glow==='boolean' && a[1]===end[1] && part.c[1]===part.d[1],'quad courses');
-        for (const [v,w] of [[end,part.c],[part.c,part.d]]) {
+      case 'triangle': case 'quad': {
+        keys.push('c');
+        inside(part.c);
+        const faces=[[end,part.c]];
+        if(part.kind==='quad'){
+          keys.push('d','glow');
+          inside(part.d);
+          check(typeof part.glow==='boolean' && a[1]===end[1] && part.c[1]===part.d[1],'quad courses');
+          faces.push([part.c,part.d]);
+        }else check(model.schema===3,'triangle');
+        for (const [v,w] of faces) {
           const x=v[0]-a[0],y=v[1]-a[1],z=v[2]-a[2],u=w[0]-a[0],h=w[1]-a[1],k=w[2]-a[2];
-          check(Math.hypot(y*k-z*h,z*u-x*k,x*h-y*u)>=1e-6,'degenerate quad');
+          check(Math.hypot(y*k-z*h,z*u-x*k,x*h-y*u)>=1e-6,'degenerate '+part.kind);
         }
         cost++; break;
+      }
       default: throw Error('Invalid detail: unknown member');
     }
     fields(part,keys);

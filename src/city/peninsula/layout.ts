@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {validSurvey} from '../streets/survey.ts';
+import {readElevation,validSurvey} from '../streets/survey.ts';
 import {slug} from '../../compiler.ts';
 import {balustrade,deck} from '../../../packages/sdk/src/index.ts';
 import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay} from '../shapes.ts';
@@ -213,7 +213,17 @@ const survey = z.strictObject({
   ways:z.array(surveyedWay).max(128),
 }).transform(rows=>({schema:1 as const,...rows}));
 
-export const peninsula = z.strictObject({survey,mass,terrain, span, bay, harbor, districts, frontages, skyline,
+const elevation=z.unknown().transform((source,ctx)=>{
+  try {
+    const plan=readElevation(source);
+    if(plan.ocean)return {...plan,ocean:plan.ocean};
+  } catch { /* Report at the selected terrain slot. */ }
+  ctx.addIssue({code:'custom',message:'Expected a coastal survey with ocean bounds'});
+  return z.NEVER;
+});
+
+export const peninsula = z.strictObject({survey,mass,terrain:z.union([terrain,elevation]),span,bay,
+  harbor:harbor.optional(),districts,frontages,skyline,
   stucco: z.array(color).min(1).max(32)});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
