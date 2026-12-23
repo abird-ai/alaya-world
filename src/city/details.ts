@@ -3,6 +3,7 @@ import {displayPaint} from '../../packages/sdk/src/detail.ts';
 import {angle,color,compileDetail,point,type Detail} from '../../packages/sdk/src/index.ts';
 import {CourtError,slug} from '../compiler.ts';
 import {pose,trace,visibility,wall,way} from './shapes.ts';
+import {gatewayMounts,type StreetGateways} from './streets/gateways.ts';
 import {marqueeMounts,type StreetMarquees} from './streets/marquees.ts';
 import {standMounts,type StreetStands} from './streets/stands.ts';
 import {wallMounts,type WallFinishes} from './streets/walls.ts';
@@ -18,6 +19,15 @@ export const details=z.record(slug,z.strictObject({place:slug,
 
 const slot=z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/);
 const paint=z.record(slot,color),n=z.number();
+export const gateways=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
+  focus:point,range:n,post:n,base:n,column:n,beam:n,
+  roof:z.strictObject({half:n,flare:n,rise:n,eave:n,ridge:n}),
+  wings:z.strictObject({post:n,offset:n,half:n,beam:n,width:n}).optional(),
+  paint:z.strictObject({tile:color,ridge:color,beam:color,trim:color,stone:color,column:color}),
+  plaque:z.strictObject({model:slug,paint}).optional(),
+  lanterns:z.strictObject({count:n,start:n,pitch:n,pairs:n,spacing:n,lift:n,half:n,height:n,sag:n,
+    wire:n,color,model:slug,paint}).optional(),
+})).max(8)});
 export const marquees=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
   range:n,width:n,bottom:n,text:z.string(),post:n,paint:z.strictObject({board:color,pole:color,cap:color}),
   bunting:z.strictObject({count:n,pitch:n,half:n,pennants:n,height:n,tip:n,rope:n,width:n,
@@ -39,7 +49,7 @@ export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictOb
 })).min(1).max(32)});
 
 export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>,
-  plan?:WallFinishes,ground?:StreetStands,signs?:StreetMarquees) {
+  plan?:WallFinishes,ground?:StreetStands,signs?:StreetMarquees,gates?:StreetGateways) {
   const unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
   function resolve(id:string){
@@ -57,6 +67,7 @@ export function detailBindings(library:z.output<typeof details>={},places:Readon
   if(plan)wallMounts(plan,resolve);
   if(ground)standMounts(ground,resolve);
   if(signs)marqueeMounts(signs,resolve);
+  if(gates)gatewayMounts(gates,resolve);
   let budget=0;
   for (const [id,{instances}] of Object.entries(library)) if (instances) {
     const model=library[id]!.model;

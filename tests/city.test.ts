@@ -394,6 +394,27 @@ test('marquees charge each crest and keep pennants and post contacts inside the 
   expect(()=>build(...Array(10).fill(site))).toThrow(/budget/);
 });
 
+test('gateway admission covers the outer posts and charges each suspended light',()=>{
+  const {region,map,home,pier}=sample();
+  const model={bounds:[-.2,-1,-.2,.2,.1,.2],budget:32,slots:['silk'],parts:[
+    {kind:'box',a:[-.2,-1,-.2],b:[.2,0,.2],color:'silk'}]};
+  const lanterns={count:12,start:5,pitch:20,pairs:3,spacing:1,lift:.25,half:4,height:5,sag:1,
+    wire:.03,color:'#332211',model:'lamp',paint:{silk:'#ff6622'}};
+  const wings={post:7,offset:5.5,half:2,beam:5.5,width:4};
+  const site={center:{x:0,z:0},focus:{x:0,z:20},range:420,angle:0,post:4,column:.3,base:.5,beam:9,
+    roof:{half:5,flare:.8,rise:1.5,eave:.1,ridge:.12},wings,lanterns,
+    paint:{tile:'#245855',ridge:'#154844',trim:'#ffeedd',beam:'#663322',stone:'#aaaaaa',column:'#993322'}};
+  const build=(...sites:unknown[])=>compileCity(region,'sample',{...map,art:{
+    details:{lamp:{place:pier.id,model}},gateways:{schema:1,sites}}},[home,pier]);
+  expect(build(site).art.gateways?.sites[0].lanterns?.paint.silk).toBe(0xff6622);
+  expect(()=>build({...site,plaque:{model:'lamp',paint:lanterns.paint}})).toThrow(/outside plaque/);
+  expect(()=>build({...site,range:416})).toThrow(/gateway range/);
+  expect(()=>build({...site,wings:{...wings,post:8}})).toThrow(/wings/);
+  expect(()=>build({...site,lanterns:{...lanterns,lift:.5}})).toThrow(/wire/);
+  expect(()=>build({...site,lanterns:{...lanterns,pitch:40}})).toThrow(/outside gateway/);
+  expect(()=>build(site,site)).toThrow(/budget/);
+});
+
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
   const {region,map,home,pier}=sample();
   const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,

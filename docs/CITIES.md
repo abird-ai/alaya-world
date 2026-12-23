@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.74 tool. `city` checks one district. `catalog` checks the
+Use the local dev.75 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -496,6 +496,31 @@ display on a plain street (substitute an existing place and surveyed pose):
     old pier, wharf, bunting and matching drawing and paint tables.
     Retire those together when pre-dev.74 selections leave stock,
     offline and rollback use.
+- [Street gateways 1](../src/city/streets/gateways.ts) (dev.75 and
+  matching worker): `art.gateways` on plain or graded streets. Use
+  `schema:1`, 1–8 `sites` in drawing order. Group with the mounted
+  Details. Only paint and parts within approved mounts are editable.
+  - Grid `center`, yaw `angle` in radians, local +Z faces the viewer.
+    The `range` around `focus` must cover the outer posts plus a 390 m
+    walk window and the whole lantern run (maximum 2,500 m).
+  - `post` is the offset to either side, `base` and `column` are radii.
+    Span both with the `beam` width. The opening is 5.8 m high.
+    Set roof half-width, corner flare, rise and eave/ridge radii.
+    Optional `wings` add two posts and lower bays (4.12 m clearance):
+    `post`, roof `offset` and `beam` are offsets from the gate centre;
+    `half` is roof half-width, `width` the full beam width.
+  - Optional `plaque` inlay: Detail `model` and exact slot `paint` in
+    #RRGGBB. Fit inside X ±2.22, Y 6.04–7.52, Z 1.11–1.4 m.
+  - Optional `lanterns`: run `count` wires along −Z from `start` at
+    `pitch`. Each rises by `sag` from centre `height` to either end
+    at `half`. Give wire radius and color. Hang one Detail at centre
+    plus `pairs` either side, at `spacing` and `lift` per step. Models
+    face grid +Z, with origin 2 cm below the nominal centre attachment
+    plus the step lift. Keep 2.5 m clear below, and match the wire slope.
+  - Charge 640 per gate (1,536 with wings), four per wire and each
+    mounted Detail budget per copy against 8,192. Do not combine with
+    positional `gate`, `lanterns` or their festival and district slots.
+    Retire those when pre-dev.75 stock, offline and rollback use ends.
 - [Wall finishes 1](../src/city/streets/walls.ts) (dev.69 and matching shell):
   `art.walls` has `schema:1` and `groups`. Each group pairs `sites` with
   one to 16 ordered `layers` of `{id,y}` (detail key, metres above the
@@ -925,7 +950,7 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`, `marquees`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`, `marquees`, `gateways`.
   - Layout: `elevation`, `parkland`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Peninsula skyline: `buildings` (dev.71).

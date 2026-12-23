@@ -12,7 +12,7 @@ import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
 import {mappedDrawing} from './perimeter.ts';
 import {readRows} from './streets/rows.ts';
-import {detailBindings,details,marquees,stands,walls} from './details.ts';
+import {detailBindings,details,gateways,marquees,stands,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
@@ -113,7 +113,7 @@ const city = z.strictObject({
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
-    stands:stands.optional(),marquees:marquees.optional(),
+    stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -317,7 +317,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
   if(art.stands&&island)throw new CourtError('Unsupported street stands');
   if(art.marquees&&island)throw new CourtError('Unsupported street marquees');
-  const kit=detailBindings(art.details,byId,art.walls,art.stands,art.marquees);
+  if(art.gateways&&island)throw new CourtError('Unsupported street gateways');
+  const kit=detailBindings(art.details,byId,art.walls,art.stands,art.marquees,art.gateways);
   if (waterfront) {
     if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
     const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
@@ -379,11 +380,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const tram=!!peninsula.districts.tram;
     if(tram!==!!drawings.cableCar||tram!==!!paint.cableCar||tram===!!drawings.festival||
       tram===!!paint.festival||tram&&art.stands)throw new CourtError('Incompatible district drawing');
-    const {pier,wharf,bunting}=peninsula.districts;
-    const mounted=!!art.marquees;
-    if([!!pier,!!wharf,!!bunting,'post' in (drawings.festival??drawings.cableCar!),
-      'blue' in (paint.festival??paint.cableCar!)].some(old=>old===mounted))
+    const {pier,wharf,bunting,gate,lanterns}=peninsula.districts;
+    const sketch=drawings.festival??drawings.cableCar!,swatch=paint.festival??paint.cableCar!;
+    if([!!pier,!!wharf,!!bunting,'post' in sketch,'blue' in swatch].some(old=>old===!!art.marquees))
       throw new CourtError('Expected one marquee selection');
+    if([!!gate,!!lanterns,'flare' in sketch,'jade' in swatch,'gold' in paint.districts].some(old=>old===!!art.gateways))
+      throw new CourtError('Expected one gateway selection');
     const authored='buildings' in peninsula.skyline;
     const d=drawings.victorians,p=paint.victorians;
     if(authored===!!d||authored===!!p||authored!==('stone' in paint.frontage))
