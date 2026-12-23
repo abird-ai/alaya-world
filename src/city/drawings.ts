@@ -312,7 +312,7 @@ export const peninsulaDrawings = z.strictObject({
   victorians:z.union([monuments,streetscape,gabled]).refine(d=>
     d.spire>35&&d.cross>d.spire&&d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&
     d.column<d.ridge&&d.taper*(d.rings-1)<.83&&
-    (!('ray' in d)||d.center+d.sun<d.sky&&d.wave<d.hill&&d.edge<3.56),'Invalid victorians profile'),
+    (!('ray' in d)||d.center+d.sun<d.sky&&d.wave<d.hill&&d.edge<3.56),'Invalid victorians profile').optional(),
   toll:z.strictObject({
     width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
     setback:span,bottom:tube,top:span,column:span,kerb:span,panes:count.min(12),glass:span,rim:span,

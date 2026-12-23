@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.70 tool. `city` checks one district. `catalog` checks the
+Use the local dev.71 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -527,6 +527,32 @@ mapped outlines. A plain street city can use it without a layout:
   the results, not the recipe functions. Check the actual pack and
   physical fit separately; a loft or roof does not define clearance.
 
+### Surveyed skyline models
+
+With dev.71 and its matching shell, `peninsula.skyline.buildings` holds
+1–24 mapped Structure bindings. Use this list **instead of** the four
+positional landmarks and their `victorians` drawing and paint. Keep the
+old inputs together until pre-dev.71 selections leave stock, offline
+and rollback use.
+
+- Give each binding a model ID, center, foot, ordered parts and the
+  matching way if present. Supply the full directed ring and source
+  height once in `peninsula.survey.walls`. Optional `localHeight` changes
+  only the local wall height; do not derive the skyline or access from it.
+  It is a physical selection, never a drawing edit.
+- `art.palettes.frontage` supplies named Structure paint (≤32 slots),
+  including `stone` and `slate` for the island walls. The city carries
+  the models in `art.structures`, not the source recipes.
+- Optional [perimeter](../src/city/perimeter.ts) appends courses in edge
+  order, closing the loop. From `base`, use the first profile whose
+  `above` threshold is strictly below the edge length. Descending
+  thresholds must end at zero. Each course sets `top`, `color`, `rows`,
+  bay `pitch` in metres and `finish` (`classic` or `arcade`).
+- At vertex zero and each `station.every` vertices, rotate the station
+  `model` (Detail rods and boxes) by `angle` radians. Repeat rows expand
+  at compile time. Charge every copy to the final Structure limits.
+  No callbacks or per-frame station construction.
+
 ### Waterfront sites
 
 - dev.36 pairs `art.waterfront` and `art.skypark` with the `marina`
@@ -837,6 +863,7 @@ mapped outlines. A plain street city can use it without a layout:
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`.
   - Layout: `elevation`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
+  - Peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
     Each name starts with a lower-case
     letter and uses up to 48 lower-case letters, digits and hyphens.

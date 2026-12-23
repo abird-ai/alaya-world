@@ -2,10 +2,9 @@ import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
 import {readStreetLayout} from './streets/layout.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
-  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyedWay, circuitWay, serviceWay, surrounds} from './shapes.ts';
+  vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyPoints, surveyedWay, circuitWay, serviceWay, surrounds} from './shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../../packages/sdk/src/relief.ts';
 import {inland} from './inland/layout.ts';
-import {surveyPoints} from './inland/garden-walk.ts';
 import {coast} from './coast/layout.ts';
 import {airport} from './airport/layout.ts';
 import {marina, marinaFootprints} from './marina/layout.ts';
@@ -243,7 +242,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     if (!places.has(span.place)) throw new CourtError('Missing bridge label');
     const selected = peninsulaFootprints(data.peninsula);
     matchSurveys(survey.walls,selected);
-    const mapped = [skyline.steeple,skyline.clock,skyline.glasshouse,skyline.pyramid,skyline.lookout,skyline.rotunda,skyline.tapered];
+    const mapped = [skyline.clock,skyline.glasshouse,skyline.pyramid,skyline.lookout,skyline.rotunda,skyline.tapered,
+      ...('buildings' in skyline?skyline.buildings.map(b=>({way:b.way,foot:b.model.foot!})):[skyline.steeple])];
     for (const {foot:f,way} of survey.walls) {
       const m=mapped.find(({foot:q})=>q.x===f.x && q.z===f.z && q.count===f.count);
       if (m?.way!==way) throw new CourtError('Mismatched skyline way');

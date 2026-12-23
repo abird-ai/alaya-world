@@ -1,5 +1,5 @@
 import {count,fields,range,tuple} from '../design-checks.ts';
-import {distance2,surrounds} from '../shapes.ts';
+import {distance2,surrounds,surveyPoints} from '../shapes.ts';
 import {checkBank,type ConcertDesign} from './concert.ts';
 
 type Pair=[number,number];
@@ -43,13 +43,6 @@ function check(ok:unknown,part:string):asserts ok{
   if(!ok)throw Error('Invalid garden walk '+part);
 }
 const same=(a:P,b:P)=>a.x===b.x&&a.z===b.z;
-export function surveyPoints({foot,steps}:Trace){
-  let x=Math.round(foot.x*100),z=Math.round(foot.z*100);
-  return Array.from({length:foot.count},(_,i)=>{
-    if(i){x+=steps[2*i-2];z+=steps[2*i-1];}
-    return {x:x/100,z:z/100};
-  });
-}
 function outline(rows:Trace[],key:Foot){
   const row=rows.find(({foot:f})=>f.count===key.count&&same(f,key));
   check(row,'outline');

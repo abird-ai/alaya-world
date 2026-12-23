@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {building} from '../perimeter.ts';
 import {readElevation,validSurvey} from '../streets/survey.ts';
 import {slug} from '../../compiler.ts';
 import {balustrade,deck} from '../../../packages/sdk/src/index.ts';
@@ -190,19 +191,22 @@ const lookout = mapped.extend({
   pedestal.height < shaft.height && shaft.height === l.base && l.base < l.spring && l.spring < l.arch &&
   l.arch < l.top && l.top <= cap.base && cap.base < cap.height && flutes.every(f => f.toHeight <= cap.height) &&
   cornice.heights.every((y,i,a) => y <= cap.base && (!i || a[i-1]!+cornice.depth <= y)), 'Invalid lookout profile');
-export const skyline = z.strictObject({
+const profiles = z.strictObject({
   pyramid, lookout, rotunda: mapped.extend({radius: size, columns: z.int().min(4).max(32)}),
   clock: rotated.extend({height: size.min(73), bays: odd, pitch: size, depth: size.min(8)}),
-  glasshouse: rotated.extend({bays: odd.max(13), pitch: size, rise: size}), steeple: rotated,
+  glasshouse: rotated.extend({bays: odd.max(13), pitch: size, rise: size}),
   tapered: mapped.extend({fritAbove: size, ribRange: visibility,
     sections: z.array(z.tuple([size, z.number().positive().max(2)])).min(1).max(32)}),
   hall: anchored.extend({angle, height: size.min(93), portico:z.strictObject({columns:odd, pitch:size, offset:size})}),
   radio: anchored.extend({braces: z.int().min(1).max(12), antenna: z.strictObject({count:z.int().min(1).max(16),pitch:size}),
     shaft: z.array(z.tuple([z.number().min(0).max(500),size,size,size])).min(1).max(16)}),
-  lighthouse: anchored, stadium: foot, pagoda: anchored.extend({height:size.min(28),tiers:z.int().min(1).max(8),
+});
+const legacy=profiles.extend({
+  steeple:rotated,lighthouse: anchored, stadium: foot, pagoda: anchored.extend({height:size.min(28),tiers:z.int().min(1).max(8),
     first:size.min(3),pitch:size.min(2.6),radius:size,taper:size})
     .refine(p=>p.radius-(p.tiers-1)*p.taper>1.46 && p.first+(p.tiers-1)*p.pitch<23,'Invalid pagoda tiers'),
-}).refine(s => {
+});
+export const skyline=z.union([profiles.extend({buildings:z.array(building).min(1).max(24)}),legacy]).refine(s => {
   const ids = Object.values(s).flatMap(m => 'way' in m ? [m.way] : []);
   return new Set(ids).size === ids.length && s.tapered.sections.every(([y],i,a) => !i || y > a[i-1]![0]) &&
     s.radio.shaft.every(([lo,hi],i,a) => lo < hi && (!i || lo === a[i-1]![1]));
@@ -229,5 +233,6 @@ export const peninsula = z.strictObject({survey,mass,terrain:z.union([terrain,el
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
   return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...('gables' in frontages?frontages.gables?.houses.map(h=>h.foot)??[]:[]),
     s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
-    s.steeple.foot,s.hall.foot,s.radio.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot];
+    s.hall.foot,s.radio.foot,...('buildings' in s?s.buildings.map(b=>b.model.foot!):
+      [s.steeple.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot])];
 }

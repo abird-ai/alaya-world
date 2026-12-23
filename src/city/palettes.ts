@@ -136,11 +136,17 @@ const island = z.strictObject({
 
 const monuments='ledge spire cross brick wood arcade mast lamp glass stone base soffit ring';
 const frontagePaint=monuments+' roof orange gold pine blue sun';
+// Structure models name their paint. Only masonry still needs fixed slots.
+const mappedPaint=z.object({trim:color,slate:color,stone:color}).catchall(color).refine(p=>{
+  const names=Object.keys(p);
+  return names.length<=32&&names.every(k=>/^[a-z][a-zA-Z0-9]{0,31}$/.test(k))&&
+    !('pastels' in p)&&!('awnings' in p);
+},'Invalid frontage slots');
 const peninsula = z.strictObject({
   cableCar: palette('blue wheel spoke jade stone column wire silk rail channel '+
     'timber platform cabin pole bench enamel roof base statue wing '+
     'leaf hedge rose lilac'),
-  victorians: z.union([palette(monuments),palette(frontagePaint),palette('step finial '+frontagePaint)]),
+  victorians: z.union([palette(monuments),palette(frontagePaint),palette('step finial '+frontagePaint)]).optional(),
   toll: palette('wall shadow coping road stripe glass door paving stone trim '+
     'joint viewer'),
   flotilla: palette('fur coat').optional(),
@@ -148,7 +154,7 @@ const peninsula = z.strictObject({
   ocean: palette('sea').optional(),
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: palette('gold vermillion pine white slate', {rainbow: 6}),
-  frontage: z.union([palette('trim slate'),palette('trim slate', {pastels: 8, awnings: 6})]),
+  frontage: z.union([mappedPaint,palette('trim slate'),palette('trim slate', {pastels: 8, awnings: 6})]),
   skyline: palette('ivory cream bronze slate plinth stone wing cap rib'),
   wharf: palette('cream navy red oak').optional(),
 });

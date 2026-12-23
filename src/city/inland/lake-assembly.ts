@@ -1,6 +1,5 @@
 import {count,fields,range,tuple} from '../design-checks.ts';
-import {distance2,surrounds} from '../shapes.ts';
-import {surveyPoints} from './garden-walk.ts';
+import {distance2,surrounds,surveyPoints} from '../shapes.ts';
 
 type Pair=[number,number];
 type Triple=[...Pair,number];

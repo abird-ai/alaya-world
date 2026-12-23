@@ -10,6 +10,7 @@ import {estuaryDrawings} from '../src/city/drawings.ts';
 import {circuit} from '../src/city/marina/layout.ts';
 import {gallery, gardenBridge} from '../src/city/marina/gallery.ts';
 import {terrain} from '../src/city/peninsula/layout.ts';
+import {building,mappedDrawing} from '../src/city/perimeter.ts';
 
 test('a pavilion roof shrinks on the way up and stays inside its footprint', () => {
   const roof=estuaryDrawings.shape.bandstandRoof;
@@ -324,6 +325,24 @@ test('a street row selects mapped uses and bounds repeating detail',()=>{
   expect(()=>build({...pattern,retail:['office']})).toThrow(/row selection/);
   expect(()=>build({...pattern,shade:{...pattern.shade,stripe:0}})).toThrow(/row course/);
   expect(()=>build({...pattern,course:{...pattern.course,base:5}})).toThrow(/row course/);
+});
+
+test('perimeter courses select by edge width and repeat stations on directed vertices',()=>{
+  const foot={x:1,z:2,count:4},wall={foot,steps:[800,0,0,300,-800,0]};
+  const course={top:4,finish:'classic',pitch:2,rows:1,color:'stone'};
+  const draft=building.parse({
+    model:{id:'colonnade',center:{x:5,z:3.5},foot,parts:[{kind:'slab',base:{scale:1},y:4,color:'stone'}]},
+    perimeter:{base:0,profiles:[{above:3,courses:[{...course,finish:'arcade'}]},{above:0,courses:[course]}],
+      station:{every:2,angle:0,model:{bounds:[-1,3,-1,1,6,1],budget:2,parts:[
+        {kind:'rod',a:[0,4,0],b:[0,5,0],radius:.1,color:'#aa5566'}]}}},
+  });
+  const {model}=mappedDrawing(draft,[wall]);
+  expect(model.parts.map(p=>p.kind==='face'?p.finish:p.kind)).toEqual([
+    'slab','arcade','rod','classic','arcade','rod','classic']);
+  expect(model.parts[5]).toMatchObject({a:{x:9,y:4,z:5},color:0xaa5566});
+  expect(()=>mappedDrawing(draft,[])).toThrow(/perimeter wall/);
+  draft.perimeter!.profiles[0].courses[0].pitch=.01;
+  expect(()=>mappedDrawing(draft,[wall])).toThrow(/colonnade/);
 });
 
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{

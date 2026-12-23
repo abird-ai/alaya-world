@@ -1,5 +1,5 @@
 import {count,fields,range,tuple} from '../design-checks.ts';
-import {surveyPoints} from './garden-walk.ts';
+import {surveyPoints} from '../shapes.ts';
 
 interface P {x:number;z:number}
 interface Trace {foot:P&{count:number};steps:number[];half:number}

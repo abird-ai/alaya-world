@@ -10,6 +10,7 @@ import {areaParts} from '../../packages/sdk/src/index.ts';
 import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
+import {mappedDrawing} from './perimeter.ts';
 import {readRows} from './streets/rows.ts';
 import {detailBindings,details,walls} from './details.ts';
 import {palettes} from './palettes.ts';
@@ -294,8 +295,10 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const reserved = art.facades.map(m => m.way);
   for(const wall of finishes)if(wall.way!==undefined)reserved.push(wall.way);
   if (peninsula) {
-    reserved.push(peninsula.skyline.steeple.way);
-    structures.push(...skylineModels(peninsula.skyline));
+    const {skyline,survey}=peninsula;
+    structures.push(...skylineModels(skyline));
+    if('buildings' in skyline)structures.push(...skyline.buildings.map(v=>mappedDrawing(v,survey.walls)));
+    else reserved.push(skyline.steeple.way);
   }
   if (downtown) {
     reserved.push(downtown.ion.way);
@@ -370,12 +373,15 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         paint.headlands.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
         ('seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
+    const authored='buildings' in peninsula.skyline;
+    const d=drawings.victorians,p=paint.victorians;
+    if(authored===!!d||authored===!!p||authored!==('stone' in paint.frontage))
+      throw new CourtError('Incompatible skyline drawing');
     const oldRows='row' in peninsula.frontages;
-    if(oldRows===!!art.rows||oldRows!==('ray' in drawings.victorians)||
-      oldRows!==('roof' in paint.victorians)||oldRows!==('pastels' in paint.frontage))
-      throw new CourtError('Incompatible row selection');
+    if(oldRows===!!art.rows||oldRows!==!!(d&&'ray' in d)||oldRows!==!!(p&&'roof' in p)||
+      oldRows!==('pastels' in paint.frontage))throw new CourtError('Incompatible row selection');
     const gables='gables' in peninsula.frontages&&!!peninsula.frontages.gables;
-    if (gables!==('half' in drawings.victorians) || gables!==('step' in paint.victorians))
+    if (gables!==!!(d&&'half' in d) || gables!==!!(p&&'step' in p))
       throw new CourtError('Incompatible gable drawing');
     const {finish:{lamp},toll:{booths}}=peninsula.span;
     kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
@@ -389,7 +395,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const selected = site && {...site,estate,marina,
     peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
-      steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda}},
+      ...('buildings' in s?{sites:s.buildings.map(({model,localHeight})=>({id:model.id,foot:model.foot!,localHeight}))}:
+        {steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda})}},
     downtown: downtown && {...downtown,market:{...downtown.market,spokes:undefined},
       temple:{way:downtown.temple.way,foot:downtown.temple.foot,steps:downtown.temple.steps,sourceHeight:downtown.temple.sourceHeight}},
   };

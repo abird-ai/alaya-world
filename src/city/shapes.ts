@@ -44,6 +44,14 @@ export function trace(line:z.output<typeof point>[]) {
   for (let i=steps.length-1;i>=2;i--) steps[i]-=steps[i-2];
   return {foot:footprint(line),steps};
 }
+export type Trace=ReturnType<typeof trace>;
+export function surveyPoints({foot,steps}:Trace){
+  let x=Math.round(foot.x*100),z=Math.round(foot.z*100);
+  return Array.from({length:foot.count},(_,i)=>{
+    if(i){x+=steps[2*i-2];z+=steps[2*i-1];}
+    return {x:x/100,z:z/100};
+  });
+}
 export const wall = z.strictObject({outline:survey(3,512),sourceHeight:z.number().min(0).max(500)});
 export const outline = z.array(point).min(3).max(256);
 export const clearings = z.array(vicinity.extend({end: point.optional()})).max(32);
