@@ -258,8 +258,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     if (!places.has(span.place)) throw new CourtError('Missing bridge label');
     const selected = peninsulaFootprints(data.peninsula);
     matchSurveys(survey.walls,selected);
-    const mapped = [skyline.clock,skyline.glasshouse,skyline.pyramid,skyline.lookout,skyline.rotunda,skyline.tapered,
-      ...('buildings' in skyline?skyline.buildings.map(b=>({way:b.way,foot:b.model.foot!})):[skyline.steeple])];
+    const mapped = skyline?[skyline.clock,skyline.glasshouse,skyline.pyramid,skyline.lookout,skyline.rotunda,skyline.tapered,
+      ...('buildings' in skyline?skyline.buildings.map(b=>({way:b.way,foot:b.model.foot!})):[skyline.steeple])]:[];
     for (const {foot:f,way} of survey.walls) {
       const m=mapped.find(({foot:q})=>q.x===f.x && q.z===f.z && q.count===f.count);
       if (m?.way!==way) throw new CourtError('Mismatched skyline way');

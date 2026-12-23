@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.79 tool. `city` checks one district. `catalog` checks the
+Use the local dev.80 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -696,7 +696,7 @@ mapped outlines. A plain street city can use it without a layout:
 - Use XZ in the selected grid and heights above the level plinth.
   Scale contours about `center`. Use integer RGB or, with a named
   `palette`, a scalar slot from that group. Plain cities use RGB.
-- dev.22 expands the [skyline](../src/city/peninsula/skyline.ts) and
+- dev.22 expands the [skyline](../src/city/skyline.ts) and
   [downtown roofs](../src/city/downtown/roofs.ts) into this same array.
   Pyramid paints now live in `art.palettes.skyline`. Recompile the
   two layouts with the matching tool and target. The package contains
@@ -705,21 +705,27 @@ mapped outlines. A plain street city can use it without a layout:
 
 ### Surveyed skyline models
 
-With dev.71 and its matching shell, `peninsula.skyline.buildings` holds
-1–24 mapped Structure bindings. Use this list **instead of** the four
-positional landmarks and their `victorians` drawing and paint. Keep the
-old inputs together until pre-dev.71 selections leave stock, offline
-and rollback use.
+[Landmarks 1](../src/city/landmarks.ts) (`art.landmarks`, dev.80 and its
+matching worker) binds models to measured walls independently of a crossing.
 
-- Give each binding a model ID, center, foot, ordered parts and the
-  matching way if present. Supply the full directed ring and source
-  height once in `peninsula.survey.walls`. Optional `localHeight` changes
-  only the local wall height; do not derive the skyline or access from it.
-  It is a physical selection, never a drawing edit.
-- `art.palettes.frontage` supplies named Structure paint (≤32 slots),
-  including `trim` and `slate`. Only legacy island walls require `stone`
-  here. The city carries the models in `art.structures`, not the source
-  recipes.
+- Supply `schema:1`, `walls` and ordered `buildings` on plain streets.
+  Use numeric RGB. The relief selection also supports the eight named
+  `profiles` with skyline paint. They expand before the authored buildings.
+  Keep the combined Structure limit of 32, including direct bindings.
+- One wall per model. Supply the full directed SGC2 `outline` starting at
+  the model foot, its `sourceHeight` and the matching `way` on both sides
+  if present. Survey order does not control draw order. Do not reuse a
+  wall in a finish or crossing. Compiled `art.structures` carries each
+  survey as centimetre steps with its model. Keep that area and any
+  referenced paint groups resident.
+- `height` applies locally and to distant selection; `localHeight` only
+  to local walls. Choose at most one. `whole:true` keeps the full wall
+  at the edge of the relief window. These are selection rules, not paint
+  edits or access grants. Keep `sourceHeight` unchanged.
+- Do not mix with `peninsula.skyline`. Keep the earlier combined survey
+  and skyline reader until pre-dev.80 selections leave stock, offline
+  and rollback use. The positional models before dev.71 still require
+  their matching `victorians` drawing and paint.
 - Optional [perimeter](../src/city/perimeter.ts) appends courses in edge
   order, closing the loop. From `base`, use the first profile whose
   `above` threshold is strictly below the edge length. Descending
@@ -1037,11 +1043,11 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `stands`,
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `stands`,
     `marquees`, `gateways`, `squares`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
-  - Peninsula skyline: `buildings` (dev.71).
+  - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
     Each name starts with a lower-case
     letter and uses up to 48 lower-case letters, digits and hyphens.
@@ -1253,7 +1259,8 @@ and rollback use.
   corner plus inset, with jitter inside the cell. Keep each grid within
   40,000 candidates. Changing its extent changes the planting sequence.
 - [Peninsula](../src/city/peninsula/layout.ts) binds the relief grid, terrain
-  cuts, two crossings, harbor, frontage districts and skyline together.
+  cuts, two crossings and frontage districts. Keep the skyline in
+  [surveyed models](#surveyed-skyline-models).
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.
   Keep distant block sizes and ranges in `art.horizon.mass`, not the foot grid.
@@ -1261,7 +1268,7 @@ and rollback use.
   across it. For Z, x = origin.x + slope × (z − origin.z); for X swap
   axes. First match selects murals and solid versus striped awnings.
 - `peninsula.survey`: one entire SGC2 outline with source height per
-  replacement or skyline selection; include the seven mapped way IDs.
+  crossing replacement. Legacy inventories also include the skyline walls.
   Record whole SGR1 ways in east walk, plaza approach, vista and toll lane
   order before reversing, bridging a gap or cutting a trail. Keep ordinary
   [street borders](#mapped-street-borders) outside this inventory.

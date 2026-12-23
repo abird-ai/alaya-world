@@ -388,6 +388,20 @@ test('masonry finishes use bounded courses independently of shop rows',()=>{
   expect(()=>build({height:32})).toThrow(/masonry course/);
 });
 
+test('surveyed landmarks bind on plain streets without a crossing or a recipe set',()=>{
+  const {region,map,home,pier}=sample();
+  const wall={outline:[[1,2],[9,2],[9,5],[1,5]],sourceHeight:6,way:27,localHeight:9};
+  const model={id:'press',center:{x:5,z:3.5},foot:{x:1,z:2,count:4},
+    parts:[{kind:'loft',base:{scale:1},lo:0,hi:9,color:0x356457}]};
+  const build=(edit={})=>compileCity(region,map.id,{...map,art:{landmarks:{
+    schema:1,walls:[{...wall,...edit}],buildings:[{way:27,model}]}}},[home,pier]);
+  expect(build().art.structures?.[0]?.survey).toEqual({
+    schema:1,steps:[800,0,0,300,-800,0],sourceHeight:6,localHeight:9});
+  expect(()=>build({way:28})).toThrow(/landmark way/);
+  expect(()=>build({height:10})).toThrow(/Conflicting landmark heights/);
+  expect(()=>build({outline:wall.outline.slice(1)})).toThrow(/footprint survey/);
+});
+
 test('perimeter courses select by edge width and repeat stations on directed vertices',()=>{
   const foot={x:1,z:2,count:4},wall={foot,steps:[800,0,0,300,-800,0]};
   const course={top:4,finish:'classic',pitch:2,rows:1,color:'stone'};

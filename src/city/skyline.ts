@@ -1,8 +1,8 @@
 import type {z} from 'zod';
-import type {skyline} from './layout.ts';
-import {along, assembly, at, circle, plan, radial, square} from '../structures.ts';
+import type {profiles} from './landmarks.ts';
+import {along, assembly, at, circle, plan, radial, square} from './structures.ts';
 
-type Models = z.output<typeof skyline>;
+type Models = z.output<typeof profiles>;
 const sides = [-1,1];
 function pyramid(m: Models['pyramid']) {
   const b = assembly('pyramid',m,'skyline'), q = plan(m.center,m.angle);

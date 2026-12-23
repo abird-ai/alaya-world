@@ -14,7 +14,8 @@ const perimeter=z.strictObject({
   station:z.strictObject({every:z.int().min(1).max(256),angle,model:z.unknown()}).optional(),
 }).refine(({profiles:p})=>p.at(-1)!.above===0&&p.every((v,i)=>!i||v.above<p[i-1].above),'Unordered edge profiles');
 
-export const building=binding.safeExtend({localHeight:size.max(500).optional(),perimeter:perimeter.optional()});
+export const drawing=binding.safeExtend({perimeter:perimeter.optional()});
+export const building=drawing.safeExtend({localHeight:size.max(500).optional()});
 export function mappedDrawing({perimeter,localHeight:_,...input}:z.output<typeof building>,walls:Trace[]):Binding {
   if(!perimeter)return input;
   const {model}=input,foot=model.foot!;

@@ -10,6 +10,7 @@ import {areaParts} from '../../packages/sdk/src/index.ts';
 import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
+import {landmarks,landmarkModels,type SurveyedBinding} from './landmarks.ts';
 import {mappedDrawing} from './perimeter.ts';
 import {readHorizon} from './streets/horizon.ts';
 import {readMasonry,readRows} from './streets/rows.ts';
@@ -17,7 +18,7 @@ import {detailBindings,details,gateways,marquees,squares,stands,walls} from './d
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
 import {binding, checkBindings, compact} from './structures.ts';
-import {skylineModels} from './peninsula/skyline.ts';
+import {skylineModels} from './skyline.ts';
 import {roofModels} from './downtown/roofs.ts';
 import {suspension, crossingModels} from './peninsula/spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './marina/waterfront.ts';
@@ -128,6 +129,7 @@ const city = z.strictObject({
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
+    landmarks:landmarks.optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -195,7 +197,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const finishes=data.art.walls?.groups.flatMap(group=>group.sites)??[];
   const surveyed=data.art.waterfront && hotel ? [...waterfrontFootprints(data.art.waterfront),...hotel.joins] : [];
   for(const wall of finishes)surveyed.push(wall.foot);
-  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,surveyed,data.scene==='streets');
+  const inventory=data.art.landmarks;
+  const footprints=inventory?[...surveyed,...inventory.walls.map(w=>w.foot)]:surveyed;
+  const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,footprints,data.scene==='streets');
   if (data.scene==='streets'&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   if (site?.elevation && (data.scene!=='streets'||data.packs.relief?.bytes!==surveyBytes(site.elevation.grid)))
@@ -290,7 +294,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       ((promenade || crossing || trails === 'promenade') && !site?.marina) ||
       (coast && !site?.coast)) throw new CourtError('Missing visit dependency');
   }
-  const {layout:_file,art:{waterfront,...art},...map} = data;
+  const {layout:_file,art:{waterfront,landmarks:_landmarks,...art},...map} = data;
   if (!!site?.marina !== !!waterfront || !!waterfront !== !!hotel || waterfront && !paint)
     throw new CourtError('Missing waterfront layout or design');
   const marina = site?.marina && waterfront && paint && hotel &&
@@ -304,11 +308,14 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const run = marina?.runs.find(r=>r.way===way);
     if (run && width!==undefined && width!==2*run.half) throw new CourtError('Crossing width mismatch: '+way);
   }
-  const structures = [...art.structures ?? []];
+  const structures:SurveyedBinding[] = [...art.structures ?? []];
   const peninsula = site?.peninsula, downtown = site?.downtown;
   const reserved = art.facades.map(m => m.way);
   for(const wall of finishes)if(wall.way!==undefined)reserved.push(wall.way);
-  if (peninsula) {
+  if (inventory&&island||peninsula&&!!inventory===!!peninsula.skyline)
+    throw new CourtError('Incompatible landmark selection');
+  if (inventory)structures.push(...landmarkModels(inventory));
+  if (peninsula?.skyline) {
     const {skyline,survey}=peninsula;
     structures.push(...skylineModels(skyline));
     if('buildings' in skyline)structures.push(...skyline.buildings.map(v=>mappedDrawing(v,survey.walls)));
@@ -407,7 +414,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       .some(old=>old===!!art.gateways))throw new CourtError('Expected one gateway selection');
     if([!!column,!!flags,'step' in sketch,'statue' in swatch,!!paint.districts].some(old=>old===!!art.squares))
       throw new CourtError('Expected one square selection');
-    const authored='buildings' in peninsula.skyline,{frontages}=peninsula;
+    const authored=!peninsula.skyline||'buildings' in peninsula.skyline,{frontages}=peninsula;
     const d=drawings.victorians,p=paint.victorians;
     if(authored===!!d||authored===!!p||!authored&&(!frontages||
       !('pastels' in paint.frontage)&&Object.keys(paint.frontage).length!==2))
@@ -430,7 +437,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   }
   kit.check();
   const selected = site && {...site,estate,marina,
-    peninsula: peninsula && s && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:{
+    peninsula: peninsula && crossings && {...peninsula,span:{...peninsula.span,structure:crossings.main},bay:crossings.bay,skyline:s&&{
       hall:{foot:s.hall.foot,height:s.hall.height},radio:{foot:s.radio.foot},clock:{way:s.clock.way,height:s.clock.height},
       ...('buildings' in s?{sites:s.buildings.map(({model,localHeight})=>({id:model.id,foot:model.foot!,localHeight}))}:
         {steeple:s.steeple,lighthouse:s.lighthouse,stadium:s.stadium,pagoda:s.pagoda})}},
