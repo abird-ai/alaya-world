@@ -136,8 +136,8 @@ const island = z.strictObject({
 
 const monuments='ledge spire cross brick wood arcade mast lamp glass stone base soffit ring';
 const frontagePaint=monuments+' roof orange gold pine blue sun';
-// Structure models name their paint. Only masonry still needs fixed slots.
-const mappedPaint=z.object({trim:color,slate:color,stone:color}).catchall(color).refine(p=>{
+// Keep the old stone slot in place for byte-identical peninsula reassembly.
+const mappedPaint=z.object({trim:color,slate:color,stone:color.optional()}).catchall(color).refine(p=>{
   const names=Object.keys(p);
   return names.length<=32&&names.every(k=>/^[a-z][a-zA-Z0-9]{0,31}$/.test(k))&&
     !('pastels' in p)&&!('awnings' in p);
@@ -157,7 +157,7 @@ const peninsula = z.strictObject({
   ocean: palette('sea').optional(),
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: z.union([palette('gold vermillion pine white slate', {rainbow: 6}),palette('white slate',{rainbow:6})]).optional(),
-  frontage: z.union([mappedPaint,palette('trim slate'),palette('trim slate', {pastels: 8, awnings: 6})]),
+  frontage: z.union([mappedPaint,palette('trim slate', {pastels: 8, awnings: 6})]),
   skyline: palette('ivory cream bronze slate plinth stone wing cap rib'),
   wharf: palette('cream navy red oak').optional(),
 });

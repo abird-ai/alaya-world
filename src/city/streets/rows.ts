@@ -50,3 +50,24 @@ export function readRows(input:unknown){
     throw Error('Invalid row mural');
   return plan;
 }
+
+export interface StreetMasonry {
+  schema:1;
+  zones:{bounds:Box;floor:number;drop:number;rise:number;ruins?:number;
+    paint:{wall:number;coping:number;roof:number}}[];
+}
+
+// First matching zone wins. Finishes never supply a footprint or support.
+export function readMasonry(input:unknown){
+  const plan=input as StreetMasonry;
+  if(!fields(plan,2)||plan.schema!==1||!Array.isArray(plan.zones)||!count(plan.zones.length,1,16))
+    throw Error('Invalid street masonry');
+  for(const zone of plan.zones){
+    if(!zone||!fields(zone,5+Number(zone.ruins!==undefined))||!box(zone.bounds)||
+      !range(zone.floor,2,10)||!range(zone.drop,.05,.75)||!range(zone.rise,.05,.6)||
+      zone.ruins!==undefined&&!range(zone.ruins,1,8))throw Error('Invalid masonry course');
+    const {wall,coping,roof}=zone.paint??{};
+    if(!fields(zone.paint,3)||![wall,coping,roof].every(color))throw Error('Invalid masonry paint');
+  }
+  return plan;
+}

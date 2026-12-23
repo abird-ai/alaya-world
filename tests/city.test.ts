@@ -358,6 +358,19 @@ test('a street row selects mapped uses and bounds repeating detail',()=>{
   expect(()=>build({...pattern,course:{...pattern.course,base:5}})).toThrow(/row course/);
 });
 
+test('masonry finishes use bounded courses independently of shop rows',()=>{
+  const {region,map,home,pier}=sample();
+  const zone={bounds:{west:0,north:0,east:21,south:17},floor:4,drop:.3,rise:.2,
+    paint:{wall:'#b93834',coping:'#2d6b71',roof:'#774126'}};
+  const build=(edit={})=>compileCity(region,map.id,{...map,
+    art:{masonry:{schema:1,zones:[{...zone,...edit}]}}},[home,pier]);
+  expect(build().art.masonry?.zones[0]!.paint.wall).toBe(0xb93834);
+  expect(()=>build({bounds:{...zone.bounds,east:0}})).toThrow(/masonry course/);
+  expect(()=>build({floor:0})).toThrow(/masonry course/);
+  expect(()=>build({ruins:90})).toThrow(/masonry course/);
+  expect(()=>build({height:32})).toThrow(/masonry course/);
+});
+
 test('perimeter courses select by edge width and repeat stations on directed vertices',()=>{
   const foot={x:1,z:2,count:4},wall={foot,steps:[800,0,0,300,-800,0]};
   const course={top:4,finish:'classic',pitch:2,rows:1,color:'stone'};

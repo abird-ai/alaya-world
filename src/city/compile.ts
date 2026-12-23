@@ -11,7 +11,7 @@ import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
 import {mappedDrawing} from './perimeter.ts';
-import {readRows} from './streets/rows.ts';
+import {readMasonry,readRows} from './streets/rows.ts';
 import {detailBindings,details,gateways,marquees,squares,stands,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
@@ -87,6 +87,12 @@ const lettering = z.strictObject({
   departures:lines(11), pairs:lines(4), shops:lines(5), entry:lines(1),
 }).partial();
 const colors=z.array(color).min(1).max(16);
+const masonry=z.looseObject({zones:z.array(z.looseObject({
+  paint:z.strictObject({wall:color,coping:color,roof:color}),
+})).max(16)}).transform((plan,ctx)=>{
+  try{return readMasonry(plan);}
+  catch(e){ctx.addIssue({code:'custom',message:String(e)});return z.NEVER;}
+});
 const rows=z.looseObject({
   paint:z.strictObject({homes:colors,stores:colors,awnings:colors,trim:color,roof:color,slate:color}),
   mural:z.looseObject({colors}).optional(),
@@ -113,7 +119,7 @@ const city = z.strictObject({
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
-    stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
+    masonry:masonry.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -315,6 +321,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const s = peninsula?.skyline;
   if (!!peninsula !== !!suspension) throw new CourtError('Missing crossing alignment or design');
   const crossings = peninsula && suspension && crossingModels(peninsula,suspension);
+  if(art.masonry&&island)throw new CourtError('Unsupported street masonry');
   if(art.stands&&island)throw new CourtError('Unsupported street stands');
   if(art.marquees&&island)throw new CourtError('Unsupported street marquees');
   if(art.gateways&&island)throw new CourtError('Unsupported street gateways');
@@ -390,14 +397,17 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       .some(old=>old===!!art.gateways))throw new CourtError('Expected one gateway selection');
     if([!!column,!!flags,'step' in sketch,'statue' in swatch,!!paint.districts].some(old=>old===!!art.squares))
       throw new CourtError('Expected one square selection');
-    const authored='buildings' in peninsula.skyline;
+    const authored='buildings' in peninsula.skyline,{frontages}=peninsula;
     const d=drawings.victorians,p=paint.victorians;
-    if(authored===!!d||authored===!!p||authored!==('stone' in paint.frontage))
+    if(authored===!!d||authored===!!p||!authored&&(!frontages||
+      !('pastels' in paint.frontage)&&Object.keys(paint.frontage).length!==2))
       throw new CourtError('Incompatible skyline drawing');
-    const oldRows='row' in peninsula.frontages;
+    if(frontages&&(art.masonry||authored!==('stone' in paint.frontage)))
+      throw new CourtError('Incompatible masonry selection');
+    const oldRows=!!frontages&&'row' in frontages;
     if(oldRows===!!art.rows||oldRows!==!!(d&&'ray' in d)||oldRows!==!!(p&&'roof' in p)||
       oldRows!==('pastels' in paint.frontage))throw new CourtError('Incompatible row selection');
-    const gables='gables' in peninsula.frontages&&!!peninsula.frontages.gables;
+    const gables=!!frontages&&'gables' in frontages&&!!frontages.gables;
     if (gables!==!!(d&&'half' in d) || gables!==!!(p&&'step' in p))
       throw new CourtError('Incompatible gable drawing');
     const {finish:{lamp},toll:{booths}}=peninsula.span;

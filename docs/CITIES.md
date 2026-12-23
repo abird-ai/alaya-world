@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.77 tool. `city` checks one district. `catalog` checks the
+Use the local dev.78 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -434,10 +434,28 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 
 ### Replaceable local models
 
+Use [Street Masonry 1](../src/city/streets/rows.ts) for a district of
+coursed walls (`art.masonry`, dev.78 and matching worker). Works on
+plain streets and peninsulas, independently of `art.rows`.
+
+- `schema:1`, 1–16 ordered `zones`. The first open `bounds` rectangle
+  (`west,north,east,south` in grid metres) containing the first mapped
+  vertex wins. Keep the whole area resident. Explicit models, wall
+  finishes and landmarks take precedence over masonry.
+- Repeat a classic course every `floor` metres (2–10), rounding the
+  number of storeys up. The coping starts `drop` (0.05–0.75 m) below
+  the roof and ends `rise` (0.05–0.6 m) above it. Optional `ruins`
+  (1–8 m) replaces the drawn height only for mapped ruins. Keep the
+  original footprint, foundation and camera ceiling.
+- Only existing `paint` slots (`wall,coping,roof`, #RRGGBB) can change
+  in place. Never mix with `peninsula.frontages.compound`. Keep that
+  older box and its paired paint reader until pre-dev.78 selections
+  leave stock, offline and rollback support.
+
 For repeated low-rise façades use [Street Rows 1](../src/city/streets/rows.ts)
 (`art.rows`, dev.70 and matching shell). No site kit required.
 
-- Apply after explicit models, surveyed walls and landmarks. Match
+- Apply after explicit models, surveyed walls, landmarks and masonry. Match
   `uses`, `course.min`–`max` height and optional `extent` at the first
   mapped vertex. That vertex also seeds the paint. Keep the owning area
   resident: the far end of an edge need not lie inside the box.
@@ -676,8 +694,9 @@ and rollback use.
   only the local wall height; do not derive the skyline or access from it.
   It is a physical selection, never a drawing edit.
 - `art.palettes.frontage` supplies named Structure paint (≤32 slots),
-  including `stone` and `slate` for the island walls. The city carries
-  the models in `art.structures`, not the source recipes.
+  including `trim` and `slate`. Only legacy island walls require `stone`
+  here. The city carries the models in `art.structures`, not the source
+  recipes.
 - Optional [perimeter](../src/city/perimeter.ts) appends courses in edge
   order, closing the loop. From `base`, use the first profile whose
   `above` threshold is strictly below the edge length. Descending
@@ -995,7 +1014,7 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`,
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `stands`,
     `marquees`, `gateways`, `squares`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
@@ -1215,7 +1234,7 @@ and rollback use.
   Grade samples are unique grid vertices, with height in decimetres.
   `ocean` fades swell from west to east.
   Keep distant block sizes and ranges in `mass`, not the foot grid.
-  Frontage corridors use an open interval on `axis` and a half-width
+  Legacy frontage corridors use an open interval on `axis` and a half-width
   across it. For Z, x = origin.x + slope × (z − origin.z); for X swap
   axes. First match selects murals and solid versus striped awnings.
 - `peninsula.survey`: one entire SGC2 outline with source height per
