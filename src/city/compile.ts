@@ -31,7 +31,7 @@ import {readGardenWalk} from './inland/garden-walk.ts';
 import {readJourney} from './inland/journey.ts';
 import {readLake} from './inland/lake-assembly.ts';
 import {readHill} from './inland/hill-assembly.ts';
-import {compileLayout} from './layout.ts';
+import {compileLayout,requiresStreetLayers} from './layout.ts';
 import {seatMount} from './airport/fitout.ts';
 import {skypark,skyparkModels} from './marina/terrace.ts';
 import {color, group, label, way} from './shapes.ts';
@@ -429,8 +429,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     }else if(drawings.cableCar||drawings.festival||paint.cableCar||paint.festival||paint.districts)
       throw new CourtError('Unexpected legacy district drawing');
     const {skyline,frontages}=peninsula,{frontage}=paint;
-    const selected=!!(skyline||inventory);
-    if(!selected&&(peninsula.terrain||districts||frontages||art.structures)||
+    const bundled=requiresStreetLayers(peninsula),selected=!!(skyline||inventory);
+    if(!selected&&(bundled||art.structures)||
       !!frontage!==selected||!!paint.skyline!==selected)throw new CourtError('Incompatible landmark selection');
     const authored=!skyline||'buildings' in skyline;
     const d=drawings.victorians,p=paint.victorians;
@@ -440,7 +440,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     if(frontages&&(art.masonry||!frontage||authored!==('stone' in frontage)))
       throw new CourtError('Incompatible masonry selection');
     const oldRows=!!frontages&&'row' in frontages;
-    if(oldRows===!!art.rows||oldRows!==!!(d&&'ray' in d)||oldRows!==!!(p&&'roof' in p)||
+    if(bundled&&oldRows===!!art.rows||oldRows!==!!(d&&'ray' in d)||oldRows!==!!(p&&'roof' in p)||
       oldRows!==!!(frontage&&'pastels' in frontage))throw new CourtError('Incompatible row selection');
     const gables=!!frontages&&'gables' in frontages&&!!frontages.gables;
     if (gables!==!!(d&&'half' in d) || gables!==!!(p&&'step' in p))

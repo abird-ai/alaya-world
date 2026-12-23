@@ -141,6 +141,11 @@ const layout = z.strictObject({
   peninsula: peninsula.optional(), landing:z.unknown().optional(), elevation:z.unknown().optional(),
 });
 
+// Earlier crossings selected landmarks, facade rows and park planting as a set.
+export function requiresStreetLayers({terrain,districts,frontages}:z.output<typeof peninsula>){
+  return !!(terrain||districts||frontages);
+}
+
 export function compileLayout(source: unknown, frame: string, places: ReadonlyMap<string,unknown>,
   groups: Record<string,number[]> | undefined, buses: boolean, surveyed: z.output<typeof foot>[] = [], plain=false) {
   const parsed = layout.safeParse(source);
@@ -246,7 +251,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     if(districts ? span.wallRange!==undefined : span.wallRange===undefined||skyline)
       throw new CourtError('Expected one survey wall range');
     const {forest,clearings,border,bends}=districts??{};
-    if (!!forest!==!!clearings||!!forest===(data.parkland!==undefined)) throw new CourtError('Expected one parkland selection');
+    if (requiresStreetLayers(data.peninsula) &&
+        (!!forest!==!!clearings || !!forest===(data.parkland!==undefined)))
+      throw new CourtError('Expected one parkland selection');
     const join=data.peninsula.span.connection;
     if (join) {
       if (data.groups.tollLanes) throw new CourtError('Duplicate toll lane selection');

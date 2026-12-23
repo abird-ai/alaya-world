@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.84 tool. `city` checks one district. `catalog` checks the
+Use the local dev.85 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -352,6 +352,11 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   select `layout.parkland` on ordinary streets or a peninsula. Works alone
   or with a walk, landing or survey. Keep its area resident. Edits move
   solid trunks and require a new physical selection.
+- With dev.85 and its shell, a crossing using `layout.elevation` and
+  `span.wallRange` without legacy frontages can omit `layout.parkland`,
+  `art.rows` or both. Remove the matching area entries. Without parkland
+  the grid adds no stems or contacts. Keep mapped and roadside planting,
+  and check new sign clearances. Older layouts still require both layers.
 - `schema:1`, integer `seed` (0–65535) and `step` (10–50 m), `jitter`
   (0 to half the step minus 1 m), `range` (80–500 m, less than 32 steps)
   and `detail` (50 m to range). Beyond detail, reduce foliage only.
@@ -499,8 +504,11 @@ For repeated low-rise façades use [Street Rows 1](../src/city/streets/rows.ts)
   Mural colors in order: alternating rays, front and back crests, disc.
   Paint uses #RRGGBB. Repaint existing slots without changing the
   pattern, its extent or its costs. No collision, grading or access edits.
-- Select these rules or the older peninsula rows with their corresponding
-  drawing and paint, never both. Keep the old adapter until pre-dev.70
+- Where [independent layers](#mapped-parkland) are supported, omit
+  `art.rows` to use ordinary buildings on unclaimed walls. This changes
+  the drawing, not mapped heights or access. Otherwise select these rules
+  or the older peninsula rows with their corresponding drawing and paint,
+  never both. Keep the old adapter until pre-dev.70
   selections leave stock, offline and rollback support.
 
 Use `art.details` inline or put the dictionary in `details.json`. A key names
