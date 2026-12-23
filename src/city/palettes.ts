@@ -146,7 +146,8 @@ const peninsula = z.strictObject({
   cableCar: palette('blue wheel spoke jade stone column wire silk rail channel '+
     'timber platform cabin pole bench enamel roof base statue wing '+
     'leaf hedge rose lilac').optional(),
-  festival:palette('blue wheel spoke jade stone column wire silk base statue wing leaf hedge rose lilac').optional(),
+  festival:z.union([palette('blue wheel spoke jade stone column wire silk base statue wing leaf hedge rose lilac'),
+    palette('jade stone column wire silk base statue wing leaf hedge rose lilac')]).optional(),
   victorians: z.union([palette(monuments),palette(frontagePaint),palette('step finial '+frontagePaint)]).optional(),
   toll: palette('wall shadow coping road stripe glass door paving stone trim '+
     'joint viewer'),

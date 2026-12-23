@@ -146,12 +146,12 @@ const harbor = z.strictObject({
 const marquee = pose.extend({text: label, width: size.min(2).max(40), bottom: size.min(2).max(20)});
 const districts = z.strictObject({
   range:visibility,
-  bunting:z.strictObject({count:sections,pitch:interval,half:size.max(20),pennants:sections}),
+  bunting:z.strictObject({count:sections,pitch:interval,half:size.max(20),pennants:sections}).optional(),
   lanterns:z.strictObject({count:sections,pitch:interval,start:size,pairs:z.int().min(1).max(8),spacing:size.min(1)})
     .refine(l=>l.pairs*l.spacing<6,'Lantern outside wire'),
   border:z.strictObject({pitch:size.min(1),offset:size.max(12),clear:size,margin:size.max(4),tint:color})
     .refine(b=>b.clear<b.offset,'Border inside road'),
-  pier: marquee, wharf: marquee, gate: pose.extend({focus: point}),
+  pier: marquee.optional(), wharf: marquee.optional(), gate: pose.extend({focus: point}),
   tram: pose.extend({range:visibility,offset:size.max(4),gauge:size.max(1),focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}).optional(),
   column: pose, flags: z.strictObject({focus: point, poles: z.array(point).max(32)}),
   bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64).optional(),

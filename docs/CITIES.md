@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.73 tool. `city` checks one district. `catalog` checks the
+Use the local dev.74 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -473,6 +473,29 @@ display on a plain street (substitute an existing place and surveyed pose):
   - Use `festival` for remaining district paint and drawings. Keep
     positional `tram` with both `cableCar` tables and no stands until
     pre-dev.72 selections leave stock, offline and rollback use.
+- [Street marquees 1](../src/city/streets/marquees.ts) (dev.74 and
+  matching worker): `art.marquees` on plain streets or a peninsula.
+  Use `schema:1` and 1–16 `sites` in draw order. Group with the crest
+  drawings. Each site covers its whole range, including both posts.
+  - `center` in grid metres, yaw `angle` in radians, local +Z toward the
+    viewer. Give the 4:1 panel a `width` (2–40 m), `bottom` (2.5–20 m),
+    `post` radius (0.04–0.17 m) and `range` (390.3 m plus half the width
+    through 2,500 m). Supply nonblank `text` (≤48 characters) and
+    `paint:{board,pole,cap}` in #RRGGBB.
+  - Optional `bunting`: string `count` ropes back along −Z at `pitch`.
+    Give each a `half` span, `height`, `rope` radius and `pennants`
+    per rope. `width` is a fraction of a pennant interval; `tip` is
+    the lower height. Cycle through 1–8 `colors` from the left.
+  - Optional `crest`: Detail key `model`, exact slot `paint` and local
+    six-value camera `box` enclosing the solid core inside the model.
+    Keep the model inside the sign width, within ±1 m of the panel plane,
+    from the panel bottom to at most 8 m above its top.
+  - Charge 64 per sign, each Detail budget and `count × (pennants + 2)`
+    against 4,096 units. Only lettering, existing paint and parts in
+    the approved crest can change as presentation. Never mix with the
+    old pier, wharf, bunting and matching drawing and paint tables.
+    Retire those together when pre-dev.74 selections leave stock,
+    offline and rollback use.
 - [Wall finishes 1](../src/city/streets/walls.ts) (dev.69 and matching shell):
   `art.walls` has `schema:1` and `groups`. Each group pairs `sites` with
   one to 16 ordered `layers` of `{id,y}` (detail key, metres above the
@@ -902,7 +925,7 @@ and rollback use.
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`, `marquees`.
   - Layout: `elevation`, `parkland`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Peninsula skyline: `buildings` (dev.71).

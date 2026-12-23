@@ -1,6 +1,6 @@
 {
   "name": "@alaya/world",
-  "version": "0.1.0-dev.73",
+  "version": "0.1.0-dev.74",
   "private": true,
   "type": "module",
   "description": "Local authoring tools for Ālaya World cities and outdoor court previews",

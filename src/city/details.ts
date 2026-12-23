@@ -3,6 +3,7 @@ import {displayPaint} from '../../packages/sdk/src/detail.ts';
 import {angle,color,compileDetail,point,type Detail} from '../../packages/sdk/src/index.ts';
 import {CourtError,slug} from '../compiler.ts';
 import {pose,trace,visibility,wall,way} from './shapes.ts';
+import {marqueeMounts,type StreetMarquees} from './streets/marquees.ts';
 import {standMounts,type StreetStands} from './streets/stands.ts';
 import {wallMounts,type WallFinishes} from './streets/walls.ts';
 
@@ -17,6 +18,12 @@ export const details=z.record(slug,z.strictObject({place:slug,
 
 const slot=z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/);
 const paint=z.record(slot,color),n=z.number();
+export const marquees=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
+  range:n,width:n,bottom:n,text:z.string(),post:n,paint:z.strictObject({board:color,pole:color,cap:color}),
+  bunting:z.strictObject({count:n,pitch:n,half:n,pennants:n,height:n,tip:n,rope:n,width:n,
+    colors:z.array(color).max(8)}).optional(),
+  crest:z.strictObject({model:slug,box:z.array(n).length(6),paint}).optional(),
+})).max(16)});
 export const stands=z.strictObject({schema:z.literal(1),sites:z.array(pose.extend({
   focus:point,range:n,contact:z.tuple([n,n,n]),model:slug,paint,
   pad:z.strictObject({radius:n,lo:n,hi:n,sides:n,color:slot}).optional(),
@@ -32,7 +39,7 @@ export const walls=z.strictObject({schema:z.literal(1),groups:z.array(z.strictOb
 })).min(1).max(32)});
 
 export function detailBindings(library:z.output<typeof details>={},places:ReadonlyMap<string,unknown>,
-  plan?:WallFinishes,ground?:StreetStands) {
+  plan?:WallFinishes,ground?:StreetStands,signs?:StreetMarquees) {
   const unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
   function resolve(id:string){
@@ -49,6 +56,7 @@ export function detailBindings(library:z.output<typeof details>={},places:Readon
   }
   if(plan)wallMounts(plan,resolve);
   if(ground)standMounts(ground,resolve);
+  if(signs)marqueeMounts(signs,resolve);
   let budget=0;
   for (const [id,{instances}] of Object.entries(library)) if (instances) {
     const model=library[id]!.model;

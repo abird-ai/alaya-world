@@ -376,6 +376,24 @@ test('street stands keep their models, contacts and inlays in one visibility win
   expect(()=>build(...Array(24).fill(site))).toThrow(/budget/);
 });
 
+test('marquees charge each crest and keep pennants and post contacts inside the window',()=>{
+  const {region,map,home,pier}=sample();
+  const model={bounds:[-1,5,-.2,1,6,.2],budget:256,slots:['ink'],parts:[
+    {kind:'box',a:[-1,5,-.2],b:[1,6,.2],color:'ink'}]};
+  const crest={model:'seal',paint:{ink:'#883311'},box:model.bounds};
+  const bunting={count:8,pitch:20,half:4,pennants:10,height:4,tip:3,rope:.03,width:.7,colors:['#ffffcc']};
+  const site={center:{x:0,z:0},angle:0,width:8,bottom:3,post:.15,range:420,text:'PIER',crest,bunting,
+    paint:{board:'#eef2bc',pole:'#333333',cap:'#556677'}};
+  const build=(...sites:unknown[])=>compileCity(region,'sample',{...map,art:{
+    details:{seal:{place:pier.id,model}},marquees:{schema:1,sites}}},[home,pier]);
+  expect(build(site).art.marquees?.sites[0].bunting?.colors).toEqual([0xffffcc]);
+  expect(()=>build({...site,range:393})).toThrow(/marquee mount/);
+  expect(()=>build({...site,bunting:{...bunting,count:22}})).toThrow(/bunting/);
+  expect(()=>build({...site,crest:{...crest,box:[-1,4,-.2,1,6,.2]}})).toThrow(/outside mount/);
+  expect(()=>build({...site,crest:{...crest,paint:{}}})).toThrow(/paint/);
+  expect(()=>build(...Array(10).fill(site))).toThrow(/budget/);
+});
+
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
   const {region,map,home,pier}=sample();
   const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,
