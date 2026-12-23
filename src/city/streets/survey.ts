@@ -9,6 +9,7 @@ export interface Elevation extends Survey {
   schema:1;paint:{land:number;water:number;park:number;bank:number;sea:number};
   ocean?:{west:number;east:number};
   shore?:Shore;
+  view?:{seaExtent:number;treeDetail?:number};
 }
 
 interface Point {x:number;z:number}
@@ -58,9 +59,13 @@ export function validSurvey({grid,grade}:Survey){
 
 export function readElevation(source:unknown){
   const plan=source as Elevation;
-  if(!plan||plan.schema!==1||!fields(plan,4+Number(plan.ocean!==undefined)+Number(plan.shore!==undefined))||!validSurvey(plan))
+  if(!plan||plan.schema!==1||!validSurvey(plan))throw Error('Invalid elevation survey');
+  const {paint,ocean,shore,view}=plan;
+  if(!fields(plan,4+Number(ocean!==undefined)+Number(shore!==undefined)+Number(view!==undefined)))
     throw Error('Invalid elevation survey');
-  const {paint,ocean,shore}=plan;
+  if(view!==undefined&&(!view||!fields(view,1+Number(view.treeDetail!==undefined))||
+    !range(view.seaExtent,1000,14000)||view.treeDetail!==undefined&&!range(view.treeDetail,125,500)))
+    throw Error('Invalid survey view');
   if(shore!==undefined&&!validShore(shore))throw Error('Invalid survey shore');
   if(!fields(paint,5)||![paint.land,paint.water,paint.park,paint.bank,paint.sea].every(color))
     throw Error('Invalid elevation paint');

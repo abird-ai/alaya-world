@@ -178,7 +178,7 @@ const survey = z.strictObject({
 const elevation=z.unknown().transform((source,ctx)=>{
   try {
     const plan=readElevation(source);
-    if(plan.ocean)return {...plan,ocean:plan.ocean};
+    if(plan.ocean&&!plan.view)return {...plan,ocean:plan.ocean};
   } catch { /* Report at the selected terrain slot. */ }
   ctx.addIssue({code:'custom',message:'Expected a coastal survey with ocean bounds'});
   return z.NEVER;

@@ -205,6 +205,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   const survey=site?.elevation??site?.peninsula?.terrain;
+  if(site?.elevation?.view&&(!data.visit||site.elevation.view.seaExtent<data.visit.range+500))
+    throw new CourtError('Sea extent must cover the visit');
   if (survey && (island||data.scene!=='streets'&&!site?.peninsula||data.packs.relief?.bytes!==surveyBytes(survey.grid)))
     throw new CourtError('Missing or mismatched elevation pack');
   if (site?.landing) {

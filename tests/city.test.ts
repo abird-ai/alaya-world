@@ -243,7 +243,10 @@ test('a street survey binds its own grades and optional ocean, without a crossin
   expect(()=>build({...elevation,ocean,grade:[[20,20,90],[20,20,80]]})).toThrow(/survey/);
   const shore={schema:1 as const,range:300,cut:.08,drop:.2,slope:6,sand:7,dune:8,shades:[],
     beaches:[{north:-60,south:40,origin:{x:0,z:0},slope:.3,side:'east' as const}]};
-  const coast={...elevation,ocean,shore};
+  const coast={...elevation,ocean,shore,view:{seaExtent:1900,treeDetail:125}};
+  expect(()=>build({...coast,view:{seaExtent:1899}})).toThrow(/Sea extent/);
+  expect(()=>build({...coast,view:{seaExtent:1900,treeDetail:0}})).toThrow(/survey view/);
+  expect(()=>build({...coast,view:{seaExtent:1900,access:true}})).toThrow(/survey view/);
   expect(cityCatalog([build(coast)]).cities.sample?.layout?.elevation).toEqual(coast);
   expect(()=>build({...coast,shore:{...shore,access:true}})).toThrow(/shore/);
   expect(()=>build({...coast,shore:{...shore,beaches:Array(17).fill(shore.beaches[0])}})).toThrow(/shore/);

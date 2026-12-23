@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.90 tool. `city` checks one district. `catalog` checks the
+Use the local dev.91 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -393,7 +393,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   toll groups separate. A survey never adds a deck, trail or entry.
   Supply exactly one survey. Retain nested `peninsula.terrain` only
   until pre-dev.83 selections leave stock, offline and rollback use.
-- `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean` and `shore`.
+- `elevation`: `schema:1`, `grid`, `grade`, `paint`, optional `ocean`, `shore` and `view`.
   `grid` matches the 24-byte relief.bin header: ASCII SFE1, signed west
   and north in grid metres (100 m multiples), unsigned pitch (20), columns
   and rows. All five integers little-endian 32-bit. Each dimension is
@@ -408,6 +408,22 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   `visit.waters:"ocean"` only with a local `ocean:{west,east}` range.
   Omit it for still water. Keep the survey declaration and its exact pack
   together when changing terrain.
+
+### Survey views
+
+- With dev.91 and its matching worker, select `layout.elevation.view`
+  on plain streets or a crossing. Use an explicit `visit.range`. Set
+  `seaExtent` to the half-width in metres of the sea square around each
+  window centre, at least `visit.range + 500` and at most 14,000.
+  Horizon range controls land tiles, not this square.
+- Optional `treeDetail` (125–500 m): switch mapped and roadside trees
+  to distant forms **beyond** this radius. Omit for full detail. No
+  change to stems, park planting, grades, swell or support.
+- Without `view`, plain streets use `visit.range + 500` and full forms.
+  Reserve omission on crossings for compatibility (9,200 / 125 m).
+  Retire that fallback when every supported stock, offline and rollback
+  crossing declares its view.
+  Never put `view` on the old nested `peninsula.terrain`.
 
 ### A survey shore
 
