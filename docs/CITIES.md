@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.72 tool. `city` checks one district. `catalog` checks the
+Use the local dev.73 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -320,6 +320,29 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   limited access or foot exclusion. Start facing along the line and
   choose **Wander**. Map and guidance only; no new deck or access.
   Older clients reject this layout. Keep the matching rollback shell.
+
+### Mapped parkland
+
+- [Parkland 1](../src/city/streets/parkland.ts) (dev.73 and matching worker):
+  select `layout.parkland` on ordinary streets or a peninsula. Works alone
+  or with a walk, landing or survey. Keep its area resident. Edits move
+  solid trunks and require a new physical selection.
+- `schema:1`, integer `seed` (0–65535) and `step` (10–50 m), `jitter`
+  (0 to half the step minus 1 m), `range` (80–500 m, less than 32 steps)
+  and `detail` (50 m to range). Beyond detail, reduce foliage only.
+  `minBoundsArea` (0–10⁷ m²) tests each mapped park's bounding rectangle.
+- First matching zone wins. Supply 1–8 `zones` with 1–8 open `boxes`
+  each (`west,north,east,south` in grid metres). No match means no tree.
+  A seeded value in [−1,1] must reach `threshold`; the same value times
+  `variation` offsets `height`. Keep both extremes within 3–24 m.
+  Repeat 1–8 `forms` by grid column from x=0: broadleaf 0, palm 1,
+  rain tree 2.
+- `clearings`: up to 64 open rectangles with `center:{x,z}`, `halfWidth`
+  and `halfDepth` (1–2000 m). Keep approaches and sightlines clear.
+  Existing streets, crossings, water, walls and scene exclusions still win.
+  Do not mix with the old peninsula district `forest` and `clearings` pair.
+  Retire the pair only when pre-dev.73 selections leave stock, offline
+  and rollback support.
 
 ### Streets on a survey
 
@@ -880,7 +903,7 @@ and rollback use.
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `stands`.
-  - Layout: `elevation`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
+  - Layout: `elevation`, `parkland`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.

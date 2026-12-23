@@ -470,7 +470,7 @@ export function cityCatalog(selections: City[]) {
     cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
-          layout && !layout.landing && !layout.elevation && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
+          layout && !layout.landing && !layout.elevation && !layout.parkland && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
           walks.length || packs.buses || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);

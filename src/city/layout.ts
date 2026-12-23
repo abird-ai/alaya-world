@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
+import {readParkland} from './streets/parkland.ts';
 import {readStreetLayout} from './streets/layout.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyPoints, surveyedWay, circuitWay, serviceWay, surrounds} from './shapes.ts';
@@ -129,6 +130,7 @@ const layout = z.strictObject({
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
+  parkland:z.unknown().optional(),
   peninsula: peninsula.optional(), landing:z.unknown().optional(), elevation:z.unknown().optional(),
 });
 
@@ -227,7 +229,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       throw new CourtError('Missing or overlapping bridge ways');
     footprints.push(...marinaFootprints(data.marina));
   }
+  if (data.parkland!==undefined&&!plain&&!data.peninsula) throw new CourtError('Incompatible parkland selection');
   if (data.peninsula) {
+    const {forest,clearings}=data.peninsula.districts;
+    if (!!forest!==!!clearings||!!forest===(data.parkland!==undefined)) throw new CourtError('Expected one parkland selection');
     const join=data.peninsula.span.connection;
     if (join) {
       if (data.groups.tollLanes) throw new CourtError('Duplicate toll lane selection');
@@ -305,7 +310,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   }
   // Other layouts remain inspectable on their own; catalog admission
   // still requires a complete supported selection.
-  const street=data.landing!==undefined||data.elevation!==undefined||plain&&data.trails?.walk?
+  const street=data.landing!==undefined||data.elevation!==undefined||plain&&(data.trails?.walk||data.parkland!==undefined)?
     readStreetLayout(data,frame):undefined;
-  return {...data,landing:street?.landing,elevation:street?.elevation,trails};
+  const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
+  return {...data,parkland,landing:street?.landing,elevation:street?.elevation,trails};
 }

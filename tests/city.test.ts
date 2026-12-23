@@ -251,6 +251,20 @@ test('a street survey binds its own grades and optional ocean, without a crossin
   expect(()=>build(undefined,pack.bytes)).toThrow(/elevation pack/);
 });
 
+test('mapped parkland stands alone with bounded density, height and coverage',()=>{
+  const {region,map,home,pier}=sample();
+  const zone={boxes:[{west:-40,north:-30,east:60,south:80}],height:11,variation:2,threshold:-1,forms:[0,2]};
+  const parkland={schema:1 as const,seed:1,step:15,jitter:5,range:365,detail:110,minBoundsArea:800,zones:[zone],clearings:[]};
+  const build=(edit={})=>compileCity(region,map.id,{...map,layout:'layout.json',
+    visit:{range:1400,panorama:'open',trails:'none',waters:'none'}},[home,pier],
+    {schema:1,frame:map.grid.frame,ways:{},groups:{},parkland:{...parkland,...edit}});
+  expect(cityCatalog([build()]).cities.sample?.layout?.parkland).toEqual(parkland);
+  expect(()=>build({step:10,jitter:3})).toThrow(/parkland grid/);
+  expect(()=>build({jitter:8})).toThrow(/parkland grid/);
+  expect(()=>build({zones:[{...zone,variation:11}]})).toThrow(/parkland zone/);
+  expect(()=>build({zones:[{...zone,boxes:[]}]})).toThrow(/parkland zone/);
+});
+
 test('an independent mapped walk needs a single directed surface route and follow behavior',()=>{
   const {region,map,home,pier}=sample();
   const walk={center:{x:0,z:0},range:100,closed:false,paths:[[31,35]],ends:{from:5,to:9},offsets:[]};

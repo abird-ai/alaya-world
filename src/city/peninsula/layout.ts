@@ -154,10 +154,10 @@ const districts = z.strictObject({
   pier: marquee, wharf: marquee, gate: pose.extend({focus: point}),
   tram: pose.extend({range:visibility,offset:size.max(4),gauge:size.max(1),focus: point, track: size.max(30), bays: z.int().min(1).max(128), radius: size}).optional(),
   column: pose, flags: z.strictObject({focus: point, poles: z.array(point).max(32)}),
-  bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64),
+  bends: point, clearings: z.array(z.strictObject({center: point, halfWidth: size, halfDepth: size})).max(64).optional(),
   forest: z.strictObject({westOf: coordinate, northOf: coordinate, belt: z.number().positive().max(2000),
     step:z.int().min(10).max(50),jitter:size,range:size,threshold:slope})
-    .refine(f=>f.jitter*2<f.step,'Overlapping planting grid'),
+    .refine(f=>f.jitter*2<f.step,'Overlapping planting grid').optional(),
 });
 const legacyFrontages = z.strictObject({
   row:z.strictObject({min:size,max:size.max(60),floor:size.min(2),bay:size.min(2),base:size,
