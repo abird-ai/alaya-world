@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.69 tool. `city` checks one district. `catalog` checks the
+Use the local dev.70 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -385,6 +385,27 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   source validation alone cannot verify map fit or decorative clearance.
 
 ### Replaceable local models
+
+For repeated low-rise façades use [Street Rows 1](../src/city/streets/rows.ts)
+(`art.rows`, dev.70 and matching shell). No site kit required.
+
+- Apply after explicit models, surveyed walls and landmarks. Match
+  `uses`, `course.min`–`max` height and optional `extent` at the first
+  mapped vertex. That vertex also seeds the paint. Keep the owning area
+  resident: the far end of an edge need not lie inside the box.
+- Select shops by `retail` (subset of uses), `shops` boxes or ordered
+  `corridors`. Each corridor follows X or Z from `from` to `to`, with
+  an origin, slope and half-width. First match wins. `solid` suppresses
+  contrasting stripes. Include `mural` only for a mural corridor.
+- Set storey height, bay spacing, shop sill, width and near range in
+  `course`. Set stripe pitch, projection and lip height in `shade`.
+  Optional `oriel` sets minimum height, width interval and projection.
+  Mural colors in order: alternating rays, front and back crests, disc.
+  Paint uses #RRGGBB. Repaint existing slots without changing the
+  pattern, its extent or its costs. No collision, grading or access edits.
+- Select these rules or the older peninsula rows with their corresponding
+  drawing and paint, never both. Keep the old adapter until pre-dev.70
+  selections leave stock, offline and rollback support.
 
 Use `art.details` inline or put the dictionary in `details.json`. A key names
 one [Detail 1–4](../packages/sdk/README.md) drawing. For example, a stand-alone
@@ -813,7 +834,7 @@ mapped outlines. A plain street city can use it without a layout:
   `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
-  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`.
   - Layout: `elevation`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
   - Only those slots and the region library models above load files.

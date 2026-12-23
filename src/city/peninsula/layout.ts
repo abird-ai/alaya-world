@@ -158,7 +158,7 @@ const districts = z.strictObject({
     step:z.int().min(10).max(50),jitter:size,range:size,threshold:slope})
     .refine(f=>f.jitter*2<f.step,'Overlapping planting grid'),
 });
-const frontages = z.strictObject({
+const legacyFrontages = z.strictObject({
   row:z.strictObject({min:size,max:size.max(60),floor:size.min(2),bay:size.min(2),base:size,
     shop:size.min(2),detail:visibility,mural:size}).refine(r=>r.base<r.min && r.min<r.max,'Invalid shop band'),
   gables:z.strictObject({angle,first:size.min(10),height:size.min(10),rise:size.min(2),depth:size.min(8),
@@ -223,11 +223,11 @@ const elevation=z.unknown().transform((source,ctx)=>{
 });
 
 export const peninsula = z.strictObject({survey,mass,terrain:z.union([terrain,elevation]),span,bay,
-  harbor:harbor.optional(),districts,frontages,skyline,
+  harbor:harbor.optional(),districts,frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]),skyline,
   stucco: z.array(color).min(1).max(32)});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
-  return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...frontages.gables?.houses.map(h=>h.foot) ?? [],
+  return [...span.toll.replace,span.cafe.foot,...span.vistaRoofs.feet,...('gables' in frontages?frontages.gables?.houses.map(h=>h.foot)??[]:[]),
     s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
     s.steeple.foot,s.hall.foot,s.radio.foot,s.lighthouse.foot,s.stadium,s.pagoda.foot];
 }

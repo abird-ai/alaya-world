@@ -313,6 +313,19 @@ test('a plain city places a display without a site kit and pays for every instan
   expect(()=>colored(['#aabbcc'],2)).toThrow(/display version/);
 });
 
+test('a street row selects mapped uses and bounds repeating detail',()=>{
+  const {region,map,home,pier}=sample(),tone='#215168';
+  const pattern={schema:1,uses:['house'],retail:[],corridors:[],shops:[],
+    course:{min:4,max:20,floor:3,bay:3,base:3.5,shop:4,detail:100},
+    paint:{homes:[tone],stores:[tone],awnings:[tone],trim:tone,roof:tone,slate:tone},
+    shade:{stripe:1,reach:1,edge:3}};
+  const build=(rows:unknown)=>compileCity(region,'sample',{...map,art:{rows}},[home,pier]);
+  expect(build(pattern).art.rows?.paint.homes).toEqual([0x215168]);
+  expect(()=>build({...pattern,retail:['office']})).toThrow(/row selection/);
+  expect(()=>build({...pattern,shade:{...pattern.shade,stripe:0}})).toThrow(/row course/);
+  expect(()=>build({...pattern,course:{...pattern.course,base:5}})).toThrow(/row course/);
+});
+
 test('wall finishes pay for every layer and stay with their surveyed owner',()=>{
   const {region,map,home,pier}=sample();
   const site={outline:[[0,0],[3,0],[3,3],[0,3]],sourceHeight:4,

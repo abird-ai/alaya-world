@@ -10,6 +10,7 @@ import {areaParts} from '../../packages/sdk/src/index.ts';
 import {earthGrid} from '../earth/grid.ts';
 import {earthFrame, earthPosition, type Geographic} from '../earth/frame.ts';
 import {CourtError, registered, slug} from '../compiler.ts';
+import {readRows} from './streets/rows.ts';
 import {detailBindings,details,walls} from './details.ts';
 import {palettes} from './palettes.ts';
 import {facades} from './facades.ts';
@@ -29,7 +30,7 @@ import {readHill} from './inland/hill-assembly.ts';
 import {compileLayout} from './layout.ts';
 import {seatMount} from './airport/fitout.ts';
 import {skypark,skyparkModels} from './marina/terrace.ts';
-import {group, label, way} from './shapes.ts';
+import {color, group, label, way} from './shapes.ts';
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
 const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
@@ -84,6 +85,15 @@ const lettering = z.strictObject({
   hotel:lines(1), gate:lines(2), crest:lines(3), concourse:lines(7),
   departures:lines(11), pairs:lines(4), shops:lines(5), entry:lines(1),
 }).partial();
+const colors=z.array(color).min(1).max(16);
+const rows=z.looseObject({
+  paint:z.strictObject({homes:colors,stores:colors,awnings:colors,trim:color,roof:color,slate:color}),
+  mural:z.looseObject({colors}).optional(),
+}).transform((plan,ctx)=>{
+  try{return readRows(plan);}
+  catch(e){ctx.addIssue({code:'custom',message:String(e)});return z.NEVER;}
+});
+
 const city = z.strictObject({
   areas: z.record(slug,z.array(z.string().max(200)).min(1).max(64)).optional(),
   schema: z.literal(1), region: text, id: slug, key: slug, canonical: path, center: point,
@@ -101,7 +111,7 @@ const city = z.strictObject({
   scene: z.enum(['estuary','relief','streets','singapore','san-francisco']).default('streets'),
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
-  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),
+  art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rows:rows.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
@@ -360,7 +370,11 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         paint.headlands.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
         ('seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
-    const gables=!!peninsula.frontages.gables;
+    const oldRows='row' in peninsula.frontages;
+    if(oldRows===!!art.rows||oldRows!==('ray' in drawings.victorians)||
+      oldRows!==('roof' in paint.victorians)||oldRows!==('pastels' in paint.frontage))
+      throw new CourtError('Incompatible row selection');
+    const gables='gables' in peninsula.frontages&&!!peninsula.frontages.gables;
     if (gables!==('half' in drawings.victorians) || gables!==('step' in paint.victorians))
       throw new CourtError('Incompatible gable drawing');
     const {finish:{lamp},toll:{booths}}=peninsula.span;

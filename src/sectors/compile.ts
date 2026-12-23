@@ -25,9 +25,12 @@ function survey(shape: {foot: Point} & ({steps: number[]} | {cm: number[]})) {
 function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
   const owners = new Map<string,string>(), resident = new Set(Object.keys(city.areas ?? {}));
   for (const [area,fields] of Object.entries(city.areas ?? {})) for (const field of fields) owners.set(field,area);
+  // Selection tests a wall's first vertex, not its full footprint. An
+  // arbitrarily long edge can remain visible beyond the selection box.
+  const rows=owners.get('art.rows');
   function place(field: string, box: Box, pad: number) {
     const name = owners.get(field);
-    if (!name) return; // The common City 1 root already supplies it.
+    if (!name || name===rows) return; // Root or always-resident area.
     cover({kind:'area',name},box,pad);
     resident.delete(name);
   }

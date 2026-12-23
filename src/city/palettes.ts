@@ -134,12 +134,13 @@ const island = z.strictObject({
   terrace: palette('graphite alloy bronze wood'),
 });
 
-const frontagePaint='ledge spire cross brick wood arcade mast lamp glass stone base soffit ring roof orange gold pine blue sun';
+const monuments='ledge spire cross brick wood arcade mast lamp glass stone base soffit ring';
+const frontagePaint=monuments+' roof orange gold pine blue sun';
 const peninsula = z.strictObject({
   cableCar: palette('blue wheel spoke jade stone column wire silk rail channel '+
     'timber platform cabin pole bench enamel roof base statue wing '+
     'leaf hedge rose lilac'),
-  victorians: z.union([palette(frontagePaint),palette('step finial '+frontagePaint)]),
+  victorians: z.union([palette(monuments),palette(frontagePaint),palette('step finial '+frontagePaint)]),
   toll: palette('wall shadow coping road stripe glass door paving stone trim '+
     'joint viewer'),
   flotilla: palette('fur coat').optional(),
@@ -147,7 +148,7 @@ const peninsula = z.strictObject({
   ocean: palette('sea').optional(),
   gatePlaza: palette('red oxide cream metal yellow'),
   districts: palette('gold vermillion pine white slate', {rainbow: 6}),
-  frontage: palette('trim slate', {pastels: 8, awnings: 6}),
+  frontage: z.union([palette('trim slate'),palette('trim slate', {pastels: 8, awnings: 6})]),
   skyline: palette('ivory cream bronze slate plinth stone wing cap rib'),
   wharf: palette('cream navy red oak').optional(),
 });
