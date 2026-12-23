@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.85 tool. `city` checks one district. `catalog` checks the
+Use the local dev.86 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -425,8 +425,16 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 ### Distant blocks and skyline
 
 [Street Horizon 1](../src/city/streets/horizon.ts) (`art.horizon`, dev.79
-and matching worker) needs a survey. Optional on plain streets. Keep the
-whole selection resident. No distant collision or access.
+and matching worker) needs a survey. Keep the whole selection resident.
+No distant collision or access.
+
+- Optional on plain streets. With dev.86 and its shell, a crossing using
+  `layout.elevation` and `span.wallRange` without legacy frontages can set
+  `layout.peninsula.wholeHeight` (30–500 m) and omit the horizon too.
+  Keep local walls at or above this height whole at the edge of the
+  selected atlas cells. With a horizon, use at most `mass.high`: the
+  distant pass skips those cells. Without one, terrain uses `visit.range`.
+  Older crossings require a horizon and take both heights from `mass.high`.
 
 - `schema:1`. All dimensions in metres. Scan buildings in pack order.
   Keep whole outlines for heights ≥ `mass.high`, buildings with a mapped

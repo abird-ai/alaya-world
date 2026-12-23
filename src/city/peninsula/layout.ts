@@ -184,7 +184,8 @@ const elevation=z.unknown().transform((source,ctx)=>{
   return z.NEVER;
 });
 
-export const peninsula = z.strictObject({survey,mass:mass.optional(),terrain:z.union([terrain,elevation]).optional(),span,bay:twinDeck.optional(),
+export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).max(500).optional(),
+  mass:mass.optional(),terrain:z.union([terrain,elevation]).optional(),span,bay:twinDeck.optional(),
   harbor:harbor.optional(),districts:districts.optional(),
   frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]).optional(),skyline:skyline.optional(),
   stucco: z.array(color).min(1).max(32).optional()});

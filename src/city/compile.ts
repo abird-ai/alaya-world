@@ -410,9 +410,12 @@ export function compileCity(region: unknown, district: string, source: unknown, 
         paint.headlands?.hill,drawings.flotilla].some(field=>(field!==undefined)!==legacy) ||
         !!(drawings.headlands&&'seam' in drawings.headlands)!==legacy)
       throw new CourtError('Incompatible coastal drawing');
-    if([peninsula.mass,peninsula.stucco,paint.headlands,drawings.headlands].some(field=>(field!==undefined)===!!art.horizon))
-      throw new CourtError('Expected one horizon selection');
-    const {districts}=peninsula;
+    const {districts,wholeHeight}=peninsula,bundled=requiresStreetLayers(peninsula);
+    if(wholeHeight!==undefined&&(bundled||art.horizon&&wholeHeight>art.horizon.mass.high))
+      throw new CourtError('Invalid whole-wall height');
+    const combined=wholeHeight===undefined&&!art.horizon;
+    if([peninsula.mass,peninsula.stucco,paint.headlands,drawings.headlands].some(field=>(field!==undefined)!==combined))
+      throw new CourtError('Incompatible horizon selection');
     if(districts){
       const tram=!!districts.tram;
       const festival=!!districts.border&&!tram;
@@ -429,7 +432,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     }else if(drawings.cableCar||drawings.festival||paint.cableCar||paint.festival||paint.districts)
       throw new CourtError('Unexpected legacy district drawing');
     const {skyline,frontages}=peninsula,{frontage}=paint;
-    const bundled=requiresStreetLayers(peninsula),selected=!!(skyline||inventory);
+    const selected=!!(skyline||inventory);
     if(!selected&&(bundled||art.structures)||
       !!frontage!==selected||!!paint.skyline!==selected)throw new CourtError('Incompatible landmark selection');
     const authored=!skyline||'buildings' in skyline;
