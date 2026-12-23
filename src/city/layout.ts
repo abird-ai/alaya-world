@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
 import {readBorders} from './streets/borders.ts';
 import {readParkland} from './streets/parkland.ts';
-import {readStreetLayout} from './streets/layout.ts';
+import {readStreetLayout,readStreetWalk} from './streets/layout.ts';
 import {readElevation} from './streets/survey.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyPoints, surveyedWay, circuitWay, serviceWay, surrounds} from './shapes.ts';
@@ -250,8 +250,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const {districts,span,survey,skyline}=data.peninsula;
     if(districts ? span.wallRange!==undefined : span.wallRange===undefined||skyline)
       throw new CourtError('Expected one survey wall range');
-    const {forest,clearings,border,bends}=districts??{};
-    if (requiresStreetLayers(data.peninsula) &&
+    const {forest,clearings,border,bends}=districts??{},bundled=requiresStreetLayers(data.peninsula);
+    if (data.trails!==undefined) {
+      if (bundled) throw new CourtError('Incompatible street trail');
+      readStreetWalk(data.trails);
+    }
+    if (bundled &&
         (!!forest!==!!clearings || !!forest===(data.parkland!==undefined)))
       throw new CourtError('Expected one parkland selection');
     const join=data.peninsula.span.connection;

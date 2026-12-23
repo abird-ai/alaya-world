@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.86 tool. `city` checks one district. `catalog` checks the
+Use the local dev.87 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -309,6 +309,12 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   `layout:"layout.json"`. In Layout 1 use the city frame, empty `ways`
   and `groups`, and [`trails.walk`](../src/city/streets/layout.ts). It works
   alone or alongside a landing **or** elevation. Keep `walks:[]`.
+- With dev.87 and its shell, a relief crossing using `layout.elevation`,
+  `span.wallRange` and no legacy frontages can also select `trails.walk`.
+  Keep the crossing groups and the reviewed east walk. Add just one
+  open surface line, with explicit way IDs and `visit.trails:"follow"`.
+  The map shows both when in range, crossing first. Only the surveyed
+  deck supplies elevated support. Earlier relief shells ignore this line.
 - Supply `center:{x,z}` in grid metres, `range` (1–1000 m), `closed:false`,
   `offsets:[]`, `paths:[[way,…]]` (1–16 distinct OSM way IDs in travel
   order) and `ends:{from,to}` (street-pack node indices, not OSM IDs).
@@ -319,7 +325,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   the circle, steps ≥0.3 m. No bridge, crossing, tunnel, separate grade,
   limited access or foot exclusion. Start facing along the line and
   choose **Wander**. Map and guidance only; no new deck or access.
-  Older clients reject this layout. Keep the matching rollback shell.
+  Keep the matching rollback shell.
 
 ### Mapped street borders
 

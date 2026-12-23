@@ -201,7 +201,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const inventory=data.art.landmarks;
   const footprints=inventory?[...surveyed,...inventory.walls.map(w=>w.foot)]:surveyed;
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,footprints,data.scene==='streets');
-  if (data.scene==='streets'&&site?.trails?.walk&&data.visit?.trails!=='follow')
+  if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   const survey=site?.elevation??site?.peninsula?.terrain;
   if (survey && (island||data.scene!=='streets'&&!site?.peninsula||data.packs.relief?.bytes!==surveyBytes(survey.grid)))

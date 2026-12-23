@@ -10,8 +10,8 @@ interface Walk {
 }
 
 // The open, unshifted subset of mapped trails. No deck or access overrides.
-function readWalk(trails:{walk:Walk}){
-  const walk=trails?.walk;
+export function readStreetWalk(input:unknown){
+  const trails=input as {walk:Walk},walk=trails?.walk;
   if(!fields(trails,1)||!fields(walk,6))throw Error('Invalid street trail');
   const {center,paths,ends,offsets}=walk;
   if(!fields(center,2)||!range(center.x,-40000,40000)||!range(center.z,-40000,40000)||
@@ -25,7 +25,7 @@ function readWalk(trails:{walk:Walk}){
 
 export function readStreetLayout(source:unknown,frame:string){
   const {schema,frame:key,ways,groups,landing,elevation,trails,parkland,borders,...extra}=source as {
-    schema:number;frame:string;ways:object;groups:object;landing?:unknown;elevation?:unknown;parkland?:unknown;borders?:unknown;trails?:{walk:Walk};
+    schema:number;frame:string;ways:object;groups:object;landing?:unknown;elevation?:unknown;parkland?:unknown;borders?:unknown;trails?:unknown;
   };
   if(schema!==1||key!==frame||!fields(ways,0)||!fields(groups,0)||Object.keys(extra).length||
     landing!==undefined&&elevation!==undefined||
@@ -35,5 +35,5 @@ export function readStreetLayout(source:unknown,frame:string){
     elevation:elevation===undefined?undefined:readElevation(elevation),
     parkland:parkland===undefined?undefined:readParkland(parkland),
     borders:borders===undefined?undefined:readBorders(borders),
-    walk:trails===undefined?undefined:readWalk(trails)};
+    walk:trails===undefined?undefined:readStreetWalk(trails)};
 }
