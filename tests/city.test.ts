@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
@@ -345,6 +345,23 @@ test('assembly and sector rejoin require the complete pinned local inputs', asyn
     await expect(run.rejoin('sample',candidate,retry)).rejects.toThrow(/sector object/);
     writeFileSync(path,original);
     await run.rejoin('sample',candidate,retry);
+    // Site folders organize source only. Never escape the district through
+    // an intermediate directory or the final file.
+    const art = join(dir,'art');
+    mkdirSync(art);
+    writeFileSync(join(art,'models.json'),'{}');
+    symlinkSync('art',join(dir,'link'),'dir');
+    symlinkSync('models.json',join(art,'alias.json'));
+    function withDetails(details:unknown) {
+      writeFileSync(join(dir,'city.json'),JSON.stringify({...map,packs,art:{details}}));
+      return run.city('sample');
+    }
+    expect(withDetails('art/models.json')).toEqual(withDetails({}));
+    for (const name of ['../models.json','art/../models.json','art/nested/models.json'])
+      expect(()=>withDetails(name)).toThrow(/expected file\.json/);
+    for (const name of ['link/models.json','art/alias.json'])
+      expect(()=>withDetails(name)).toThrow(/expected local UTF-8 JSON/);
+
     packs.roads = pack('roads',Buffer.from('map'));
     writeFileSync(join(dir,'city.json'),JSON.stringify({...map,packs}));
     expect(() => run.sectors('sample',root,join(root,'invalid'))).toThrow(/SGR1/);

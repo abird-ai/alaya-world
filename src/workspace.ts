@@ -51,12 +51,12 @@ function read(path: string, limit: number) {
   }
 }
 
-function json(dir: string, file: string) {
+function json(dir: string, file: string, folder?: string) {
   try {
-    const bytes = read(join(dir, file), 64 * 1024);
+    const bytes = read(join(folder ? directory(dir, folder) : dir, file), 64 * 1024);
     return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)) as unknown;
   } catch {
-    throw new CourtError(file + ': expected local UTF-8 JSON up to 64 KiB');
+    throw new CourtError((folder ? folder + '/' : '') + file + ': expected local UTF-8 JSON up to 64 KiB');
   }
 }
 
@@ -131,8 +131,8 @@ export function workspace(path: string) {
   }
   function city(district: string) {
     const dir = districtDirectory(district);
-    // Only object-valued slots may refer to a file. The fixed slot graph
-    // bounds reads independently of author input. No path or include language.
+    // Only declared slots can read a file. Even nested components resolve
+    // from the district root, never relative to the including file.
     function fields(value: unknown): Record<string,unknown> {
       return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string,unknown> : {};
     }
@@ -140,14 +140,17 @@ export function workspace(path: string) {
       const record = fields(parent);
       for (const slot of slots) {
         const file = record[slot];
-        if (typeof file === 'string' && /^[a-z][a-z0-9-]{0,47}\.json$/.test(file)) record[slot] = json(dir,file);
+        if (typeof file !== 'string') continue;
+        const match = /^(?:([a-z][a-z0-9-]{0,47})\/)?([a-z][a-z0-9-]{0,47}\.json)$/.exec(file);
+        if (!match) throw new CourtError(slot + ': expected file.json or folder/file.json');
+        record[slot] = json(dir, match[2], match[1]);
       }
     }
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
     components(fields(source).art,'drawings','waterfront','skypark','details');
-    components(layout,'airport','coast','inland','marina','downtown');
-    components(fields(layout).airport,'atrium');
+    components(layout,'airport','coast','inland','marina','downtown','botanic','fort','lakeside');
+    components(fields(layout).airport,'atrium','fitout');
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey');
     // Resolve both companions from the selected walk, never from a second

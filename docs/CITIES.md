@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.66 tool. `city` checks one district. `catalog` checks the
+Use the local dev.67 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -769,13 +769,17 @@ mapped outlines. A plain street city can use it without a layout:
 
 - To include a local layout, declare `"layout": "layout.json"` in `city.json`
   and add that file alongside it. Keep related pieces inline or use
-  one adjacent `<slug>.json` per declared component (64 KiB each):
-  - City art: `waterfront`, `skypark`, `details`.
-  - Layout: `airport`, `coast`, `inland`, `marina`, `downtown`.
-  - Airport: `atrium`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`.
-  - The CLI resolves only those slots. No directories, links, scripts,
-    globbing or recursive includes. Pass the resolved source and layout
-    objects to the lower-level `compileCity` API.
+  `<slug>.json` or, with dev.67, `<folder>/<slug>.json` (64 KiB each).
+  All references start at the district root. For example, even inside
+  `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
+  - City art: `drawings`, `waterfront`, `skypark`, `details`.
+  - Layout: `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
+  - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`.
+  - Only those slots can load files. Each name starts with a lower-case
+    letter and uses up to 48 lower-case letters, digits and hyphens.
+    No links, deeper paths, scripts, globbing or recursive includes.
+    Pass resolved objects to `compileCity`. Folders never define area
+    ownership, package keys or access.
 - [Layout 1](../src/city/layout.ts) uses the exact street frame, x east,
   z south in metres. Ways use map IDs; node offsets use the selected road
   pack's local node indices. A trail path is an ordered list of ways or a
