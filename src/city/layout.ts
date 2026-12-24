@@ -266,11 +266,17 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const legacy=data.ways.lombard;
     if (!!legacy!==!!border||!!legacy!==!!bends||legacy&&data.borders)
       throw new CourtError('Incompatible border selection');
-    if (!data.groups.highway || !!span.toll!==!!data.groups.tollLanes ||
-        !!data.groups.bayBridge!==!!data.peninsula.bay || !data.groups.gateDeck)
+    if (!!span.toll!==!!data.groups.tollLanes || !!data.groups.bayBridge!==!!data.peninsula.bay)
       throw new CourtError('Missing peninsula ways');
-    const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
-    if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');
+    const {roads}=survey,{highway,gateDeck}=data.groups;
+    if (roads) {
+      if (!join || bundled || skyline || data.peninsula.bay || highway || gateDeck)
+        throw new CourtError('Mixed crossing road selections');
+    } else {
+      if (!highway || !gateDeck) throw new CourtError('Missing peninsula ways');
+      const deck = [...gateDeck,...span.eastWalk];
+      if (new Set(deck).size !== deck.length) throw new CourtError('Duplicate bridge way');
+    }
     if (!places.has(span.place)) throw new CourtError('Missing bridge label');
     const selected = peninsulaFootprints(data.peninsula);
     matchSurveys(survey.walls,selected);
@@ -283,6 +289,10 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const lanes=data.groups.tollLanes??[];
     const crossing=[...span.eastWalk,...span.approach,...span.vista,...lanes];
     matchWays(survey.ways,legacy?[...crossing,legacy]:crossing);
+    if (roads) {
+      crossing.push(...roads.map(w=>w.way));
+      if (new Set(crossing).size!==crossing.length) throw new CourtError('Overlapping crossing roads');
+    }
     if(data.borders?.sites.some(({survey})=>crossing.includes(survey.way)))
       throw new CourtError('Border overlaps crossing');
     if (lanes.length!==4*(span.toll?.booths.pairs??0) || survey.ways.slice(0,span.eastWalk.length).some(r=>
@@ -293,6 +303,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       const same=(a:{x:number;z:number},b:typeof a)=>a.x===b.x&&a.z===b.z;
       const within=(p:{x:number;z:number})=>Math.abs(p.x-span.center.x)<join.extent[0]&&
         Math.abs(p.z-span.center.z)<join.extent[1];
+      for (const row of roads??[]) {
+        const {grade,kind,flags}=row;
+        const valid=grade===0?(kind==='motorway'||kind==='motorway_link')&&(flags===1||flags===9):
+          grade===1&&(kind==='motorway'&&(flags===9||flags===41)||kind==='cycleway'&&(flags===24||flags===56));
+        if (!valid || grade && !surveyPoints(row).every(within)) throw new CourtError('Invalid crossing road');
+      }
       if (!span.eastWalk.every(id=>lines.get(id)!.every(within))||!span.gap.via.every(within))
         throw new CourtError('Deck outside crossing window');
       for (const side of ['south','north'] as const) {

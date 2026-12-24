@@ -228,6 +228,7 @@ export const skyline=z.union([profiles.extend({buildings:z.array(building).min(1
 const survey = z.strictObject({
   walls:z.array(crossingWall).max(128).optional(),
   ways:z.array(surveyedWay).max(128),
+  roads:z.array(surveyedWay).min(1).max(128).optional(),
 }).transform(rows=>({schema:1 as const,...rows}));
 
 const elevation=z.unknown().transform((source,ctx)=>{
@@ -261,7 +262,7 @@ export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).m
       const pairs=lanes.map(([a,b])=>[a.way,b.way]);
       const selected=connection.parse({...join,pairs,plaza:range});
       return {...site,span:{...span,toll:plan,connection:selected},
-        survey:{schema:survey.schema,walls:toll.walls,ways:[...ways,...lanes.map(([a])=>a),...lanes.map(([,b])=>b)]}};
+        survey:{schema:survey.schema,roads:survey.roads,walls:toll.walls,ways:[...ways,...lanes.map(([a])=>a),...lanes.map(([,b])=>b)]}};
     }
   }else if(walls&&(!join||'pairs' in join)){
     return {...site,span:{...span,toll,connection:join},survey:{...survey,walls}};

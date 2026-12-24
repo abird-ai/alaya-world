@@ -1403,7 +1403,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   junction in the apron’s central band and aligned with its booth.
   The compiler derives split, merge, lane IDs, pair count, replacement
   footprints and centimetre taper distances. Do not repeat them. Supply
-  only `ways` in `peninsula.survey`; omit `pairs` and `plaza` in the
+  no `walls` in `peninsula.survey`; omit `pairs` and `plaza` in the
   signed connection. Keep the inline pre-dev.92 form below until all
   supported source selections have migrated. No runtime format change.
 - With dev.93 and a matching reader, set `apron.guides`:
@@ -1423,14 +1423,26 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   selections leave offline and rollback support.
 - With dev.94 and its shell, set `span.toll:null` to **keep mapped roads
   and walls** instead of building a plaza. Never infer this from missing
-  data. Use signed approaches, separate street layers and only `ways`
-  in the crossing survey. No replacement lanes, walls, `signs.plaza`,
+  data. Use signed approaches and separate street layers. No
+  replacement lanes, walls, `signs.plaza`,
   `connection.pairs` or `connection.plaza`. Set `connection.clear` to
   `[rowDepth,radius]` in metres (0 < radius ≤ depth ≤ 48).
   Keep road guards and landing rails. Retain `wall shadow coping` in
   `palettes.toll`; omit `line inset sign setback bottom top column kerb`
   from `drawings.toll` and unmount unused booth Details. Check the
   mapped roads’ own access and guard selection separately.
+- With dev.95 and a matching shell, supply `peninsula.survey.roads`:
+  1–128 whole SGR1 traces, separate from the walk and plaza lanes.
+  Use signed approaches and separate street layers. No duplicate IDs,
+  clipped fragments sharing IDs, border or scenic replacements on these ways.
+  - Surface motorways and links (flags 1 or 9) retain the road and add
+    a guard and travel barrier, even outside the deck window.
+  - Grade 1 motorways (9 or 41) and cycleways (24 or 56) inside
+    `connection.extent` yield their drawing to the span, not their
+    support. Only the surveyed east walk carries visitors.
+  - Omit `groups.highway` and `groups.gateDeck` together. Keep both
+    ID lists on older sources until those selections leave stock,
+    offline and rollback support.
 - Legacy `peninsula.survey`: one entire SGC2 outline with source height per
   crossing replacement. Keep [ordinary heights](#local-wall-heights)
   separate. Legacy inventories can include local heights, café and skyline.

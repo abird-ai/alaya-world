@@ -342,8 +342,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if(art.scenic){
     if(island||peninsula?.bay)throw new CourtError('Incompatible scenic span');
     if(peninsula){
-      const {gateDeck,highway,tollLanes}=site.groups;
-      const reserved=new Set([...gateDeck,...highway,...(tollLanes??[]),...peninsula.survey.ways.map(w=>w.way)]);
+      const {gateDeck=[],highway=[]}=site.groups,{ways,roads=[]}=peninsula.survey;
+      const reserved=new Set([...gateDeck,...highway,...ways.map(w=>w.way),...roads.map(w=>w.way)]);
       if(art.scenic.replace?.some(w=>reserved.has(w.way)))throw new CourtError('Overlapping span ways');
     }
   }
