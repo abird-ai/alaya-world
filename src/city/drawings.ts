@@ -349,7 +349,7 @@ export const peninsulaDrawings = z.strictObject({
     foot:tube,channel:tube,
   }).refine(d=>
     d.divider<d.curb&&d.diagonal<d.chord&&d.upright<d.chord&&d.leg<d.cap&&d.cap<d.span&&
-    d.joint<1.51&&1.51<d.walk&&d.walk<=1.65&&d.rail<=.075&&d.channel<d.foot,'Invalid viaduct profile'),
+    d.joint<d.walk&&d.rail<=.075&&d.channel<d.foot,'Invalid viaduct profile'),
   flotilla:z.strictObject({
     bow:span,stem:span,beam:span,transom:span,stern:span,keel:unit,deck:span,rail:span,cabin:span,
     glass:span,roof:span,mast:span,main:span,short:span,pole:tube,sail:span,jib:span,stay:tube,float:span,

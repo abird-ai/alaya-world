@@ -45,6 +45,10 @@ test('plaza taper and replacements come from ordered lane pairs and surveyed wal
   expect(plan.apron).toEqual({...site.apron,entry:40,exit:36,shift:1});
   expect(plan.replace).toEqual([{x:0,z:1,count:3}]);
   expect(plan.booths.pairs).toBe(1);
+  const guides={lanes:1,fan:4,solid:5};
+  const marked={...site,apron:{...site.apron,guides}};
+  expect(plaza.parse(marked).plan.apron.guides).toEqual(guides);
+  expect(plaza.safeParse({...marked,apron:{...marked.apron,half:5}}).success).toBe(false);
   expect(plaza.safeParse({...site,lanes:site.lanes.toReversed()}).success).toBe(false);
   expect(plaza.safeParse({...site,walls:[{outline:[[80,1],[81,1],[80,0]],sourceHeight:2}]}).success).toBe(false);
 });

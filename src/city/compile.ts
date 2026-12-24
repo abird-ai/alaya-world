@@ -454,7 +454,17 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const gables=!!frontages&&'gables' in frontages&&!!frontages.gables;
     if (gables!==!!(d&&'half' in d) || gables!==!!(p&&'step' in p))
       throw new CourtError('Incompatible gable drawing');
-    const {finish:{lamp},toll:{booths}}=peninsula.span;
+    const {finish:{lamp},walk,toll:{apron,booths}}=peninsula.span;
+    const edge=walk.halfWidth+.01,{viaduct,toll}=drawings;
+    if(!(viaduct.joint<edge&&edge<viaduct.walk&&viaduct.walk<=edge+.14))
+      throw new CourtError('Sidewalk drawing misses deck edge');
+    const {guides:g,end,half}=apron;
+    if(g){
+      const step=g.step??booths.pitch/half;
+      const gap=Math.min(2*end/g.lanes,g.fan*(1-step*(booths.pairs-1)));
+      if(end<=toll.inset+toll.line||gap<=toll.inset+2*toll.line||step*g.fan<=2*toll.line)
+        throw new CourtError('Plaza guides overlap paint');
+    }
     kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
     kit.mount(booths.canopy,48,paint.gatePlaza);
     kit.mount(booths.island,64,paint.gatePlaza);

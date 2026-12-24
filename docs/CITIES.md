@@ -1406,6 +1406,21 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   only `ways` in `peninsula.survey`; omit `pairs` and `plaza` in the
   signed connection. Keep the inline pre-dev.92 form below until all
   supported source selections have migrated. No runtime format change.
+- With dev.93 and a matching reader, set `apron.guides`:
+  `lanes` (1–6 approach lanes), `fan` and `solid` (increasing half-widths
+  in metres, from the narrow end to below the full apron). The inner
+  dividers switch to the booth count at the fan and become continuous
+  beyond the second width. Spacing scales with the pavement. Omit
+  `step` to use booth pitch at full width, or specify a fraction of
+  half-width that still meets every interior island within 0.55 m.
+  Keep both edges clear of paint.
+- `span.finish.walk.sign`: positive setback beyond each end (≤24 m) and
+  lateral offset toward the outside of the walk (≤12 m). Leave 1.3 m
+  beyond the walk for the face. Set the viaduct joint inside and paving
+  up to 14 cm outside the rail axis, 1 cm beyond the deck half-width.
+  Admission checks both signs and the return rails against the actual
+  pedestrian route. Keep pre-dev.93 defaults until those clients and
+  selections leave offline and rollback support.
 - Legacy `peninsula.survey`: one entire SGC2 outline with source height per
   crossing replacement. Keep [ordinary heights](#local-wall-heights)
   separate. Legacy inventories can include local heights, café and skyline.

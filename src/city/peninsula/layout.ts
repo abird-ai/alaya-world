@@ -40,14 +40,19 @@ const roadway = z.strictObject({
   arch: z.strictObject({station: coordinate, half: size}),
 });
 const sections = z.int().min(2).max(64);
-const apron=z.strictObject({entry:size,exit:size,before:sections,after:sections,hold:size,half:size.max(22),end:size,shift:size});
+const guides=z.strictObject({lanes:z.int().min(1).max(6),fan:size,solid:size,step:size.max(1).optional()});
+const apron=z.strictObject({entry:size,exit:size,before:sections,after:sections,hold:size,half:size.max(22),end:size,shift:size,
+  guides:guides.optional()});
 const booths=z.strictObject({canopy:slug,island:slug,signal:slug,pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size});
 const toll = z.strictObject({
   plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64),
   apron:apron.refine(a=>a.hold<Math.min(a.entry,a.exit) && a.end+a.shift<a.half,'Invalid toll taper'),
   booths,
 }).refine(({apron:a,booths:b})=>b.pairs*b.pitch+.55<=Math.min(20,a.half),'Booths outside canopy')
-  .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
+  .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis')
+  .refine(({apron:{end,half,guides:g},booths:{pitch,pairs}})=>!g||
+    end<=g.fan&&g.fan<g.solid&&g.solid<half&&
+    (g.step===undefined||Math.abs(g.step*half-pitch)*(pairs-1)<=.55),'Invalid plaza guides');
 // Scenic lanes follow the already checked sections, not the driving graph.
 const traffic = z.strictObject({
   range:size.min(200),margin:size.min(100),near:size,seed:z.int().min(16).max(65535),
@@ -61,7 +66,8 @@ const finish = z.strictObject({
   lamp:z.strictObject({post:size,model:slug,glow:color}),
   truss:z.strictObject({offset:size,depth:size.min(2).max(15),clearance:size.min(2.5),trestleEvery:z.int().min(2).max(12),leg:size,brace:size.min(5)}),
   arch:z.strictObject({offset:size,crest:size,fall:size,steps:z.int().min(4).max(32),radius:size.max(2),foot:color}),
-  walk:z.strictObject({detail:z.tuple([visibility,visibility]),camera:visibility,paving:color,joints:color}),
+  walk:z.strictObject({detail:z.tuple([visibility,visibility]),camera:visibility,paving:color,joints:color,
+    sign:z.strictObject({setback:size.max(24),offset:size.max(12)}).optional()}),
   rail:balustrade,
 }).refine(({road,lines,lamp,truss,arch,walk})=>road.approach<=road.half && lamp.post<road.approach &&
   arch.crest>arch.fall &&
@@ -154,6 +160,7 @@ export const span = z.strictObject({
     s.profile.north.bend > north.z && s.profile.north.bend < s.north.z &&
     s.eastWalk.indexOf(s.gap.before) >= 1 && s.vista.at(-1) === s.vistaStop;
 }, 'Invalid bridge alignment')
+  .refine(s => !s.finish.walk.sign || s.finish.walk.sign.offset>s.walk.halfWidth+1.3,'Sign inside sidewalk')
   .refine(s => s.walk.through >= s.walk.halfWidth+s.walk.margin &&
     Math.abs(s.carriageway.offset+s.walk.halfWidth-s.mouth.offset)<.001 &&
     s.mouth.width<s.carriageway.offset, 'Invalid deck clearance')
