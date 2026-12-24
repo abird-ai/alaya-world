@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {validCoachDrawing} from './streets/service.ts';
 import {size,visibility} from './shapes.ts';
 
 // Presentation dimensions, not contact, camera or navigation authority.
@@ -22,12 +23,7 @@ export const estuaryDrawings = z.strictObject({
     windows:count.min(5).max(10),first:span,pitch:span,glass:span,height:span,post:span,sill:span,
     louvers:count.max(12),step:tube,slat:tube,headlight:span,lamp:tube,tail:span,plate:span,
     grille:count.max(10),gap:tube,grilleWidth:span,
-  }).refine(d=>
-    d.slit<d.spacing&&d.spacing*(d.vents-1)<4&&d.width<1.89&&d.stripe<.1&&d.rail<.08&&
-    d.first+d.glass/2<5.56&&d.first-(d.windows-1)*d.pitch-d.glass/2>-5.56&&d.glass<d.pitch&&
-    d.height>1.11&&d.height<1.5&&d.post+.02<d.glass/2&&d.sill<=d.glass&&d.slat<d.step&&
-    (d.louvers-1)*d.step<.5&&d.headlight>.6&&d.headlight<.98&&d.lamp<.42&&d.tail>.7&&d.tail<1.08&&
-    d.plate<1&&d.gap>.025&&(d.grille-1)*d.gap<.33&&d.grilleWidth<2.3,'Invalid coach profile'),
+  }).refine(validCoachDrawing,'Invalid coach profile'),
   regatta:z.strictObject({
     dinghy:hull,dragon:hull,mast:span.max(8),jib:span,main:span,foreHeight:span,mainHeight:span,
     rows:count.max(12),first:span,pitch:span.min(.6),wake:count.max(24),spread:span.max(5),

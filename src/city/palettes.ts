@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {coachColors} from './streets/service.ts';
 import {color} from './shapes.ts';
 
 // Named paint slots and fixed-length swatches. Models own how they are used.
@@ -9,10 +10,7 @@ function palette(names: string, sets: Record<string,number> = {}) {
 }
 
 const island = z.strictObject({
-  coach: palette('body dark rubber silver roof unit vent stripe rail glass '+
-    'sky post sill seat rest marker louver tyre spoke hub '+
-    'lamp rear turn stop door pane kick handle entry step '+
-    'slider bar windscreen bumper plate back shadow panel led'),
+  coach: palette(coachColors.join(' ')),
   regatta: palette('navy ivory gold red deck timber foam crest wake sailor '+
     'bronze umber ochre copper black spray sweep oar caller'),
   launch: palette('cream wood brass black keel stripe green light window red '+

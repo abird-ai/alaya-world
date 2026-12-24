@@ -138,6 +138,7 @@ const layout = z.strictObject({
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
   parkland:z.unknown().optional(), borders:borders.optional(),
+  service:z.unknown().optional(),
   peninsula: peninsula.optional(), landing:z.unknown().optional(), elevation:z.unknown().optional(),
 });
 
@@ -157,6 +158,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const {bus,airport,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
+  if (data.service!==undefined&&(!plain||data.peninsula)) throw new CourtError('Incompatible street service');
   if (airport && (!places.has(airport.atrium.place) || airport.halls.some(h => !places.has(h.place)))) throw new CourtError('Invalid terminal');
   const {scenic,promenade,coastTrack} = data.groups;
   if (data.marina && (!scenic || !promenade) || coast && (!coastTrack || !data.trails?.coast?.ends || data.trails.coast.paths.length !== 2))
@@ -360,9 +362,9 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   // Other layouts remain inspectable on their own; catalog admission
   // still requires a complete supported selection.
   const street=!data.peninsula&&(data.landing!==undefined||data.elevation!==undefined||
-    plain&&(data.trails?.walk||data.parkland!==undefined||data.borders))?readStreetLayout(data,frame):undefined;
+    plain&&(bus||data.trails?.walk||data.parkland!==undefined||data.borders||data.service!==undefined))?readStreetLayout(data,frame):undefined;
   const elevation=data.peninsula&&data.elevation!==undefined?readElevation(data.elevation):street?.elevation;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
   const planting=data.borders&&(street?.borders??readBorders(data.borders));
-  return {...data,parkland,borders:planting,landing:street?.landing,elevation,trails};
+  return {...data,parkland,borders:planting,landing:street?.landing,elevation,service:street?.service,trails};
 }

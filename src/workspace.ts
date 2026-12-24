@@ -3,6 +3,7 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
 import {join} from 'node:path';
 import {CourtError, slug} from './compiler.ts';
 import {compileCourt} from './court/compile.ts';
+import {readNetwork} from './city/streets/service.ts';
 import {checkElevation} from './city/streets/survey.ts';
 import {compileSectors} from './sectors/compile.ts';
 import {digest, type ObjectRef} from './sectors/builder.ts';
@@ -167,7 +168,7 @@ export function workspace(path: string) {
     components(fields(layout).peninsula,'span','survey','terrain');
     components(fields(fields(layout).peninsula).span,'toll');
     components(fields(fields(layout).peninsula).skyline,'buildings');
-    components(layout,'elevation','parkland','borders');
+    components(layout,'elevation','parkland','borders','service');
     // Resolve both companions from the selected walk, never from a second
     // district or family path supplied by the city.
     let estate;
@@ -198,6 +199,7 @@ export function workspace(path: string) {
     for (const [role, part] of Object.entries(source.packs)) {
       if (part) input(part,role+'.bin');
     }
+    if(source.layout?.service)readNetwork(files.get('buses.bin')!,source.layout.service.runs);
     const survey=source.layout?.elevation??source.layout?.peninsula?.terrain;
     if (survey) {
       const bytes=files.get('relief.bin')!;

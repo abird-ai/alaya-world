@@ -11,6 +11,19 @@ import {circuit} from '../src/city/marina/layout.ts';
 import {gallery, gardenBridge} from '../src/city/marina/gallery.ts';
 import {plaza,terrain} from '../src/city/peninsula/layout.ts';
 import {building,mappedDrawing} from '../src/city/perimeter.ts';
+import {readNetwork} from '../src/city/streets/service.ts';
+
+test('a street run stays on one unambiguous fitted section',()=>{
+  const paths=[[1,2],[2,3],[3,4]];
+  const select=(runs:number[][],sections=[[0,1],[2]])=>readNetwork(new TextEncoder().encode(JSON.stringify({
+    format:'SGB1',paths,services:sections.map(ids=>[5,'R',ids]),
+  })),runs);
+  const result=select([[5,2,3]]);
+  expect(result.paths).toEqual([[2,3]]);
+  expect(result.services).toEqual([[5,'R',[0]]]);
+  expect(()=>select([[5,2,3,4]])).toThrow(/Missing service/);
+  expect(()=>select([[5,2,3]],[[0,1],[1,2]])).toThrow(/Ambiguous service/);
+});
 
 test('a pavilion roof shrinks on the way up and stays inside its footprint', () => {
   const roof=estuaryDrawings.shape.bandstandRoof;

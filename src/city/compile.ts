@@ -204,6 +204,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,footprints,data.scene==='streets');
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
+  if (site?.service&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
   const survey=site?.elevation??site?.peninsula?.terrain;
   if(site?.elevation?.view&&(!data.visit||site.elevation.view.seaExtent<data.visit.range+500))
     throw new CourtError('Sea extent must cover the visit');
@@ -559,8 +560,9 @@ export function cityCatalog(selections: City[]) {
     cityAreas(city);
     if (scene === 'streets') {
       if (id === 'singapore' || id === 'san-francisco' || key === 'sg' || key === 'sf' ||
-          layout && !layout.landing && !layout.elevation && !layout.parkland && !layout.borders && !layout.trails?.walk || !!layout?.elevation !== !!packs.relief ||
-          walks.length || packs.buses || art.skypark || art.suspension ||
+          layout && !layout.landing && !layout.elevation && !layout.parkland && !layout.borders && !layout.trails?.walk && !layout.service ||
+          !!layout?.elevation !== !!packs.relief || !!layout?.service !== !!packs.buses ||
+          walks.length || art.skypark || art.suspension ||
           city.ways || city.landings || city.deckCorrections)
         throw new CourtError('Unsupported street capability: '+id);
     } else {

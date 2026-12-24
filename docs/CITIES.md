@@ -49,7 +49,9 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   fields. Review a new selection to add an area or move a boundary.
 - Omit `scene` or use `streets` for flat streets, buildings, trees and
   street detail. Supply roads, context and detail packs in one frame;
-  no site layout, relief, walks or buses. Use `art: {}` if no facades.
+  no court walks. Start without a layout or extra packs. Optional features
+  below include relief or a [local service](#a-local-bus-service), not both.
+  Use `art: {}` if no facades.
 - `estuary` and `relief` select supported assemblies, not a city ID.
   Bind a complete frame-matched layout and reviewed packs. Recompile
   these local drafts together. No module paths or regional code.
@@ -302,6 +304,25 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### A local bus service
+
+- dev.97 and matching client: flat `streets`, left traffic, `walks:[]`.
+  Select a reviewed SGB1 as `packs.buses` with its roads, context and
+  detail. Keep the original attribution, database terms and download.
+- In Layout 1, use the city frame, empty `ways` and `groups`,
+  `bus:{"dwell":10,"headway":90,"cruise":12}` (seconds, seconds, m/s)
+  and `service:"service.json"`. The timetable is simulated.
+- [Street Service 1](../src/city/streets/service.ts): `schema:1`, `runs`,
+  `paint` and `drawing`. Each run is `[relation,from,to,...]` with 2–5
+  platform IDs, not stop codes. Use 1–4 distinct relations. Assembly
+  requires exactly one consecutive match per run in one fitted section.
+- Cover all stops and their 10 m door search in the address bounds.
+  Frame the route on the chart. The client build checks the road digest,
+  stops and joins, then sweeps the selected lanes and doors against actual
+  fixtures (at most 16 tiles of 460 m). No new walking or vehicle access.
+  Change only livery colors in a finish edit; reselect to change trim,
+  timing, route, map or packs. A missing download leaves no departures.
 
 ### A mapped street walk
 

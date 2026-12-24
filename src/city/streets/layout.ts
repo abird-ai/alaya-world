@@ -2,6 +2,7 @@ import {count,fields,range} from '../design-checks.ts';
 import {baselineFrame} from '../../../packages/sdk/src/rigid.ts';
 import {readLanding,type Landing} from './landing.ts';
 import {readElevation,spacing,type Elevation} from './survey.ts';
+import {checkTiming,readService,type BusTiming} from './service.ts';
 import {readParkland} from './parkland.ts';
 import {readBorders} from './borders.ts';
 
@@ -45,15 +46,18 @@ function landingLot(source:Landing,survey?:Elevation){
 }
 
 export function readStreetLayout(source:unknown,frame:string){
-  const {schema,frame:key,ways,groups,landing,elevation,trails,parkland,borders,...extra}=source as {
-    schema:number;frame:string;ways:object;groups:object;landing?:unknown;elevation?:unknown;parkland?:unknown;borders?:unknown;trails?:unknown;
+  const {schema,frame:key,ways,groups,landing,elevation,trails,parkland,borders,bus,service,...extra}=source as {
+    schema:number;frame:string;ways:object;groups:object;bus?:BusTiming;service?:unknown;landing?:unknown;elevation?:unknown;parkland?:unknown;borders?:unknown;trails?:unknown;
   };
   if(schema!==1||key!==frame||!fields(ways,0)||!fields(groups,0)||Object.keys(extra).length||
-    landing===undefined&&elevation===undefined&&trails===undefined&&parkland===undefined&&borders===undefined)
+    (bus===undefined)!==(service===undefined)||service!==undefined&&elevation!==undefined||
+    landing===undefined&&elevation===undefined&&trails===undefined&&parkland===undefined&&borders===undefined&&service===undefined)
     throw Error('Incompatible street layout');
+  if(service!==undefined)checkTiming(bus);
   const site=landing===undefined?undefined:readLanding(landing);
   const survey=elevation===undefined?undefined:readElevation(elevation);
   return {landing:site,elevation:survey,lot:site&&landingLot(site,survey),
+    service:service===undefined?undefined:readService(service),
     parkland:parkland===undefined?undefined:readParkland(parkland),
     borders:borders===undefined?undefined:readBorders(borders),
     walk:trails===undefined?undefined:readStreetWalk(trails)};
