@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {surveyBytes} from './streets/survey.ts';
+import {networkCoach} from './streets/service.ts';
 import {svy21} from '../earth/svy21.ts';
 import {checkEntrance} from './streets/landing.ts';
 import {checkVessels} from './coast/strand.ts';
@@ -204,7 +205,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   const site = data.layout && compileLayout(layout,data.grid.frame,byId,data.ways,!!data.packs.buses,footprints,data.scene==='streets');
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
-  if (site?.service&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
+  if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
+  if (island)networkCoach(data.art,!!data.packs.buses,site?.bus,site?.service);
   const survey=site?.elevation??site?.peninsula?.terrain;
   if(site?.elevation?.view&&(!data.visit||site.elevation.view.seaExtent<data.visit.range+500))
     throw new CourtError('Sea extent must cover the visit');
@@ -572,7 +574,7 @@ export function cityCatalog(selections: City[]) {
           (key==='sg' && !estuary) || (key==='sf' && estuary) ||
           !layout || !art.palettes || (estuary
             ? !layout.estuary || layout.peninsula || !layout.marina || !layout.downtown || !layout.airport ||
-              !layout.inland || !art.skypark || !packs.buses || !!packs.relief || walks.join(',') !== 'promontory,apex'
+              !layout.inland || !art.skypark || !!layout.bus!==!!packs.buses || !!packs.relief || walks.join(',') !== 'promontory,apex'
             : layout.marina || !layout.peninsula || !art.suspension || !packs.relief || !!packs.buses || walks.length))
         throw new CourtError('Incompatible scene: '+id);
     }

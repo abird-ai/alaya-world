@@ -63,8 +63,9 @@ alaya-world catalog ../alaya-world-sg singapore ../alaya-world-us san-francisco
   one used for the map label and Share. Match the promenade guide, coast
   and crossing to the selected guide and labels. Omitted guide bindings
   default to the role IDs until pre-dev.38 sources leave support.
-- Include bus timing, coastal and Marina trails, landing nodes and path
-  groups. Use at most one correction per Marina or upper deck way.
+- Include coastal and Marina trails, landing nodes and path groups.
+  [Bus service](#a-local-bus-service) is optional from dev.98.
+  Use at most one correction per Marina or upper deck way.
   Corrected widths must match the crossing design. Without a correction,
   the selected pack itself must supply that width; verify in the app.
   Window ranges, widths, finishes, dash and rail spacing, rider lanes,
@@ -313,8 +314,14 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 - In Layout 1, use the city frame, empty `ways` and `groups`,
   `bus:{"dwell":10,"headway":90,"cruise":12}` (seconds, seconds, m/s)
   and `service:"service.json"`. The timetable is simulated.
+- dev.98 and matching client: an estuary can use the same service and
+  timing alongside its own ways, groups and verified walks. Remove both
+  `art.palettes.coach` and `art.drawings.coach`. Keep both instead, with
+  pack and timing but no `service`, for the original full network.
+  To omit buses remove all five fields, including `packs.buses`.
+  Keep mapped stops and bus lanes regardless of service.
 - [Street Service 1](../src/city/streets/service.ts): `schema:1`, `runs`,
-  `paint` and `drawing`. Each run is `[relation,from,to,...]` with 2–5
+  `paint` (integer RGB slots) and `drawing`. Each run is `[relation,from,to,...]` with 2–5
   platform IDs, not stop codes. Use 1–4 distinct relations. Assembly
   requires exactly one consecutive match per run in one fitted section.
 - Cover all stops and their 10 m door search in the address bounds.

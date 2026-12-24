@@ -34,10 +34,31 @@ export function checkTiming(t:BusTiming|undefined):asserts t is BusTiming{
     t.headway<=t.dwell||!range(t.cruise,3,25))throw Error('Bus timetable');
 }
 
+function checkCoach({paint,drawing}:CoachArt){
+  if(!fields(paint,coachColors.length)||!coachColors.every(k=>count(paint[k],0,0xffffff))||
+    !validCoachDrawing(drawing))throw Error('Invalid service vehicle');
+}
+
+// Original full networks carry their coach in the city art. A local
+// selection owns its own livery. Never infer full coverage from a pack.
+export function networkCoach(art:object,pack:boolean,bus:BusTiming|undefined,service?:Service){
+  const {palettes,drawings}=art as {palettes?:{coach?:CoachArt['paint']};drawings?:{coach?:CoachArt['drawing']}};
+  const paint=palettes?.coach,drawing=drawings?.coach;
+  if(pack!==(bus!==undefined)||!pack&&service)throw Error('Incompatible service selection');
+  if(pack)checkTiming(bus);
+  if(!pack||service){
+    if(paint!==undefined||drawing!==undefined)throw Error('Unexpected network coach');
+    return service;
+  }
+  if(!paint||!drawing)throw Error('Missing network coach');
+  checkCoach({paint,drawing});
+  return {paint,drawing};
+}
+
 export function readService(value:unknown){
   const s=value as Service;
-  if(!fields(s,4)||s.schema!==1||!fields(s.paint,coachColors.length)||!coachColors.every(k=>count(s.paint[k],0,0xffffff))||
-    !validCoachDrawing(s.drawing))throw Error('Invalid service vehicle');
+  if(!fields(s,4)||s.schema!==1)throw Error('Invalid street service');
+  checkCoach(s);
   if(!Array.isArray(s.runs)||!count(s.runs.length,1,4)||!s.runs.every(run=>
     Array.isArray(run)&&count(run.length,3,6)&&run.every(n=>count(n,1,Number.MAX_SAFE_INTEGER)))||
     new Set(s.runs.map(r=>r[0])).size!==s.runs.length)throw Error('Invalid service runs');
@@ -53,7 +74,10 @@ export function readNetwork(bytes:Uint8Array|ArrayBuffer,runs?:Service['runs']){
   const data:Network=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   if(data?.format!=='SGB1'||!Array.isArray(data.paths)||data.paths.length>10000||
     !Array.isArray(data.services)||data.services.length>10000)throw Error('Bus network selection');
-  if(!runs)return data;
+  return runs?{digest:data.digest,...selectRuns(data,runs)}:data;
+}
+
+export function selectRuns(data:Pick<Network,'paths'|'services'>,runs:Service['runs']){
   const paths:number[][]=[],services:Run[]=[];
   for(const [relation,...stops] of runs){
     let found=false;
@@ -74,5 +98,5 @@ export function readNetwork(bytes:Uint8Array|ArrayBuffer,runs?:Service['runs']){
     }
     if(!found)throw Error('Missing service run');
   }
-  return {digest:data.digest,paths,services};
+  return {paths,services};
 }

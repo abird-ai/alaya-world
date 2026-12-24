@@ -23,7 +23,7 @@ export const estuaryDrawings = z.strictObject({
     windows:count.min(5).max(10),first:span,pitch:span,glass:span,height:span,post:span,sill:span,
     louvers:count.max(12),step:tube,slat:tube,headlight:span,lamp:tube,tail:span,plate:span,
     grille:count.max(10),gap:tube,grilleWidth:span,
-  }).refine(validCoachDrawing,'Invalid coach profile'),
+  }).refine(validCoachDrawing,'Invalid coach profile').optional(),
   regatta:z.strictObject({
     dinghy:hull,dragon:hull,mast:span.max(8),jib:span,main:span,foreHeight:span,mainHeight:span,
     rows:count.max(12),first:span,pitch:span.min(.6),wake:count.max(24),spread:span.max(5),

@@ -4,6 +4,7 @@ import {readBorders} from './streets/borders.ts';
 import {readParkland} from './streets/parkland.ts';
 import {readStreetLayout,readStreetWalk} from './streets/layout.ts';
 import {readElevation} from './streets/survey.ts';
+import {readService} from './streets/service.ts';
 import {pose, label, color, way, ways, group, coordinate, index, fade, point, size, foot, northSouth, axis,
   vicinity, bounds, planting, outline, clearings, anchored, segment, rectangle, matchSurveys, matchWays, surveyPoints, surveyedWay, circuitWay, serviceWay, surrounds} from './shapes.ts';
 import {embankment,hillGrid,terracedHill} from '../../packages/sdk/src/relief.ts';
@@ -158,7 +159,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const {bus,airport,coast} = data;
   if (data.frame !== frame) throw new CourtError('Wrong layout frame');
   if (bus && (!buses || bus.headway <= bus.dwell)) throw new CourtError('Invalid bus interval or missing pack');
-  if (data.service!==undefined&&(!plain||data.peninsula)) throw new CourtError('Incompatible street service');
+  if (data.service!==undefined&&(!bus||!plain&&!data.estuary||data.peninsula)) throw new CourtError('Incompatible street service');
   if (airport && (!places.has(airport.atrium.place) || airport.halls.some(h => !places.has(h.place)))) throw new CourtError('Invalid terminal');
   const {scenic,promenade,coastTrack} = data.groups;
   if (data.marina && (!scenic || !promenade) || coast && (!coastTrack || !data.trails?.coast?.ends || data.trails.coast.paths.length !== 2))
@@ -223,8 +224,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     throw new CourtError('Missing estuary layout or label');
   if (data.marina) {
     const required = ['levelDeck','barrageRoof','forest','palmValley','fortBrick','fortTerrace','fortCovered','fortGreen'];
-    if (!coast || !bus || !data.trails?.marina || required.some(k=>!data.groups[k]))
-      throw new CourtError('Missing estuary coast, bus, trail or way group');
+    if (!coast || !data.trails?.marina || required.some(k=>!data.groups[k]))
+      throw new CourtError('Missing estuary coast, trail or way group');
     const main = data.groups.helixDeck;
     const {palms,garden,timber} = data.ways;
     matchWays(data.marina.sands.rows,[palms,garden]);
@@ -366,5 +367,6 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const elevation=data.peninsula&&data.elevation!==undefined?readElevation(data.elevation):street?.elevation;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
   const planting=data.borders&&(street?.borders??readBorders(data.borders));
-  return {...data,parkland,borders:planting,landing:street?.landing,elevation,service:street?.service,trails};
+  const service=data.estuary&&data.service!==undefined?readService(data.service):street?.service;
+  return {...data,parkland,borders:planting,landing:street?.landing,elevation,service,trails};
 }
