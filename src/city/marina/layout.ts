@@ -87,7 +87,7 @@ const fleet = lap.extend({colors: z.array(color).min(1).max(16)});
 const viewZone = fade.safeExtend({range: visibility}).refine(v => v.end <= v.range, 'Fade extends beyond view');
 const skyline = northSouth.safeExtend({x: coordinate, start: coordinate, end: coordinate})
   .refine(s => s.north < s.start && s.start < s.end && s.end < s.south, 'Invalid skyline fade');
-const water = z.strictObject({
+const originalWater = z.strictObject({
   launches: lap.extend({center: point, range: visibility, count: z.int().min(1).max(16)}).optional(),
   crews: fleet.optional(), dinghies: fleet.optional(),
   reflection: z.strictObject({center: point, normal: axis, skyline}),
@@ -96,6 +96,10 @@ const water = z.strictObject({
     sands: fade.safeExtend({center: point}), lawn: fade,
   }),
 });
+
+const water = z.union([z.strictObject({
+  coverage:z.strictObject({bounds,range:visibility,bayRange:visibility}),
+}),originalWater]);
 
 export const waterfrontSurvey = z.strictObject({
   basin:survey(448),barrage,kallang,crossings:z.strictObject({barrage:survey(5),rhuBridge:survey(2)}),

@@ -30,7 +30,7 @@ const hill = hillGrid.extend({
 }).transform(terracedHill);
 const reservoir = z.strictObject({
   bounds, park: foot, lake: foot, woods: outline, forest: planting, lawn: planting,
-  view: fade.safeExtend({west: coordinate, east: coordinate, z: coordinate}).refine(v => v.west < v.east),
+  view: fade.safeExtend({west: coordinate, east: coordinate, z: coordinate}).refine(v => v.west < v.east).optional(),
   course: point, sightline: point, quay: point, dam:embankment,
 });
 const oriented = z.strictObject({center: point, axis});

@@ -27,7 +27,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
   for (const [area,fields] of Object.entries(city.areas ?? {})) for (const field of fields) owners.set(field,area);
   // Selection tests a wall's first vertex, not its full footprint. An
   // arbitrarily long edge can remain visible beyond the selection box.
-  const fixed=new Set(['art.rows','art.masonry','art.horizon','art.scenic','layout.parkland'].map(field=>owners.get(field)));
+  const fixed=new Set(['art.rows','art.masonry','art.horizon','art.waterscape','art.scenic','layout.parkland'].map(field=>owners.get(field)));
   // A skyline may draw well outside the local footprint window.
   for(const {survey,palette} of city.art.structures??[])if(survey){
     fixed.add(owners.get('art.structures'));
@@ -135,7 +135,7 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     place('layout.marina.helix',enclose([...quay,...sweep.spine,...arms.map(a => a.end)]),approach.width);
     place('layout.marina.shore',m.shore.bounds,100);
     for(const kind of ['launches','crews','dinghies'] as const){
-      const lap=m.water[kind];
+      const lap='coverage' in m.water?undefined:m.water[kind];
       if(lap)place('layout.marina.water.'+kind,enclose(lap.path),48);
     }
   }

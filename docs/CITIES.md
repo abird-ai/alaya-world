@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.99 tool. `city` checks one district. `catalog` checks the
+Use the local dev.100 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -1083,6 +1083,32 @@ Each circuit can occupy its own area. No contact, boarding or access.
   `regatta` profiles and palettes together for older estuaries. Never
   mix these with Fleet 1. Roll back the complete selection and client.
 
+### Waterscapes
+
+[Waterscape 1](../src/city/streets/waterscape.ts) (dev.100 and matching
+client): optional `art.waterscape` on any street scene. Set `schema:1`
+and supply `visibility`, `reflection` or both. Keep resident. Local metres,
+east/south. This is drawing, not surface, camera or navigation coverage.
+
+- `visibility`: base haze distance `far` (100–6,600 m), 1–8 `zones`.
+  Give each a `box` [west,north,east,south] (lines and points allowed)
+  and measure from `at` = `visitor` or `eye`. Choose `reach` [full,end,extra]
+  for additional distance and/or `clarity` [full,end] to thin water fog.
+  Fade smoothly to zero, 0 ≤ full < end ≤ 5,000. Maxima combine, not sums.
+- `reflection`: pick a `surface` (`sea`, `bay` or `lake`) and a `screen`,
+  a `strip` or both. Each plane has `center` [x,z] and unit `normal` [x,z]
+  pointing **towards** the structure. Horizontal offsets run along
+  [normal.z,−normal.x]. Check both banks, including after dark.
+- `screen`: set ray `range` (1–5,000) and 1–8 `panels`. Give each a
+  `rect` [offset,height,halfWidth,halfHeight], `feather` [horizontal,vertical]
+  and `finish` (`shade`, `rim` or `light`). `strip`: vary a distant roofline
+  with `spacing`, `heights` [low,high] and four increasing offsets in
+  `fade` [start,full,release,end].
+- For estuaries keep `marina.water.coverage` (`bounds`, `range`, `bayRange`)
+  for the panorama and streamed draws. Older sources keep both
+  `marina.water.view` and `reflection`, and `reservoir.view`, without
+  `art.waterscape`. Never mix. Roll back client and selection together.
+
 ### Regional drawings
 
 - Set `art.drawings` to `drawings.json` for surveyed scenes. Keep
@@ -1422,12 +1448,8 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   pair a ring index with its exact vertex. Edge and canopy ranges stop
   before the last edge. Frontage frames run from vertex `edge+1` to `edge`.
   Vault pairs and cuts index the original building ring.
-- Use [moving fleets](#moving-fleets) for scenic laps. Keep view
-  distances and reflection planes in `marina.water`.
-- Reflection uses a point and unit normal for the hotel, and a constant
-  x for the opposite skyline. Fade along z from north to start and end
-  to south. In view zones, `full` and `end` are distances in metres
-  from a point, the basin rectangle or the reservoir sight line.
+- Use [moving fleets](#moving-fleets) for scenic laps and
+  [waterscapes](#waterscapes) for visibility and reflection planes.
 - Helix spiral stations use metres along the deck. Its ramps and the
   Bayfront crossings use map z coordinates. Parkway bearings follow the
   channel on z, the basin and river on x. Grade endpoints use the same axes.
