@@ -116,7 +116,7 @@ const estuary = z.strictObject({
   }).refine(r=>r.narrow<=r.promenade,'Inverted promenade widths'),
   activity:z.strictObject({
     journey:z.unknown().optional(),
-    pace:z.strictObject({cycle:speed.gt(3),shared:speed.max(3),raised:speed.max(3)}),
+    pace:z.strictObject({cycle:speed.gt(3),shared:speed.max(3),raised:speed.max(3)}).optional(),
     riders:z.strictObject({loop:size.max(2),track:size.max(2),lanes:z.tuple([lane,lane])}),
     audience:z.array(z.tuple([z.number().min(-4).max(4),z.number().min(0).max(5)])).length(5)
       .refine(a=>!a[0][0] && !a[0][1] && a.slice(1).every(([,z])=>z>=1),'Invalid performer or audience'),

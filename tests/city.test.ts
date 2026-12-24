@@ -167,6 +167,14 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(()=>sight({schema:1})).toThrow(/city.json/);
   expect(()=>sight({...panorama,zones:[{...zone,reach:0}]})).toThrow(/city.json/);
   expect(()=>sight({...panorama,walks:['unknown']})).toThrow(/panorama walk/);
+  const circuit=(cycle:unknown)=>build({}, {visit:{...visit,cycle}});
+  const route={center:{x:0,z:0},range:120,ways:[1,2,3]};
+  const lap={schema:1 as const,place:pier.id,pace:{cycle:5,shared:2.4,raised:2},route};
+  expect(circuit(lap).visit?.cycle).toEqual(lap);
+  expect(()=>circuit({...lap,place:'absent'})).toThrow(/cycle start/);
+  expect(()=>circuit({...lap,route:'promenade'})).toThrow(/cycle circuit/);
+  expect(()=>circuit({...lap,route:{...route,ways:[1,2,1]}})).toThrow(/city.json/);
+  expect(()=>circuit({...lap,pace:{...lap.pace,shared:4}})).toThrow(/city.json/);
   expect(() => build({}, {scene:'./plugin.js'})).toThrow(/city.json/);
   expect(() => cityCatalog([build({}, {packs:{...map.packs,relief:pack}})])).toThrow(/Unsupported street/);
   expect(places[0]!.start).toEqual(pier.start);

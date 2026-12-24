@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.101 tool. `city` checks one district. `catalog` checks the
+Use the local dev.102 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -293,8 +293,8 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   trails (`none`, `follow`, `promenade`) and waters (`none`, `ocean`, or the
   original `basin` selection). Plain streets can select open views and
   follow existing trails without a site layout.
-- `arrivalCaption`, `coast`, `crossing`, `levels` and the promenade's
-  `guide` and `circuit` are local place IDs. Check the corresponding
+- `arrivalCaption`, `coast`, `crossing`, `levels`, `promenade.guide` and
+  [`cycle.place`](#cycle-circuits) are local place IDs. Check the corresponding
   layout and walk inputs together. The gallery owns its title, level
   names, descriptions, arrival cue and bridge captions.
 - Optional `climate` contains cloud and mist as [winter level, summer
@@ -305,6 +305,32 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### Cycle circuits
+
+Optional `visit.cycle` ([Circuit 1](../src/city/streets/circuit.ts),
+dev.102 and matching client). This selects a gold map line, a hint and
+steering for **Cycle → Wander**. It adds no surface or access.
+
+- Set `schema:1`. Use a local `place` with a view start on the circuit
+  and a heading along it. Check both directions, including the return.
+- Set `pace` in m/s: `cycle` above 3 and at most 12 for cycleways,
+  `raised` and `shared` each 1–3 for other elevated and surface segments.
+  The client retains braking, cornering, vehicle limits and collision.
+- `route:"promenade"` reuses the first closed path of `trails.marina`,
+  including its offsets. No guide, audience or resident riders required
+  for guidance. Removing `cycle` leaves the walking line on the map.
+- Or supply `route:{center:{x,z},range,ways}` in local metres. Use 3–32
+  distinct SGR1 way IDs in lap order, joined at shared nodes, including
+  the last to first join. Keep all points within `range` (1–1,000 m).
+  At most 256 distinct nodes; no repeated nodes except closure.
+  Only two-way surface cycleways, paths, footways, pedestrian and service
+  ways. No limited, no-foot, crossing, bridge or tunnel segments. The
+  client checks the packed alignment before activation. Check turns and
+  obstructions in Solo. A mapped line is not real-world permission.
+
+Do not mix with the old `visit.promenade.circuit` and
+`layout.estuary.activity.pace` pair. Keep older data with its own shell.
 
 ### Panorama windows
 

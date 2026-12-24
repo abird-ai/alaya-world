@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {surveyBytes} from './streets/survey.ts';
+import {selectedCircuit,validCircuit,type Circuit} from './streets/circuit.ts';
 import {validPanorama,type Panorama} from './streets/panorama.ts';
 import {readWaterscape} from './streets/waterscape.ts';
 import {selectedFleet} from './streets/fleet.ts';
@@ -93,7 +94,8 @@ const visit = z.strictObject({
   panorama: z.union([z.enum(['none','open','basin']),z.custom<Panorama>(validPanorama)]),
   trails: z.enum(['none','follow','promenade']), waters: z.enum(['none','ocean','basin']),
   coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
-  promenade: z.strictObject({guide: slug, circuit: slug}).optional(),
+  promenade: z.strictObject({guide: slug, circuit: slug.optional()}).optional(),
+  cycle:z.custom<Circuit>(validCircuit).optional(),
   levels: slug.optional(),
 });
 const lines = (n:number) => z.array(label).length(n);
@@ -218,6 +220,11 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
   let boats,waterscape;
   try {
+    const lap=selectedCircuit(data.visit,site?.estuary?.activity.pace,site?.estuary&&site.trails?.marina?.closed);
+    if(lap){
+      const start=places.find(p=>p.id===lap.place)?.start;
+      if(!start||typeof start==='string'||!('view' in start))throw Error('Missing cycle start');
+    }
     const water=site?.marina?.water;
     boats=selectedFleet(data.art,water,data.visit?.waters==='basin');
     waterscape=readWaterscape(data.art.waterscape,water,site?.reservoir?.view);
@@ -311,7 +318,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   }
   if (data.visit) {
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
-    for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
+    for (const id of [coast,crossing,arrivalCaption,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
     if (typeof panorama!=='string' && panorama.walks?.some(id=>!data.walks.includes(id)))
       throw new CourtError('Unknown panorama walk');
