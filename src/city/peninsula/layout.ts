@@ -5,7 +5,7 @@ import {building} from '../perimeter.ts';
 import {readElevation,validSurvey} from '../streets/survey.ts';
 import {slug} from '../../compiler.ts';
 import {balustrade,deck} from '../../../packages/sdk/src/index.ts';
-import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay} from '../shapes.ts';
+import {anchored, angle, bounds, color, coordinate, eastWest, foot, label, northSouth, point, pose, size, visibility, way, ways, wall, trace, surveyedWay, surveyPoints} from '../shapes.ts';
 
 const slope = z.number().min(-1).max(1);
 const edge = northSouth.safeExtend({origin: point, slope});
@@ -40,11 +40,12 @@ const roadway = z.strictObject({
   arch: z.strictObject({station: coordinate, half: size}),
 });
 const sections = z.int().min(2).max(64);
+const apron=z.strictObject({entry:size,exit:size,before:sections,after:sections,hold:size,half:size.max(22),end:size,shift:size});
+const booths=z.strictObject({canopy:slug,island:slug,signal:slug,pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size});
 const toll = z.strictObject({
   plaza: point, split: point, merge: point, replace: z.array(foot).min(1).max(64),
-  apron:z.strictObject({entry:size,exit:size,before:sections,after:sections,hold:size,half:size.max(22),end:size,shift:size})
-    .refine(a=>a.hold<Math.min(a.entry,a.exit) && a.end+a.shift<a.half,'Invalid toll taper'),
-  booths:z.strictObject({canopy:slug,island:slug,signal:slug,pairs:z.int().min(1).max(6),pitch:size.min(3),roof:size}),
+  apron:apron.refine(a=>a.hold<Math.min(a.entry,a.exit) && a.end+a.shift<a.half,'Invalid toll taper'),
+  booths,
 }).refine(({apron:a,booths:b})=>b.pairs*b.pitch+.55<=Math.min(20,a.half),'Booths outside canopy')
   .refine(t => Math.hypot(t.split.x-t.merge.x,t.split.z-t.merge.z) > 1, 'Invalid toll axis');
 // Scenic lanes follow the already checked sections, not the driving graph.
@@ -69,16 +70,61 @@ const finish = z.strictObject({
 
 const signedWay=z.int().min(-0xffffffff).max(0xffffffff).refine(n=>n!==0);
 const approachOrder=z.array(signedWay).min(1).max(64);
+const plazaRange=z.tuple([size.max(250),range.max(900)]);
 const connection=z.strictObject({
   schema:z.literal(1),south:approachOrder,north:approachOrder,stop:z.int().min(1).max(128),
   pairs:z.array(z.tuple([way,way])).min(1).max(32),
   extent:z.tuple([range.max(1000),range.max(4000)]),
   labels:z.tuple([size.max(60),size.max(90),size.max(6)]),
-  plaza:z.union([z.tuple([size.max(250),range.max(900)]),z.tuple([size.max(250),range.max(900),range.max(900)])]),
+  plaza:z.union([plazaRange,z.tuple([size.max(250),range.max(900),range.max(900)])]),
   clear:z.tuple([size.max(48),size.max(48),size.max(48)]),
 });
+const crossingWall=wall.extend({way:way.optional()}).transform(({outline,...source})=>({...trace(outline),...source}));
+const lane=surveyedWay.refine(r=>(r.kind==='motorway'||r.kind==='motorway_link')&&
+  !r.grade&&(r.flags===1||r.flags===9),'Expected a forward surface lane');
+
+// The source pairs complete surveys by booth. City 1 stores all entries
+// before all exits. Derive the taper from the same two junctions.
+export const plaza=z.strictObject({
+  schema:z.literal(1),center:point,range:plazaRange,
+  apron:apron.omit({entry:true,exit:true,shift:true}),booths:booths.omit({pairs:true}),
+  lanes:z.array(z.tuple([lane,lane])).min(2).max(12),
+  walls:z.array(crossingWall).min(1).max(64),
+}).transform(({center,range,apron,booths,lanes,walls},ctx)=>{
+  const [first,last]=lanes[0]!;
+  const split={x:first.foot.x,z:first.foot.z},merge=surveyPoints(last).at(-1)!;
+  const dx=merge.x-split.x,dz=merge.z-split.z,length=Math.hypot(dx,dz);
+  const across=(p:typeof center)=>((p.x-center.x)*dz-(p.z-center.z)*dx)/length;
+  const along=(p:typeof center)=>((p.x-center.x)*dx+(p.z-center.z)*dz)/length;
+  if(walls.some(w=>surveyPoints(w).some(p=>Math.hypot(p.x-center.x,p.z-center.z)>range[0]))){
+    ctx.addIssue({code:'custom',message:'Wall outside plaza replacement margin'});
+    return z.NEVER;
+  }
+  const pairs=lanes.length/2;
+  if(length<=1||!Number.isInteger(pairs)||lanes.some(([a,b],i)=>{
+    const mid=b.foot,offset=(i+.5-pairs)*booths.pitch;
+    return Math.abs(along(mid))>apron.hold||Math.max(a.half,b.half)>booths.pitch/2||
+      Math.abs(across(mid)-offset)>Math.min(a.half,b.half);
+  })){
+    ctx.addIssue({code:'custom',message:'Mismatched plaza lane order or alignment'});
+    return z.NEVER;
+  }
+  // Quantize only the derived profile, never a survey coordinate.
+  const cm=(v:number)=>Math.round(v*100)/100;
+  const plan=toll.safeParse({plaza:center,split,merge,replace:walls.map(w=>w.foot),
+    apron:{...apron,entry:cm(-along(split)),exit:cm(along(merge)),shift:cm(across(split))},
+    booths:{...booths,pairs}});
+  if(!plan.success){
+    ctx.addIssue({code:'custom',message:plan.error.issues[0]!.message});
+    return z.NEVER;
+  }
+  return {plan:plan.data,range,walls,lanes};
+});
+
+const plazaSelection=z.discriminatedUnion('schema',[toll.safeExtend({schema:z.undefined().optional()}),plaza]);
+
 export const span = z.strictObject({
-  connection:connection.optional(),
+  connection:z.union([connection,connection.omit({pairs:true,plaza:true})]).optional(),
   finish,
   place:slug,traffic,wallRange:visibility.optional(),
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
@@ -89,7 +135,7 @@ export const span = z.strictObject({
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways.optional(), vista: ways.optional(), vistaStop: way.optional(), portals: z.strictObject({south: portal, north: portal}),
-  profile, roadway, approaches: northSouth, toll, cafe: anchored.extend({angle,eaves:slug}).optional(), overlook: pose.extend({focus: point,viewer:slug}).optional(),
+  profile, roadway, approaches: northSouth, toll:plazaSelection, cafe: anchored.extend({angle,eaves:slug}).optional(), overlook: pose.extend({focus: point,viewer:slug}).optional(),
   vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}).optional(),
 }).transform((s,ctx)=>{
   const c=s.connection;
@@ -171,7 +217,7 @@ export const skyline=z.union([profiles.extend({buildings:z.array(building).min(1
 }, 'Invalid skyline');
 
 const survey = z.strictObject({
-  walls:z.array(wall.extend({way:way.optional()}).transform(({outline,...source})=>({...trace(outline),...source}))).max(128),
+  walls:z.array(crossingWall).max(128).optional(),
   ways:z.array(surveyedWay).max(128),
 }).transform(rows=>({schema:1 as const,...rows}));
 
@@ -188,7 +234,23 @@ export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).m
   mass:mass.optional(),terrain:z.union([terrain,elevation]).optional(),span,bay:twinDeck.optional(),
   harbor:harbor.optional(),districts:districts.optional(),
   frontages:z.union([legacyFrontages,z.strictObject({compound:bounds})]).optional(),skyline:skyline.optional(),
-  stucco: z.array(color).min(1).max(32).optional()});
+  stucco: z.array(color).min(1).max(32).optional()}).transform((site,ctx)=>{
+  const {span,survey}=site,{connection:join,toll}=span;
+  const {walls,ways}=survey;
+  if('plan' in toll){
+    if(!walls&&join&&!('pairs' in join)&&ways.length+2*toll.lanes.length<=128){
+      const {plan,range,lanes}=toll;
+      const pairs=lanes.map(([a,b])=>[a.way,b.way]);
+      const selected=connection.parse({...join,pairs,plaza:range});
+      return {...site,span:{...span,toll:plan,connection:selected},
+        survey:{schema:survey.schema,walls:toll.walls,ways:[...ways,...lanes.map(([a])=>a),...lanes.map(([,b])=>b)]}};
+    }
+  }else if(walls&&(!join||'pairs' in join)){
+    return {...site,span:{...span,toll,connection:join},survey:{...survey,walls}};
+  }
+  ctx.addIssue({code:'custom',message:'Expected one complete plaza survey and connection'});
+  return z.NEVER;
+});
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
   const crossing=[...span.toll.replace,...(span.cafe?[span.cafe.foot]:[]),...(span.vistaRoofs?.feet??[]),

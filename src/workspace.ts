@@ -165,6 +165,7 @@ export function workspace(path: string) {
     components(fields(layout).airport,'atrium','fitout');
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey','terrain');
+    components(fields(fields(layout).peninsula).span,'toll');
     components(fields(fields(layout).peninsula).skyline,'buildings');
     components(layout,'elevation','parkland','borders');
     // Resolve both companions from the selected walk, never from a second

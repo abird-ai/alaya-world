@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.91 tool. `city` checks one district. `catalog` checks the
+Use the local dev.92 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -1175,7 +1175,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
     `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
-  - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`.
+  - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`; span: `toll`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
     Each name starts with a lower-case
@@ -1394,7 +1394,19 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Legacy frontage corridors use an open interval on `axis` and a half-width
   across it. For Z, x = origin.x + slope × (z − origin.z); for X swap
   axes. First match selects murals and solid versus striped awnings.
-- `peninsula.survey`: one entire SGC2 outline with source height per
+- [Plaza 1](../src/city/peninsula/layout.ts) (dev.92) is an authoring
+  choice for `span.toll`, not a new City 1 reader. Supply `schema:1`,
+  `center`, `range:[replacementMargin,canopyRange]`, `apron`, `booths`,
+  full SGC2 `walls` with source heights and 2–12 `lanes` in lateral order.
+  Each lane pairs complete inbound and outbound SGR1 surveys. Use an even
+  count of forward, at-grade motorway or motorway-link lanes. Keep each
+  junction in the apron’s central band and aligned with its booth.
+  The compiler derives split, merge, lane IDs, pair count, replacement
+  footprints and centimetre taper distances. Do not repeat them. Supply
+  only `ways` in `peninsula.survey`; omit `pairs` and `plaza` in the
+  signed connection. Keep the inline pre-dev.92 form below until all
+  supported source selections have migrated. No runtime format change.
+- Legacy `peninsula.survey`: one entire SGC2 outline with source height per
   crossing replacement. Keep [ordinary heights](#local-wall-heights)
   separate. Legacy inventories can include local heights, café and skyline.
   Record whole SGR1 ways in east walk, plaza approach, vista and toll lane

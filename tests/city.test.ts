@@ -9,7 +9,7 @@ import {beach} from '../src/city/coast/layout.ts';
 import {estuaryDrawings} from '../src/city/drawings.ts';
 import {circuit} from '../src/city/marina/layout.ts';
 import {gallery, gardenBridge} from '../src/city/marina/gallery.ts';
-import {terrain} from '../src/city/peninsula/layout.ts';
+import {plaza,terrain} from '../src/city/peninsula/layout.ts';
 import {building,mappedDrawing} from '../src/city/perimeter.ts';
 
 test('a pavilion roof shrinks on the way up and stays inside its footprint', () => {
@@ -30,6 +30,23 @@ test('portal corrections identify distinct samples on the selected relief grid',
   expect(valid([[0,-5,5]])).toBe(false);
   expect(valid([[20,-20,5]])).toBe(false);
   expect(valid([[0,0,1],[0,0,2]])).toBe(false);
+});
+
+test('plaza taper and replacements come from ordered lane pairs and surveyed walls',()=>{
+  const pair=(way:number,x:number)=>{
+    const road={kind:'motorway_link',flags:1,grade:0,half:1.75};
+    return [{...road,way,line:[[1,-40],[x,0]]},{...road,way:way+1,line:[[x,0],[1,36]]}];
+  };
+  const site={schema:1,center:{x:0,z:0},range:[60,420],
+    booths:{pitch:4,roof:8,canopy:'cover',island:'divider',signal:'light'},
+    apron:{before:10,after:8,hold:5,half:6,end:3},lanes:[pair(1,-2),pair(3,2)],
+    walls:[{outline:[[0,1],[1,1],[0,0]],sourceHeight:2}]};
+  const {plan}=plaza.parse(site);
+  expect(plan.apron).toEqual({...site.apron,entry:40,exit:36,shift:1});
+  expect(plan.replace).toEqual([{x:0,z:1,count:3}]);
+  expect(plan.booths.pairs).toBe(1);
+  expect(plaza.safeParse({...site,lanes:site.lanes.toReversed()}).success).toBe(false);
+  expect(plaza.safeParse({...site,walls:[{outline:[[80,1],[81,1],[80,0]],sourceHeight:2}]}).success).toBe(false);
 });
 
 test('sand and rock spans may share a tip but cannot overlap or run backwards', () => {
