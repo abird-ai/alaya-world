@@ -1,3 +1,4 @@
+import {validCircuit} from '../streets/fleet.ts';
 import {readFurnishing} from './garden.ts';
 import {fountain} from './fountain.ts';
 import {lowerWalk,park,pierEdge,quayside} from './quay/layout.ts';
@@ -80,20 +81,15 @@ export const kallang = z.strictObject({
   podium: survey(37), edge: index, origin: point, indoor: survey(37),
   upper: survey(18), stadium: survey(43), center: point,
 }).refine(k => k.edge+1 < k.podium.length, 'Invalid riverside frontage');
-// Closed scenic laps in metres. The last control point joins the first.
-export const circuit = z.array(point).min(4).max(64).refine(path => path.every((p,i) => {
-  const q = path[(i+1)%path.length]!;
-  const d = Math.hypot(p.x-q.x,p.z-q.z);
-  return d >= 5 && d <= 500;
-}), 'Invalid boat circuit');
+export const circuit = z.array(point).refine(validCircuit,'Invalid boat circuit');
 const lap = z.strictObject({path: circuit, speed: z.number().positive().max(12)});
 const fleet = lap.extend({colors: z.array(color).min(1).max(16)});
 const viewZone = fade.safeExtend({range: visibility}).refine(v => v.end <= v.range, 'Fade extends beyond view');
 const skyline = northSouth.safeExtend({x: coordinate, start: coordinate, end: coordinate})
   .refine(s => s.north < s.start && s.start < s.end && s.end < s.south, 'Invalid skyline fade');
 const water = z.strictObject({
-  launches: lap.extend({center: point, range: visibility, count: z.int().min(1).max(16)}),
-  crews: fleet, dinghies: fleet,
+  launches: lap.extend({center: point, range: visibility, count: z.int().min(1).max(16)}).optional(),
+  crews: fleet.optional(), dinghies: fleet.optional(),
   reflection: z.strictObject({center: point, normal: axis, skyline}),
   view: z.strictObject({
     bay: viewZone, basin: viewZone.safeExtend({bounds, clarity: fade}).refine(b => b.clarity.end <= b.range),

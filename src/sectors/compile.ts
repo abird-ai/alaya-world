@@ -46,6 +46,13 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const radius=Math.hypot(Math.max(-x,u),Math.max(-z,v));
     for (const pose of instances) place('art.details.'+id,enclose([pose]),radius);
   }
+  for(const kind of ['launches','crews','dinghies'] as const){
+    const lap=city.art.fleet?.[kind];
+    if(!lap)continue;
+    const box=enclose(lap.path);
+    place('art.fleet',box,48);
+    place('art.fleet.'+kind,box,48);
+  }
   for(const {focus,range,survey:way} of layout?.borders?.sites??[]){
     place('layout.borders',enclose([focus]),range);
     place('layout.borders',survey(way),way.half+64);
@@ -127,9 +134,10 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     const {quay,sweep,arms,approach} = m.helix;
     place('layout.marina.helix',enclose([...quay,...sweep.spine,...arms.map(a => a.end)]),approach.width);
     place('layout.marina.shore',m.shore.bounds,100);
-    place('layout.marina.water.launches',enclose(m.water.launches.path),48);
-    place('layout.marina.water.crews',enclose(m.water.crews.path),48);
-    place('layout.marina.water.dinghies',enclose(m.water.dinghies.path),48);
+    for(const kind of ['launches','crews','dinghies'] as const){
+      const lap=m.water[kind];
+      if(lap)place('layout.marina.water.'+kind,enclose(lap.path),48);
+    }
   }
   if (layout?.peninsula) {
     const p = layout.peninsula, bay = new Set(layout.groups.bayBridge);

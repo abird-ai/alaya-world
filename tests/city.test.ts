@@ -75,7 +75,7 @@ test('sand and rock spans may share a tip but cannot overlap or run backwards', 
 });
 
 test('hull stations advance from stern to bow and close only at the ends', () => {
-  const hull=estuaryDrawings.shape.launch.shape.hull;
+  const hull=estuaryDrawings.shape.launch.unwrap().shape.hull;
   const stations:[number,number,number][]=[[-4,0,.7],[0,.6,.4],[4,0,.7]];
   expect(hull.parse(stations)).toEqual(stations);
   expect(hull.safeParse(stations.toReversed()).success).toBe(false);
@@ -412,6 +412,20 @@ function surveyedStreet(art:object){
   return compileCity(region,map.id,{...map,layout:'layout.json',art,packs:{...map.packs,relief:{...pack,bytes:156}}},
     [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation});
 }
+
+test('one sailing lap carries only its own hull, paint and teams',()=>{
+  const dinghies={speed:3,level:0,range:700,colors:['#123456'],
+    path:[{x:0,z:0},{x:0,z:80},{x:400,z:80},{x:400,z:0}],
+    drawing:{hull:[[-2,.5,.4],[0,.83,.45],[2.4,0,.6]],mast:6.2,jib:1.6,main:2.4,mainHeight:4.9,foreHeight:4.6,wake:16,spread:3},
+    paint:{navy:'#183754',ivory:'#fff6d9',gold:'#ffb432',red:'#ff6354',deck:'#b7d5c8',foam:'#86ced6',
+      crest:'#eafff7',wake:'#b2e1ec',sailor:'#a5684a'}};
+  const build=(edit={})=>surveyedStreet({fleet:{schema:1,dinghies:{...dinghies,...edit}}});
+  expect(build().art.fleet?.dinghies?.colors).toEqual([0x123456]);
+  expect(()=>build({drawing:{...dinghies.drawing,mast:4}})).toThrow(/sailing fleet/);
+  expect(()=>build({paint:{...dinghies.paint,coach:'#888888'}})).toThrow(/sailing fleet/);
+  expect(()=>build({path:[...dinghies.path,dinghies.path[0]]})).toThrow(/boat circuit/);
+  expect(()=>surveyedStreet({fleet:{schema:1}})).toThrow(/boat circuit/);
+});
 
 test('distant blocks need a survey, ordered ranges and bounded cells',()=>{
   const {region,map,home,pier}=sample();

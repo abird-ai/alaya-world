@@ -12,9 +12,9 @@ function palette(names: string, sets: Record<string,number> = {}) {
 const island = z.strictObject({
   coach: palette(coachColors.join(' ')).optional(),
   regatta: palette('navy ivory gold red deck timber foam crest wake sailor '+
-    'bronze umber ochre copper black spray sweep oar caller'),
+    'bronze umber ochre copper black spray sweep oar caller').optional(),
   launch: palette('cream wood brass black keel stripe green light window red '+
-    'tile wake foam gable'),
+    'tile wake foam gable').optional(),
   estate: palette('roof glow garden shadow edge tile inlay path paver mulch '+
     'bed rim leaf green peach bloom'),
   promontoryWalk: palette('trim edge tile joint seam bin lid band frame teak '+

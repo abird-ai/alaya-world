@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.92 tool. `city` checks one district. `catalog` checks the
+Use the local dev.99 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -1060,6 +1060,29 @@ matching worker) binds models to measured walls independently of a crossing.
 - Keep earlier city layouts with their own compiler and shell.
   Compiling a plan does not qualify a route for public access.
 
+### Moving fleets
+
+[Fleet 1](../src/city/streets/fleet.ts) (dev.99 and matching client):
+`art.fleet` is optional on any street scene, independent of swell,
+reflections and court visits. Set `schema:1` and select one to three
+circuits: `launches`, `crews`, `dinghies`. Omit the entire field for none.
+Each circuit can occupy its own area. No contact, boarding or access.
+
+- Give each lap its own `path` of 4–64 local `{x,z}` points. Legs are
+  5–500 m including the implicit closing leg. Check turns, hulls and wakes
+  on the actual water. `level` is absolute (±500 m), `speed` in (0,12] m/s,
+  `range` in (0,5000] m. For launches set `center` and `count` (1–16).
+  For teams the range extends beyond the lap bounds; supply one
+  `colors` entry per boat (1–16).
+- Give each circuit its own `paint` and `drawing`. All colors are
+  `#rrggbb` in source. Use 3–24 hull stations, stern to bow, as
+  `[station, halfBeam, heightAboveWater]`; only tips may close.
+  Keep launch cabins under awnings, paddlers between caller and sweep,
+  sails below the mast. Preview can repaint, not resize or move a lap.
+- Keep the original three `marina.water` paths and both `launch` and
+  `regatta` profiles and palettes together for older estuaries. Never
+  mix these with Fleet 1. Roll back the complete selection and client.
+
 ### Regional drawings
 
 - Set `art.drawings` to `drawings.json` for surveyed scenes. Keep
@@ -1068,10 +1091,7 @@ matching worker) binds models to measured walls independently of a crossing.
   the same area. Drawing revisions require selection with a matching
   worker and renderer. Preview may repaint existing slots, not change
   measurements.
-- Define launch and regatta hulls stern to bow in metres as
-  `[station, halfBeam, heightAboveWater]`. Only the ends may taper to
-  zero. Keep the cabin under the awning and crews between caller and
-  sweep. Coach trim does not change the bus envelope or door anchors.
+- Coach trim does not change the bus envelope or door anchors.
 - Keep navigation, camera and contacts on the surveyed layout. Check
   adjacent views too: Bedok Jetty shares the boardwalk life ring.
 - Supply the complete estuary or peninsula set for the selected scene.
@@ -1211,7 +1231,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Component references start at the district root. For example, even inside
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
-    `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`.
+    `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`, `fleet`.
   - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`; span: `toll`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
@@ -1402,9 +1422,8 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   pair a ring index with its exact vertex. Edge and canopy ranges stop
   before the last edge. Frontage frames run from vertex `edge+1` to `edge`.
   Vault pairs and cuts index the original building ring.
-- `marina.water` paths are closed scenic laps. Supply 4–64 control points
-  in order, 5–500 m apart including the closing leg. Do not repeat the
-  first point. Speed is m/s, one crew or dinghy per colour.
+- Use [moving fleets](#moving-fleets) for scenic laps. Keep view
+  distances and reflection planes in `marina.water`.
 - Reflection uses a point and unit normal for the hotel, and a constant
   x for the opposite skyline. Fade along z from north to start and end
   to south. In view zones, `full` and `end` are distances in metres

@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {surveyBytes} from './streets/survey.ts';
+import {selectedFleet} from './streets/fleet.ts';
 import {networkCoach} from './streets/service.ts';
 import {svy21} from '../earth/svy21.ts';
 import {checkEntrance} from './streets/landing.ts';
@@ -37,6 +38,12 @@ import {compileLayout,requiresStreetLayers} from './layout.ts';
 import {seatMount} from './airport/fitout.ts';
 import {skypark,skyparkModels} from './marina/terrace.ts';
 import {color, group, label, way} from './shapes.ts';
+
+const lap=z.strictObject({path:z.unknown(),speed:z.number(),level:z.number(),range:z.number(),
+  drawing:z.unknown(),paint:z.record(z.string(),color)});
+const team=lap.extend({colors:z.array(color).min(1).max(16)});
+const fleet=z.strictObject({schema:z.literal(1),launches:lap.extend({center:z.unknown(),count:z.int()}).optional(),
+  crews:team.optional(),dinghies:team.optional()});
 
 const text = z.string().min(1).max(140).regex(/^[^\x00-\x1f\x7f]+$/);
 const path = z.string().max(160).regex(/^(?:\/(?!at(?:\/|$))[a-z0-9-]+)+$/);
@@ -132,7 +139,7 @@ const city = z.strictObject({
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rotundas:rotundas.optional(),rows:rows.optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
-    landmarks:landmarks.optional(),localHeights:localHeights.optional(),scenic:scenic.optional(),overlooks:overlooks.optional(),
+    landmarks:landmarks.optional(),localHeights:localHeights.optional(),scenic:scenic.optional(),overlooks:overlooks.optional(),fleet:fleet.optional(),
     waterfront: waterfrontArt.optional(), skypark: skypark.optional(), suspension: suspension.optional()}),
 });
 
@@ -206,6 +213,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
+  let boats;
+  try { boats=selectedFleet(data.art,site?.marina?.water,data.visit?.waters==='basin'); }
+  catch(e) { throw new CourtError(String(e)); }
   if (island)networkCoach(data.art,!!data.packs.buses,site?.bus,site?.service);
   const survey=site?.elevation??site?.peninsula?.terrain;
   if(site?.elevation?.view&&(!data.visit||site.elevation.view.seaExtent<data.visit.range+500))
@@ -500,7 +510,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   // Index only after footprint, palette and aggregate checks on complete models.
   const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
   const terrace = hotel && marina && skyparkModels(hotel,marina.sands.museum);
-  return {...map,art:{...art,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
+  return {...map,art:{...art,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
     layout:selected,places};
 }
 
