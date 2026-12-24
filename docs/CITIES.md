@@ -1421,6 +1421,16 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Admission checks both signs and the return rails against the actual
   pedestrian route. Keep pre-dev.93 defaults until those clients and
   selections leave offline and rollback support.
+- With dev.94 and its shell, set `span.toll:null` to **keep mapped roads
+  and walls** instead of building a plaza. Never infer this from missing
+  data. Use signed approaches, separate street layers and only `ways`
+  in the crossing survey. No replacement lanes, walls, `signs.plaza`,
+  `connection.pairs` or `connection.plaza`. Set `connection.clear` to
+  `[rowDepth,radius]` in metres (0 < radius ≤ depth ≤ 48).
+  Keep road guards and landing rails. Retain `wall shadow coping` in
+  `palettes.toll`; omit `line inset sign setback bottom top column kerb`
+  from `drawings.toll` and unmount unused booth Details. Check the
+  mapped roads’ own access and guard selection separately.
 - Legacy `peninsula.survey`: one entire SGC2 outline with source height per
   crossing replacement. Keep [ordinary heights](#local-wall-heights)
   separate. Legacy inventories can include local heights, café and skyline.

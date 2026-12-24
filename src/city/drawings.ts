@@ -316,8 +316,9 @@ const fitsSquare=(d:z.infer<typeof square>)=>d.bronze<d.shaft&&fitsBorder(d);
 const fitsArch=(d:z.infer<typeof festival>)=>d.column<d.base&&d.neck<d.radius&&fitsSquare(d);
 const fitsLegacy=(d:z.infer<typeof legacyFestival>)=>d.post<=.17&&d.height>d.tip&&d.wheel<d.spoke&&fitsArch(d);
 
+const guard={width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span};
 const plaza={
-  width:tube,parapet:span,depth:span,pitch:span.min(1),post:tube,rail:span,line:tube,inset:tube,sign:span,
+  ...guard,line:tube,inset:tube,sign:span,
   setback:span,bottom:tube,top:span,column:span,kerb:span,
 };
 const cafe={panes:count.min(12),glass:span,rim:span,radius:span,mullion:tube,bead:tube,jamb:span,awning:span,board:span,half:span};
@@ -340,8 +341,8 @@ export const peninsulaDrawings = z.strictObject({
     d.spire>35&&d.cross>d.spire&&d.lamp<d.pole&&d.lantern<d.cap&&d.cap<d.gallery&&
     d.column<d.ridge&&d.taper*(d.rings-1)<.83&&
     (!('ray' in d)||d.center+d.sun<d.sky&&d.wave<d.hill&&d.edge<3.56),'Invalid victorians profile').optional(),
-  toll:z.union([z.strictObject({...plaza,...barriers}),oldPlaza]).refine(d=>
-    d.parapet<d.depth&&d.line<d.inset&&d.bottom<d.top&&d.column<d.kerb&&
+  toll:z.union([z.strictObject({...plaza,...barriers}),oldPlaza,z.strictObject({...guard,...barriers})]).refine(d=>
+    d.parapet<d.depth&&(!('line' in d)||d.line<d.inset&&d.bottom<d.top&&d.column<d.kerb)&&
     d.base<d.middle&&d.middle<d.high&&d.high<=1.1&&d.panel<1.295,'Invalid toll profile'),
   viaduct:z.strictObject({
     depth:span,divider:tube,lip:span,chord:tube,diagonal:tube,upright:tube,curb:tube,span:span,cap:span,

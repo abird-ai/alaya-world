@@ -261,12 +261,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     const join=data.peninsula.span.connection;
     if (join) {
       if (data.groups.tollLanes) throw new CourtError('Duplicate toll lane selection');
-      data.groups.tollLanes=[...join.pairs.map(([a])=>a),...join.pairs.map(([,b])=>b)];
+      if ('pairs' in join) data.groups.tollLanes=[...join.pairs.map(([a])=>a),...join.pairs.map(([,b])=>b)];
     }
     const legacy=data.ways.lombard;
     if (!!legacy!==!!border||!!legacy!==!!bends||legacy&&data.borders)
       throw new CourtError('Incompatible border selection');
-    if (!data.groups.highway || !data.groups.tollLanes ||
+    if (!data.groups.highway || !!span.toll!==!!data.groups.tollLanes ||
         !!data.groups.bayBridge!==!!data.peninsula.bay || !data.groups.gateDeck)
       throw new CourtError('Missing peninsula ways');
     const deck = [...data.groups.gateDeck,...data.peninsula.span.eastWalk];
@@ -280,12 +280,12 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
       const m=mapped.find(({foot:q})=>q.x===f.x && q.z===f.z && q.count===f.count);
       if (m?.way!==way) throw new CourtError('Mismatched skyline way');
     }
-    const lanes=data.groups.tollLanes;
+    const lanes=data.groups.tollLanes??[];
     const crossing=[...span.eastWalk,...span.approach,...span.vista,...lanes];
     matchWays(survey.ways,legacy?[...crossing,legacy]:crossing);
     if(data.borders?.sites.some(({survey})=>crossing.includes(survey.way)))
       throw new CourtError('Border overlaps crossing');
-    if (lanes.length!==4*span.toll.booths.pairs || survey.ways.slice(0,span.eastWalk.length).some(r=>
+    if (lanes.length!==4*(span.toll?.booths.pairs??0) || survey.ways.slice(0,span.eastWalk.length).some(r=>
       r.kind!=='cycleway' || r.grade!==1 || (r.flags!==0 && r.flags!==32)))
       throw new CourtError('Invalid toll lane or walkway selection');
     if (join) {
@@ -306,14 +306,17 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
           end=path[n]!;
         }
       }
-      if (join.pairs.some(([a,b])=>{
-        const first=lines.get(a)!,last=lines.get(b)!;
-        return !same(first[0]!,span.toll.split)||!same(first.at(-1)!,last[0]!)||!same(last.at(-1)!,span.toll.merge);
-      })) throw new CourtError('Mismatched toll lane pair');
-      const {apron}=span.toll;
-      if (join.plaza[0]<Math.max(apron.entry,apron.exit)+apron.half||join.plaza[1]<join.plaza[0]+250||
-          join.clear[0]<apron.half||join.clear[1]<join.clear[2])
-        throw new CourtError('Insufficient plaza clearance');
+      if ('pairs' in join) {
+        if(!span.toll)throw new CourtError('Missing plaza');
+        const {split,merge,apron}=span.toll;
+        if (join.pairs.some(([a,b])=>{
+          const first=lines.get(a)!,last=lines.get(b)!;
+          return !same(first[0]!,split)||!same(first.at(-1)!,last[0]!)||!same(last.at(-1)!,merge);
+        })) throw new CourtError('Mismatched toll lane pair');
+        if (join.plaza[0]<Math.max(apron.entry,apron.exit)+apron.half||join.plaza[1]<join.plaza[0]+250||
+            join.clear[0]<apron.half||join.clear[1]<join.clear[2])
+          throw new CourtError('Insufficient plaza clearance');
+      } else if (join.clear[0]<join.clear[1]) throw new CourtError('Insufficient approach clearance');
     }
     footprints.push(...selected);
   }

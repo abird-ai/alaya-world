@@ -137,7 +137,9 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
     // and the walk to the overlook. The sight range is not the deck width.
     for (const way of p.survey.ways)
       place(bay.has(way.way) ? 'layout.peninsula.bay' : 'layout.peninsula.span',survey(way),way.half+64);
-    place('layout.peninsula.span',enclose([p.span.south,p.span.north,p.span.toll.plaza]),160);
+    const anchors=[p.span.south,p.span.north];
+    if(p.span.toll)anchors.push(p.span.toll.plaza);
+    place('layout.peninsula.span',enclose(anchors),160);
     if(p.bay)place('layout.peninsula.bay',enclose([p.bay.start,p.bay.end]),120);
     const {districts:d,harbor} = p;
     const wallRange=d?d.range:p.span.wallRange!;

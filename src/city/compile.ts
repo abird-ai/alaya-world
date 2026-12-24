@@ -343,7 +343,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     if(island||peninsula?.bay)throw new CourtError('Incompatible scenic span');
     if(peninsula){
       const {gateDeck,highway,tollLanes}=site.groups;
-      const reserved=new Set([...gateDeck,...highway,...tollLanes,...peninsula.survey.ways.map(w=>w.way)]);
+      const reserved=new Set([...gateDeck,...highway,...(tollLanes??[]),...peninsula.survey.ways.map(w=>w.way)]);
       if(art.scenic.replace?.some(w=>reserved.has(w.way)))throw new CourtError('Overlapping span ways');
     }
   }
@@ -454,21 +454,25 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const gables=!!frontages&&'gables' in frontages&&!!frontages.gables;
     if (gables!==!!(d&&'half' in d) || gables!==!!(p&&'step' in p))
       throw new CourtError('Incompatible gable drawing');
-    const {finish:{lamp},walk,toll:{apron,booths}}=peninsula.span;
+    const {finish:{lamp},walk,toll:plaza}=peninsula.span;
     const edge=walk.halfWidth+.01,{viaduct,toll}=drawings;
     if(!(viaduct.joint<edge&&edge<viaduct.walk&&viaduct.walk<=edge+.14))
       throw new CourtError('Sidewalk drawing misses deck edge');
-    const {guides:g,end,half}=apron;
-    if(g){
-      const step=g.step??booths.pitch/half;
-      const gap=Math.min(2*end/g.lanes,g.fan*(1-step*(booths.pairs-1)));
-      if(end<=toll.inset+toll.line||gap<=toll.inset+2*toll.line||step*g.fan<=2*toll.line)
-        throw new CourtError('Plaza guides overlap paint');
-    }
     kit.mount(lamp.model,24,{...crossings.paint,glow:lamp.glow});
-    kit.mount(booths.canopy,48,paint.gatePlaza);
-    kit.mount(booths.island,64,paint.gatePlaza);
-    kit.mount(booths.signal,24,paint.gatePlaza);
+    if(!!plaza!==('road' in paint.toll)||!!plaza!==('line' in toll))
+      throw new CourtError('Incompatible plaza finish');
+    if(plaza&&'line' in toll){
+      const {booths,apron:{guides:g,end,half}}=plaza;
+      if(g){
+        const step=g.step??booths.pitch/half;
+        const gap=Math.min(2*end/g.lanes,g.fan*(1-step*(booths.pairs-1)));
+        if(end<=toll.inset+toll.line||gap<=toll.inset+2*toll.line||step*g.fan<=2*toll.line)
+          throw new CourtError('Plaza guides overlap paint');
+      }
+      kit.mount(booths.canopy,48,paint.gatePlaza);
+      kit.mount(booths.island,64,paint.gatePlaza);
+      kit.mount(booths.signal,24,paint.gatePlaza);
+    }
     const {cafe,signs,overlook,connection,vistaRoofs}=peninsula.span;
     if(vistaRoofs?art.localHeights:bundled||cafe||!connection)
       throw new CourtError('Incompatible local height selection');
@@ -476,7 +480,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       !!cafe!==('glass' in paint.toll)||!!cafe!==('panes' in drawings.toll))
       throw new CourtError('Incompatible rotunda selection');
     if(cafe)kit.mount(cafe.eaves,512,paint.gatePlaza);
-    if((overlook?art.overlooks:bundled||!connection)||connection&&connection.plaza.length!==(overlook?3:2)||
+    if((overlook?art.overlooks:bundled||!connection)||connection&&'plaza' in connection&&connection.plaza.length!==(overlook?3:2)||
       !!overlook!==('viewer' in paint.toll)||!!overlook!==('viewer' in drawings.toll&&drawings.toll.viewer!==undefined))
       throw new CourtError('Incompatible overlook selection');
     if(overlook)kit.mount(overlook.viewer,24,paint.gatePlaza);

@@ -85,6 +85,8 @@ const connection=z.strictObject({
   plaza:z.union([plazaRange,z.tuple([size.max(250),range.max(900),range.max(900)])]),
   clear:z.tuple([size.max(48),size.max(48),size.max(48)]),
 });
+const approaches=connection.omit({pairs:true,plaza:true});
+const mapped=approaches.extend({clear:z.tuple([size.max(48),size.max(48)])});
 const crossingWall=wall.extend({way:way.optional()}).transform(({outline,...source})=>({...trace(outline),...source}));
 const lane=surveyedWay.refine(r=>(r.kind==='motorway'||r.kind==='motorway_link')&&
   !r.grade&&(r.flags===1||r.flags===9),'Expected a forward surface lane');
@@ -130,18 +132,18 @@ export const plaza=z.strictObject({
 const plazaSelection=z.discriminatedUnion('schema',[toll.safeExtend({schema:z.undefined().optional()}),plaza]);
 
 export const span = z.strictObject({
-  connection:z.union([connection,connection.omit({pairs:true,plaza:true})]).optional(),
+  connection:z.union([connection,approaches,mapped]).optional(),
   finish,
   place:slug,traffic,wallRange:visibility.optional(),
   walk: z.strictObject({count: z.int(), halfWidth: size, margin: size, lip: size, landing: size, through: size}),
   mouth: z.strictObject({offset: size, width: size, first: size, last: z.number().min(-50).negative()}),
   carriageway: z.strictObject({offset: size, drop: size}),
-  signs:z.strictObject({plaza:label,cafe:label.optional(),walk:label,north:label,south:label}),
+  signs:z.strictObject({plaza:label.optional(),cafe:label.optional(),walk:label,north:label,south:label}),
   labels: z.strictObject({start: label, end: label, plaza: label, trail: label}),
   center: point, name: label, south: point, north: point, sideSpan: size, crest: size, rise: size,
   eastWalk: ways, gap: z.strictObject({before: way, distance: size, via: z.array(point).min(1).max(32)}),
   approach: ways.optional(), vista: ways.optional(), vistaStop: way.optional(), portals: z.strictObject({south: portal, north: portal}),
-  profile, roadway, approaches: northSouth, toll:plazaSelection, cafe: anchored.extend({angle,eaves:slug}).optional(), overlook: pose.extend({focus: point,viewer:slug}).optional(),
+  profile, roadway, approaches: northSouth, toll:plazaSelection.nullable(), cafe: anchored.extend({angle,eaves:slug}).optional(), overlook: pose.extend({focus: point,viewer:slug}).optional(),
   vistaRoofs: z.strictObject({feet: z.array(foot).max(32), height: size}).optional(),
 }).transform((s,ctx)=>{
   const c=s.connection;
@@ -244,8 +246,17 @@ export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).m
   stucco: z.array(color).min(1).max(32).optional()}).transform((site,ctx)=>{
   const {span,survey}=site,{connection:join,toll}=span;
   const {walls,ways}=survey;
-  if('plan' in toll){
-    if(!walls&&join&&!('pairs' in join)&&ways.length+2*toll.lanes.length<=128){
+  // Explicitly retain mapped roads and buildings. An incomplete plaza
+  // or missing survey must never silently downgrade to this mode.
+  if(toll===null){
+    if(!walls&&join&&!('pairs' in join)&&join.clear.length===2&&!span.signs.plaza&&
+      !site.terrain&&!site.districts&&!site.frontages&&!site.skyline&&!span.cafe&&!span.overlook&&!span.vistaRoofs)
+      return {...site,span:{...span,toll,connection:join},survey:{...survey,walls:[]}};
+  }else if(!span.signs.plaza){
+    ctx.addIssue({code:'custom',message:'Missing plaza sign'});
+    return z.NEVER;
+  }else if('plan' in toll){
+    if(!walls&&join&&!('pairs' in join)&&join.clear.length===3&&ways.length+2*toll.lanes.length<=128){
       const {plan,range,lanes}=toll;
       const pairs=lanes.map(([a,b])=>[a.way,b.way]);
       const selected=connection.parse({...join,pairs,plaza:range});
@@ -260,7 +271,7 @@ export const peninsula = z.strictObject({survey,wholeHeight:z.number().min(30).m
 });
 
 export function peninsulaFootprints({span,frontages,skyline:s}: z.infer<typeof peninsula>) {
-  const crossing=[...span.toll.replace,...(span.cafe?[span.cafe.foot]:[]),...(span.vistaRoofs?.feet??[]),
+  const crossing=[...(span.toll?.replace??[]),...(span.cafe?[span.cafe.foot]:[]),...(span.vistaRoofs?.feet??[]),
     ...(frontages&&'gables' in frontages?frontages.gables?.houses.map(h=>h.foot)??[]:[])];
   if(!s)return crossing;
   return [...crossing,s.pyramid.foot,s.lookout.foot,s.rotunda.foot,s.clock.foot,s.glasshouse.foot,s.tapered.foot,
