@@ -321,8 +321,13 @@ test('an independent mapped walk needs a single directed surface route and follo
 test('a street landing reserves the approach, lift and seated path',()=>{
   const {region,map,home,pier}=sample();
   const source={...map,layout:'layout.json',visit:{range:1500,levels:pier.id,panorama:'open',trails:'none',waters:'none'}};
-  const build=(walls:number[][],lift=0)=>compileCity(region,map.id,source,[home,pier],{
-    schema:1,frame:map.grid.frame,ways:{},groups:{},landing:{
+  const grid={west:-100,north:-100,pitch:20,columns:11,rows:11};
+  const relief={...map.packs.detail,bytes:24+2*grid.columns*grid.rows};
+  const build=(walls:number[][],lift=0,grade?:number[][])=>compileCity(region,map.id,
+    grade?{...source,packs:{...map.packs,relief}}:source,[home,pier],{
+    schema:1,frame:map.grid.frame,ways:{},groups:{},
+    elevation:grade&&{schema:1,grid,grade,paint:{land:1,water:2,park:3,bank:4,sea:5}},
+    landing:{
       schema:1,start:{x:-9,z:10},end:{x:9,z:10},depth:12,roof:6,lift,
       floors:['Hall','Roof'],finish:[1,2,3,4],walls,benches:[[6,6]],banks:[],
       camera:{floor:0,roof:.15,distance:4,lift:.2,fov:1.2},
@@ -333,6 +338,11 @@ test('a street landing reserves the approach, lift and seated path',()=>{
   expect(()=>build([side],-4)).toThrow(/entrance/);
   expect(()=>build([[0,3,1,4,5]])).toThrow(/approach/);
   expect(()=>build([[3,4,4,5,5]])).toThrow(/seat/);
+  const pad=[-20,0,20,40,60].flatMap(z=>[-40,-20,0,20,40].map(x=>[x,z,45]));
+  expect(cityCatalog([build([side],0,pad)]).cities.sample?.layout?.elevation?.grade).toEqual(pad);
+  expect(()=>build([side],0,pad.slice(1))).toThrow(/level grade/);
+  pad[0][2]++;
+  expect(()=>build([side],0,pad)).toThrow(/level grade/);
 });
 
 test('Earth inspection distinguishes map centres and landings without changing City 1', () => {

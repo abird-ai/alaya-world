@@ -308,7 +308,7 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 - dev.65 and a matching shell: `scene:"streets"`, `visit.trails:"follow"`,
   `layout:"layout.json"`. In Layout 1 use the city frame, empty `ways`
   and `groups`, and [`trails.walk`](../src/city/streets/layout.ts). It works
-  alone or alongside a landing **or** elevation. Keep `walks:[]`.
+  alone or alongside a landing or elevation (both from dev.96). Keep `walks:[]`.
 - With dev.87 and its shell, a relief crossing using `layout.elevation`,
   `span.wallRange` and no legacy frontages can also select `trails.walk`.
   Keep the crossing groups and the reviewed east walk. Add just one
@@ -385,8 +385,8 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 - dev.64 adds [Elevation 1](../src/city/streets/survey.ts). Use `scene:"streets"`,
   `packs.relief` and `layout:"layout.json"`. Supply `schema:1`, the street
   `frame`, empty `ways` and `groups`, and one `elevation` in that layout.
-  No landing, supported crossing, court walks or buses. Optional
-  [scenic span](#span-assemblies) from dev.81. Keep the matching client
+  No supported crossing, court walks or buses. Optional [walk-in hall](#a-walk-in-hall)
+  from dev.96 and [scenic span](#span-assemblies) from dev.81. Keep the matching client
   with a rollback selection.
 - With dev.83 and its matching shell, use the same `layout.elevation`
   and `packs.relief` on `scene:"relief"`. Keep the crossing, ways and
@@ -492,6 +492,16 @@ No distant collision or access.
   `banks` as [x,z,half-width,rise,tree height,tree form]. The lift runs
   from street to roof at [lift, depth−2]. Keep the 3 m aisle and paths to
   seats free. Model trim separately with Detail instances, not contact walls.
+- dev.96 and its matching shell also accept a [survey](#streets-on-a-survey).
+  Set an explicit level pad in `elevation.grade`. Centre the lot halfway
+  into the hall. Take the farthest corner of the full-width rectangle
+  through depth + 4 m, any bank or the entrance strip (lift ±1 m out
+  to 16 m). Add 2 m clearance.
+  Use that radius on both grid axes. Round the bounds **out** to 20 m
+  nodes and set every enclosed node to one value ≥8 dm, within the
+  32-edit budget. No implicit grading or ground sample fallback.
+  The roof and bank rises remain relative to the pad; Detail instance
+  heights are absolute. Change grade and mounts as one selection.
 - Use clear dry land. The consuming shell checks the lot against its actual
   street packs. Keep the entire landing together in one area or in the common
   body. Review entrances, sight lines, both floors and seated poses in Solo;
