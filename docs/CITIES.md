@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.100 tool. `city` checks one district. `catalog` checks the
+Use the local dev.101 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -289,10 +289,10 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
 
 ### Visit options
 
-- `visit` selects a view range in metres (500–12,000), panorama
-  (`none`, `open`, `basin`), trails (`none`, `follow`, `promenade`) and
-  waters (`none`, `ocean`, `basin`). Plain streets can select open views
-  and follow existing trails without a site layout.
+- `visit` selects a view range in metres (500–12,000), [panorama](#panorama-windows),
+  trails (`none`, `follow`, `promenade`) and waters (`none`, `ocean`, or the
+  original `basin` selection). Plain streets can select open views and
+  follow existing trails without a site layout.
 - `arrivalCaption`, `coast`, `crossing`, `levels` and the promenade's
   `guide` and `circuit` are local place IDs. Check the corresponding
   layout and walk inputs together. The gallery owns its title, level
@@ -305,6 +305,29 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### Panorama windows
+
+`visit.panorama` is `none` for the local 290 m view, `open` for
+`visit.range` everywhere, or [Panorama 1](../src/city/streets/panorama.ts)
+(dev.101 and matching client). Set `schema:1` and one or more triggers.
+Any match opens the long view for that street window:
+
+- `zones`: 1–8 regions. Give each local `bounds` (west, north, east,
+  south in metres) and `reach` (0–5,000 m, excluding zero). Count
+  points and lines as valid bounds. Distance from window centre to
+  the nearest point must be **less** than the reach. Corners are round.
+- `walks`: 1–8 different keys in the city's `walks` list. Tests the
+  resident court layer, not whether a visitor is following a guide.
+- `trails:true`: a trail is present on the loaded ground. Independent
+  of the visit's guidance mode.
+
+Allow for movement between windows: the client requests a refresh after
+90 m and keeps the last accepted view while it loads. Check the return
+trip too. This changes the far plane and distance fog, not streaming,
+terrain, walking or collision. Older `panorama:"basin"` needs
+`waters:"basin"` and a promenade. Roll back shell, directory and city
+together.
 
 ### A local bus service
 
@@ -1105,7 +1128,8 @@ east/south. This is drawing, not surface, camera or navigation coverage.
   with `spacing`, `heights` [low,high] and four increasing offsets in
   `fade` [start,full,release,end].
 - For estuaries keep `marina.water.coverage` (`bounds`, `range`, `bayRange`)
-  for the panorama and streamed draws. Older sources keep both
+  for streamed draws. Only the older basin panorama also uses it for
+  the camera. Pre-dev.100 sources keep both
   `marina.water.view` and `reflection`, and `reservoir.view`, without
   `art.waterscape`. Never mix. Roll back client and selection together.
 

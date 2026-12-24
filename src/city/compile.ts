@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {surveyBytes} from './streets/survey.ts';
+import {validPanorama,type Panorama} from './streets/panorama.ts';
 import {readWaterscape} from './streets/waterscape.ts';
 import {selectedFleet} from './streets/fleet.ts';
 import {networkCoach} from './streets/service.ts';
@@ -88,7 +89,8 @@ const track = z.strictObject({
 const visit = z.strictObject({
   climate:z.strictObject({cloud:season,mist:season,warm:fraction,evergreen:fraction}).optional(),
   playlist:z.array(track).min(2).max(12).refine(rows=>new Set(rows.map(r=>r.score)).size===rows.length,'Duplicate track').optional(),
-  range: z.number().min(500).max(12000), panorama: z.enum(['none','open','basin']),
+  range: z.number().min(500).max(12000),
+  panorama: z.union([z.enum(['none','open','basin']),z.custom<Panorama>(validPanorama)]),
   trails: z.enum(['none','follow','promenade']), waters: z.enum(['none','ocean','basin']),
   coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
   promenade: z.strictObject({guide: slug, circuit: slug}).optional(),
@@ -311,6 +313,8 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
     for (const id of [coast,crossing,arrivalCaption,promenade?.circuit,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
+    if (typeof panorama!=='string' && panorama.walks?.some(id=>!data.walks.includes(id)))
+      throw new CourtError('Unknown panorama walk');
     if ((waters === 'ocean' && !survey?.ocean) || (panorama === 'basin' && waters !== 'basin') ||
       (waters === 'basin' && !promenade) ||
       (levels && !site?.landing && !site?.marina) ||
