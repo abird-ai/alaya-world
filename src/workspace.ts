@@ -163,12 +163,15 @@ export function workspace(path: string) {
       fields(entry).model=json(directory(root,'library'),match[2],match[1]);
     }
     components(layout,'airport','shopfront','coast','inland','marina','downtown','botanic','fort','lakeside');
+    const shops=fields(fields(layout).shopfronts);
+    if(Object.keys(shops).length>32)throw new CourtError('Too many shopfronts');
+    components(shops,...Object.keys(shops));
     components(fields(layout).airport,'atrium','fitout');
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey','terrain');
     components(fields(fields(layout).peninsula).span,'toll');
     components(fields(fields(layout).peninsula).skyline,'buildings');
-    components(layout,'elevation','parkland','borders','service');
+    components(layout,'elevation','parkland','borders','service','marketHall');
     // Resolve both companions from the selected walk, never from a second
     // district or family path supplied by the city.
     let estate;

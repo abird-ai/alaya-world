@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
-import {shopfront} from './streets/shopfront.ts';
+import {shopfront,shopfronts} from './streets/shopfront.ts';
 import {readBorders} from './streets/borders.ts';
 import {readParkland} from './streets/parkland.ts';
 import {readStreetLayout,readStreetWalk} from './streets/layout.ts';
@@ -14,6 +14,7 @@ import {coast} from './coast/layout.ts';
 import {airport} from './airport/layout.ts';
 import {marina, marinaFootprints} from './marina/layout.ts';
 import {peninsula, peninsulaFootprints} from './peninsula/layout.ts';
+import {marketHall} from './peninsula/market-hall.ts';
 import {downtown} from './downtown/layout.ts';
 
 const node = z.int().min(0).max(0xffffffff);
@@ -135,12 +136,12 @@ const layout = z.strictObject({
   trails: z.record(group,trail).optional(),
   estuary:estuary.optional(),estate:z.literal('apex').optional(),marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
-  airport: airport.optional(), shopfront:shopfront.optional(),
+  airport: airport.optional(), shopfront:shopfront.optional(),shopfronts:shopfronts.optional(),
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
   parkland:z.unknown().optional(), borders:borders.optional(),
-  service:z.unknown().optional(),
+  service:z.unknown().optional(), marketHall: marketHall.optional(),
   peninsula: peninsula.optional(), landing:z.unknown().optional(), elevation:z.unknown().optional(),
 });
 
@@ -368,7 +369,8 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const elevation=data.peninsula&&data.elevation!==undefined?readElevation(data.elevation):street?.elevation;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
   const planting=data.borders&&(street?.borders??readBorders(data.borders));
-  if(data.shopfront&&!data.estuary)throw new CourtError('Unsupported shopfront layout');
+  if(data.shopfront&&data.shopfronts||data.shopfront?.schema===2||(data.shopfront||data.shopfronts)&&!data.estuary)
+    throw new CourtError('Unsupported shopfront layout');
   const service=data.estuary&&data.service!==undefined?readService(data.service):street?.service;
   return {...data,parkland,borders:planting,landing:street?.landing,elevation,service,trails};
 }

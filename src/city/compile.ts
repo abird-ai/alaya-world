@@ -556,11 +556,25 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   // Index only after footprint, palette and aggregate checks on complete models.
   const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
   const terrace = hotel && marina && skyparkModels(hotel,marina.sands.museum);
-  return {...map,art:{...art,waterscape,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
+  const compiled = {...map,art:{...art,waterscape,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
     layout:selected,places};
+  checkMarketHall(compiled);
+  return compiled;
 }
 
 type City = ReturnType<typeof compileCity>;
+
+function checkMarketHall({walkFrame,layout,key,id,region,scene,grid,art}: City) {
+  const hall = layout?.marketHall;
+  if (!!hall !== (walkFrame === 'sf/tangent-122.44w-37.77n-walk-v3'))
+    throw new CourtError('layout.marketHall and San Francisco walk-v3 must be selected together');
+  if (!hall) return;
+  const clock = art.structures?.find(binding => binding.model.id === 'clock');
+  if (key !== 'sf' || id !== 'san-francisco' || region !== 'earth/us' || scene !== 'relief' ||
+      grid.projection !== 'tangent' || grid.frame !== 'sf-streets-v1' || !layout?.peninsula ||
+      !clock?.survey || clock.way !== hall.way)
+    throw new CourtError('layout.marketHall requires the surveyed San Francisco clock');
+}
 
 // Inspection of declared points, never a coverage claim. Named walks and
 // street lookups need their own geometry; a map centre is not a landing.
@@ -614,6 +628,7 @@ export function cityCatalog(selections: City[]) {
   for (const city of selections) {
     const {key,scene,id,layout,packs,walks,art} = city;
     if (keys.has(key)) throw new CourtError('Duplicate asset key: '+key);
+    checkMarketHall(city);
     keys.add(key);
     cityAreas(city);
     if (scene === 'streets') {

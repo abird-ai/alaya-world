@@ -10,6 +10,7 @@ import {estuaryDrawings} from '../src/city/drawings.ts';
 import {circuit} from '../src/city/marina/layout.ts';
 import {gallery, gardenBridge} from '../src/city/marina/gallery.ts';
 import {plaza,terrain} from '../src/city/peninsula/layout.ts';
+import {marketHall} from '../src/city/peninsula/market-hall.ts';
 import {building,mappedDrawing} from '../src/city/perimeter.ts';
 import {readNetwork} from '../src/city/streets/service.ts';
 
@@ -30,6 +31,23 @@ test('a pavilion roof shrinks on the way up and stays inside its footprint', () 
   expect(roof.safeParse({tiers:[[6.82,3.84],[2.89,5.19],[.13,9.14]]}).success).toBe(true);
   expect(roof.safeParse({tiers:[[6.82,3.84],[6.9,5.19]]}).success).toBe(false);
   expect(roof.safeParse({tiers:[[7,3.84],[2.89,5.19]]}).success).toBe(false);
+});
+
+test('market stalls may share a unit but the hall requires the surveyed walk', () => {
+  const bank = {side:-1,from:8,to:16,shops:[['1','Bakery','bread'],['1','Cafe','coffee']]};
+  const hall = {schema:1,way:558731934,center:{x:4102.845,z:-2834.72},angle:.9369713418889021,level:3.5,name:'Market',
+    aisles:[-70.7,0,70.7],banks:[bank],signs:{water:'Bay',street:'Street',market:'Market',port:'Port',city:'City'}};
+  expect(marketHall.safeParse(hall).success).toBe(true);
+  expect(marketHall.safeParse({...hall,banks:[bank,bank]}).success).toBe(false);
+  expect(marketHall.safeParse({...hall,banks:[{...bank,from:62,to:76}]}).success).toBe(false);
+  expect(marketHall.safeParse({...hall,banks:[{...bank,to:15}]}).success).toBe(false);
+  const {region,map,home,pier} = sample();
+  const build = (walkFrame:string,marketHall?:unknown) => compileCity(region,map.id,
+    {...map,key:'sf',walkFrame,layout:'layout.json'},[home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},marketHall});
+  const v3 = 'sf/tangent-122.44w-37.77n-walk-v3';
+  expect(() => build('sf/tangent-122.44w-37.77n-walk-v2',hall)).toThrow(/selected together/);
+  expect(() => build(v3)).toThrow(/selected together/);
+  expect(() => build(v3,hall)).toThrow(/surveyed San Francisco clock/);
 });
 
 test('portal corrections identify distinct samples on the selected relief grid', () => {

@@ -1342,7 +1342,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
     `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`, `fleet`.
-  - Layout: `elevation`, `parkland`, `borders`, `airport`, `shopfront`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
+  - Layout: `elevation`, `parkland`, `borders`, `marketHall`, `airport`, `shopfront`, each value in `shopfronts`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`; span: `toll`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
@@ -1360,9 +1360,12 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Check junctions and endpoint order against the actual pack.
 - Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
   way IDs, not display names. A cycleway may also have a deck role.
-- [Shopfront 1](../src/city/streets/shopfront.ts) (optional estuary
-  `layout.shopfront`): pair this reader with the matching client and a new
-  walk. One mapped block: exact directed `ring` of four corners starting
+- [Shopfront 1–2](../src/city/streets/shopfront.ts) (optional estuary
+  `layout.shopfronts`): use 1–32 entries keyed by their exact `id`.
+  Each entry can reference one file and belong to its own area. Never
+  combine with the original single `layout.shopfront` (schema 1). Pair
+  the reader with its matching client and a new walk.
+  Each replaces one mapped block: exact directed `ring` of four corners starting
   at the front left as viewed from the street, plus original `height`.
   In local metres +X runs right, +Y up and −Z along the left party wall.
   `entry` is [centre X, Z, width, height]. Keep the double-door swing
@@ -1371,7 +1374,18 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Each group repeats `pieces` [finish, colour, X, Y, Z, width, height,
   depth, optional yaw, pitch, roll] at `at` [X, Y, Z, yaw] mounts. Angles
   in degrees; at most 4,096 parts after expansion. Place signs and lights
-  in the same local frame. Omit the whole field to keep the block closed.
+  in the same local frame. Omit the entry to keep the block closed.
+  Schema 2 adds brick, tile, cane and spun brass finishes. Preserve
+  `height:0` when the pack has no height. Only then provide `rise` for
+  overhead clearance, above `ceiling`. A shade lies flat unless pitched;
+  use pitch 0 for a wall contact.
+- [Market Hall 1](../src/city/peninsula/market-hall.ts): pair `layout.marketHall`
+  (`art/ferry-building.json`) with San Francisco walk-v3 and the surveyed
+  `clock` on way 558731934. Omit it on walk-v2. Banks run in increasing
+  local X; −1 faces the street, +1 faces the bay. ±2 marks the street
+  (+) or waterfront (−) exterior instead. Do not overlap banks on one
+  side or span a cross-passage. Each `[unit,name,trade]` occupies one
+  equal-width bay; unit labels may repeat.
 - [Airport 1](../src/city/airport/layout.ts): give each hall’s complete directed
   SGC2 outlines and source heights, including overlaps. Keep both jambs
   outside the opening. The first cut supplies the walking floor; remaining
