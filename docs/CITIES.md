@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.104 tool. `city` checks one district. `catalog` checks the
+Use the local dev.105 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -305,6 +305,16 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### Ferry crossings
+
+Optional `visit.ferry` (World dev.105+, estuary with launch fleet):
+`schema:1`, two `ports` with distinct view `place` IDs and local
+`shore` / `head` [x,z] pairs. Keep each start on the last 3–16 m of
+a 20–150 m pier. Supply 1–32 intermediate `course` points in sailing
+order; check the smoothed path and both shore connections against the
+actual pack. Select `layout.parkland` for mapped woodland. Changes to
+walkable piers or tree contacts require a new walk frame.
 
 ### Winter fairs
 

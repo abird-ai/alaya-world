@@ -3,6 +3,7 @@ import {surveyBytes} from './streets/survey.ts';
 import {selectedCircuit,validCircuit,type Circuit} from './streets/circuit.ts';
 import {validPanorama,type Panorama} from './streets/panorama.ts';
 import {readWaterscape} from './streets/waterscape.ts';
+import {passage} from './streets/passage.ts';
 import {selectedFleet} from './streets/fleet.ts';
 import {networkCoach} from './streets/service.ts';
 import {svy21} from '../earth/svy21.ts';
@@ -90,7 +91,10 @@ const track = z.strictObject({
 const fair = z.strictObject({schema:z.literal(1),gate:slug,
   stalls:z.array(z.enum(['rings','snowballs','cocoa','gifts','waffles','chestnuts'])).length(6),
 });
+const position=z.tuple([z.number(),z.number()]);
 const visit = z.strictObject({
+  ferry:z.strictObject({schema:z.literal(1),course:z.array(position).min(1).max(32),
+    ports:z.array(z.strictObject({place:slug,shore:position,head:position})).length(2)}).optional(),
   climate:z.strictObject({cloud:season,mist:season,warm:fraction,evergreen:fraction}).optional(),
   playlist:z.array(track).min(2).max(12).refine(rows=>new Set(rows.map(r=>r.score)).size===rows.length,'Duplicate track').optional(),
   range: z.number().min(500).max(12000),
@@ -322,6 +326,19 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   }
   if (data.visit) {
     const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails,winterFair} = data.visit;
+    if(data.visit.ferry){
+      if(!island||!boats?.launches)throw new CourtError('Missing estuary launch');
+      try {
+        passage(data.visit.ferry,id=>{
+          const start=places.find(p=>p.id===id)?.start;
+          if(!start||typeof start==='string'||!('view' in start))return;
+          const {grid}=data,{lat,lon}=start.view;
+          if(grid.projection==='tangent')return {x:(lon-grid.x)*grid.east,z:(grid.z-lat)*grid.south};
+          const {east,north}=svy21([lon,lat]);
+          return {x:east-grid.x,z:grid.z-north};
+        });
+      } catch(e) { throw new CourtError(String(e)); }
+    }
     if(winterFair){
       const entrance=(id:string)=>{
         const start=places.find(p=>p.id===id)?.start;

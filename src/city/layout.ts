@@ -245,7 +245,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
     footprints.push(...marinaFootprints(data.marina));
   }
   if (data.borders&&!plain&&!data.peninsula) throw new CourtError('Incompatible street borders');
-  if (data.parkland!==undefined&&!plain&&!data.peninsula) throw new CourtError('Incompatible parkland selection');
+  if (data.parkland!==undefined&&!plain&&!data.peninsula&&!data.estuary) throw new CourtError('Incompatible parkland selection');
   if (data.peninsula) {
     if(plain||data.landing!==undefined)throw new CourtError('Incompatible crossing selection');
     if((data.peninsula.terrain===undefined)===(data.elevation===undefined))
