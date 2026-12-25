@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.102 tool. `city` checks one district. `catalog` checks the
+Use the local dev.104 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -305,6 +305,30 @@ alaya-world --workspace ../alaya-world-sg assemble singapore "$inputs" "$new"
   an address without suggesting it twice in the general walk list.
 - A selection can request only supported behavior. It cannot name a
   provider, load code, grant a Live room or waive a physical review.
+
+### Winter fairs
+
+Optional `visit.winterFair` (World dev.103+ and matching client). A flat
+outdoor event site, installed for the entire selection, not by device date:
+
+```json
+{"schema":1,"gate":"bayfront-christmas","stalls":["rings","snowballs","cocoa","waffles","gifts","chestnuts"]}
+```
+
+`gate` names a view start aimed along the fair aisle. Reserve a clear
+55 m radius centred 48 m ahead of that view. No relief pack or overlapping
+landing. The client checks the lot against the selected geography. Keep
+each stall once; pairs run left/right from the entrance. Omitting the
+field removes the entire site including contact and play. Select together
+with its entrance in Solo; existing cities require no changes.
+
+For the larger waterfront layout (dev.104), use `schema:2` and add
+`"walk":"christmas-walk"`. This second view faces right across the aisle,
+73 m left of the centre and 37.5 m back towards the gate. It must match
+the deck approach within 0.75 m. Reserve both spurs and the marker line
+in addition to the central lot. The matching client checks dry clearances;
+the lights add no access over water or roads. Keep schema 1 for compact
+sites without a deck.
 
 ### Cycle circuits
 

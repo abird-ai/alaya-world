@@ -167,6 +167,14 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(()=>sight({schema:1})).toThrow(/city.json/);
   expect(()=>sight({...panorama,zones:[{...zone,reach:0}]})).toThrow(/city.json/);
   expect(()=>sight({...panorama,walks:['unknown']})).toThrow(/panorama walk/);
+  const fair=(winterFair:unknown)=>build({}, {visit:{...visit,winterFair}});
+  const market={schema:1,gate:pier.id,stalls:['rings','snowballs','cocoa','waffles','gifts','chestnuts']} satisfies NonNullable<ReturnType<typeof fair>['visit']>['winterFair'];
+  expect(fair(market).visit?.winterFair).toEqual(market);
+  const extended={...market,schema:2,walk:'walk'};
+  expect(()=>fair(extended)).toThrow(/Invalid winter fair/);
+  expect(()=>fair({...extended,walk:pier.id})).toThrow(/Invalid winter fair/);
+  expect(()=>fair({...market,gate:'unknown'})).toThrow(/Invalid winter fair/);
+  expect(()=>fair({...market,stalls:Array(6).fill('gifts')})).toThrow(/Invalid winter fair/);
   const circuit=(cycle:unknown)=>build({}, {visit:{...visit,cycle}});
   const route={center:{x:0,z:0},range:120,ways:[1,2,3]};
   const lap={schema:1 as const,place:pier.id,pace:{cycle:5,shared:2.4,raised:2},route};

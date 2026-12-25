@@ -87,6 +87,9 @@ const season = z.tuple([fraction,z.number()]).refine(([base,change]) =>
 const track = z.strictObject({
   score:z.enum(['first-light','window-seat','rain-trees','lantern-walk','sea-glass','night-ferry']),place:text,
 });
+const fair = z.strictObject({schema:z.literal(1),gate:slug,
+  stalls:z.array(z.enum(['rings','snowballs','cocoa','gifts','waffles','chestnuts'])).length(6),
+});
 const visit = z.strictObject({
   climate:z.strictObject({cloud:season,mist:season,warm:fraction,evergreen:fraction}).optional(),
   playlist:z.array(track).min(2).max(12).refine(rows=>new Set(rows.map(r=>r.score)).size===rows.length,'Duplicate track').optional(),
@@ -96,6 +99,7 @@ const visit = z.strictObject({
   coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
   promenade: z.strictObject({guide: slug, circuit: slug.optional()}).optional(),
   cycle:z.custom<Circuit>(validCircuit).optional(),
+  winterFair:z.discriminatedUnion('schema',[fair,fair.extend({schema:z.literal(2),walk:slug})]).optional(),
   levels: slug.optional(),
 });
 const lines = (n:number) => z.array(label).length(n);
@@ -317,7 +321,16 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       throw new CourtError('Missing estuary landing');
   }
   if (data.visit) {
-    const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails} = data.visit;
+    const {coast,crossing,arrivalCaption,promenade,levels,waters,panorama,trails,winterFair} = data.visit;
+    if(winterFair){
+      const entrance=(id:string)=>{
+        const start=places.find(p=>p.id===id)?.start;
+        return start&&typeof start!=='string'&&'view' in start;
+      };
+      if(!entrance(winterFair.gate)||data.packs.relief||new Set(winterFair.stalls).size!==6||
+        winterFair.schema===2&&(winterFair.walk===winterFair.gate||!entrance(winterFair.walk)))
+        throw new CourtError('Invalid winter fair');
+    }
     for (const id of [coast,crossing,arrivalCaption,promenade?.guide,levels])
       if (id && !byId.has(id)) throw new CourtError('Unknown visit target: '+id);
     if (typeof panorama!=='string' && panorama.walks?.some(id=>!data.walks.includes(id)))
