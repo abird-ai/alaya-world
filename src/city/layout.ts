@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
+import {shopfront} from './streets/shopfront.ts';
 import {readBorders} from './streets/borders.ts';
 import {readParkland} from './streets/parkland.ts';
 import {readStreetLayout,readStreetWalk} from './streets/layout.ts';
@@ -134,7 +135,7 @@ const layout = z.strictObject({
   trails: z.record(group,trail).optional(),
   estuary:estuary.optional(),estate:z.literal('apex').optional(),marina: marina.optional(),
   bus: z.strictObject({dwell: z.int().min(5).max(60), headway: z.int().min(30).max(3600), cruise: size.min(3).max(25)}).optional(),
-  airport: airport.optional(),
+  airport: airport.optional(), shopfront:shopfront.optional(),
   downtown: downtown.optional(), coast: coast.optional(), inland:inland.optional(), bandstand: bandstand.optional(),
   hill: hill.optional(), reservoir: reservoir.optional(),
   lakeside: lakeside.optional(), fort: fort.optional(), botanic: botanic.optional(),
@@ -367,6 +368,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const elevation=data.peninsula&&data.elevation!==undefined?readElevation(data.elevation):street?.elevation;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
   const planting=data.borders&&(street?.borders??readBorders(data.borders));
+  if(data.shopfront&&!data.estuary)throw new CourtError('Unsupported shopfront layout');
   const service=data.estuary&&data.service!==undefined?readService(data.service):street?.service;
   return {...data,parkland,borders:planting,landing:street?.landing,elevation,service,trails};
 }

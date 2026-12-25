@@ -1342,7 +1342,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   `harbor/layout.json` use `"shoppes":"harbor/gallery.json"`.
   - City art: `drawings`, `waterfront`, `skypark`, `details`, `walls`, `rows`, `masonry`, `horizon`, `landmarks`, `scenic`, `stands`,
     `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`, `fleet`.
-  - Layout: `elevation`, `parkland`, `borders`, `airport`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
+  - Layout: `elevation`, `parkland`, `borders`, `airport`, `shopfront`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`; span: `toll`.
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
@@ -1360,6 +1360,18 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Check junctions and endpoint order against the actual pack.
 - Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
   way IDs, not display names. A cycleway may also have a deck role.
+- [Shopfront 1](../src/city/streets/shopfront.ts) (optional estuary
+  `layout.shopfront`): pair this reader with the matching client and a new
+  walk. One mapped block: exact directed `ring` of four corners starting
+  at the front left as viewed from the street, plus original `height`.
+  In local metres +X runs right, +Y up and −Z along the left party wall.
+  `entry` is [centre X, Z, width, height]. Keep the double-door swing
+  and through aisle clear of `solids` [min X, min Z, max X, max Z, height].
+  The ceiling and lintel also limit the camera. Drawing grants no access.
+  Each group repeats `pieces` [finish, colour, X, Y, Z, width, height,
+  depth, optional yaw, pitch, roll] at `at` [X, Y, Z, yaw] mounts. Angles
+  in degrees; at most 4,096 parts after expansion. Place signs and lights
+  in the same local frame. Omit the whole field to keep the block closed.
 - [Airport 1](../src/city/airport/layout.ts): give each hall’s complete directed
   SGC2 outlines and source heights, including overlaps. Keep both jambs
   outside the opening. The first cut supplies the walking floor; remaining

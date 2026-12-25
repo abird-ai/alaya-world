@@ -162,7 +162,7 @@ export function workspace(path: string) {
       if(!match)throw new CourtError('Expected library/family/model.json');
       fields(entry).model=json(directory(root,'library'),match[2],match[1]);
     }
-    components(layout,'airport','coast','inland','marina','downtown','botanic','fort','lakeside');
+    components(layout,'airport','shopfront','coast','inland','marina','downtown','botanic','fort','lakeside');
     components(fields(layout).airport,'atrium','fitout');
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey','terrain');
