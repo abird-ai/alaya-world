@@ -12,15 +12,16 @@ Each source region has exactly:
 
 | Field | Meaning |
 | --- | --- |
-| id | Stable logical region ID, initially earth/sg, earth/in, earth/gb, earth/us |
+| id | Stable logical region ID, e.g. `earth/sg` |
 | name | Display name |
-| countryCode | Two-letter country code; GB for the alaya-world-uk repository |
-| repository | Public GitHub HTTPS repository URL, without credentials/query/fragment |
-| path | Repository-relative content directory, initially "." |
-| branch | Source development branch, initially main |
+| countryCode | Uppercase two-letter country code; `GB` for the United Kingdom |
+| repository | GitHub HTTPS repository URL, without credentials/query/fragment |
+| path | Repository-relative content directory; `.` denotes the root |
+| branch | Source development branch, `main` |
 
-Region IDs and repository/path pairs are unique. Different future regions
-may be authored in different directories of the same repository.
+Region IDs and repository/path pairs are unique. The format permits distinct
+subdirectories in one repository. The [registry convention](../README.md#repositories)
+uses one repository per country at `.` instead.
 
 A branch names where authors work. A build must pin the actual source commit
 and trusted compiler revision; it must never use a mutable branch as artifact

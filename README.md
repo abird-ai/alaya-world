@@ -36,16 +36,28 @@ needs to clone this repository or a country repository to start.
 
 ## Repositories
 
+The [registry](atlas/sources.json) uses one repository per country, rooted
+at `.` on `main`. Use the lowercase country code for `earth/<cc>` and
+`alaya-world-<cc>`. The United Kingdom keeps `alaya-world-uk` for `GB`
+(`earth/gb`). No compatibility aliases.
+
 | Source | Region | Status |
 | --- | --- | --- |
 | [alaya-world-sg](https://github.com/abird-ai/alaya-world-sg) | Singapore | Local city selection and two walks |
 | [alaya-world-in](https://github.com/abird-ai/alaya-world-in) | India | Planned; temple sites follow Singapore |
 | [alaya-world-uk](https://github.com/abird-ai/alaya-world-uk) | United Kingdom | Seed only; first pilot unselected |
 | [alaya-world-us](https://github.com/abird-ai/alaya-world-us) | United States | Local San Francisco selection |
+| [alaya-world-ch](https://github.com/abird-ai/alaya-world-ch) | Switzerland | Local Zürich study |
+| [alaya-world-kr](https://github.com/abird-ai/alaya-world-kr) | South Korea | Planned seed, local only |
+| [alaya-world-cn](https://github.com/abird-ai/alaya-world-cn) | China | Planned seed, local only |
+| [alaya-world-au](https://github.com/abird-ai/alaya-world-au) | Australia | Planned seed, local only |
+| [alaya-world-jp](https://github.com/abird-ai/alaya-world-jp) | Japan | Planned seed, local only |
+| [alaya-world-ie](https://github.com/abird-ai/alaya-world-ie) | Ireland | Planned seed, local only |
+| [alaya-world-de](https://github.com/abird-ai/alaya-world-de) | Germany | Planned seed, local only |
+| [alaya-world-nl](https://github.com/abird-ai/alaya-world-nl) | Netherlands | Planned seed, local only |
 
-The registry is an authoring index. It grants no runtime trust, published
-coverage, or automatic-arrival eligibility. Repository URLs identify intended
-remotes; check the repository service for their actual provisioning state.
+URLs identify intended remotes. Registration does not provision repositories,
+import data, publish coverage, activate cities or authorize arrivals.
 
 ## Start here
 
@@ -70,7 +82,7 @@ bun run check
 bun test
 bun run build
 # Optional: check one or more local regional source directories.
-bun tools/check.ts ../alaya-world-sg ../alaya-world-in ../alaya-world-uk ../alaya-world-us
+bun tools/check.ts ../alaya-world-sg ../alaya-world-in ../alaya-world-uk ../alaya-world-us ../alaya-world-ch
 ```
 
 The central checkout works without a regional checkout. Build produces

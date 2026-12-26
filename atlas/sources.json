@@ -33,6 +33,70 @@
       "repository": "https://github.com/abird-ai/alaya-world-us",
       "path": ".",
       "branch": "main"
+    },
+    {
+      "id": "earth/ch",
+      "name": "Switzerland",
+      "countryCode": "CH",
+      "repository": "https://github.com/abird-ai/alaya-world-ch",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/kr",
+      "name": "South Korea",
+      "countryCode": "KR",
+      "repository": "https://github.com/abird-ai/alaya-world-kr",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/cn",
+      "name": "China",
+      "countryCode": "CN",
+      "repository": "https://github.com/abird-ai/alaya-world-cn",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/au",
+      "name": "Australia",
+      "countryCode": "AU",
+      "repository": "https://github.com/abird-ai/alaya-world-au",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/jp",
+      "name": "Japan",
+      "countryCode": "JP",
+      "repository": "https://github.com/abird-ai/alaya-world-jp",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/ie",
+      "name": "Ireland",
+      "countryCode": "IE",
+      "repository": "https://github.com/abird-ai/alaya-world-ie",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/de",
+      "name": "Germany",
+      "countryCode": "DE",
+      "repository": "https://github.com/abird-ai/alaya-world-de",
+      "path": ".",
+      "branch": "main"
+    },
+    {
+      "id": "earth/nl",
+      "name": "Netherlands",
+      "countryCode": "NL",
+      "repository": "https://github.com/abird-ai/alaya-world-nl",
+      "path": ".",
+      "branch": "main"
     }
   ]
 }
