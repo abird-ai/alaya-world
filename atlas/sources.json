@@ -97,6 +97,14 @@
       "repository": "https://github.com/abird-ai/alaya-world-nl",
       "path": ".",
       "branch": "main"
+    },
+    {
+      "id": "earth/es",
+      "name": "Spain",
+      "countryCode": "ES",
+      "repository": "https://github.com/abird-ai/alaya-world-es",
+      "path": ".",
+      "branch": "main"
     }
   ]
 }

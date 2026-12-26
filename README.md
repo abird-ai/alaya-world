@@ -44,17 +44,18 @@ at `.` on `main`. Use the lowercase country code for `earth/<cc>` and
 | Source | Region | Status |
 | --- | --- | --- |
 | [alaya-world-sg](https://github.com/abird-ai/alaya-world-sg) | Singapore | Local city selection and two walks |
-| [alaya-world-in](https://github.com/abird-ai/alaya-world-in) | India | Planned; temple sites follow Singapore |
-| [alaya-world-uk](https://github.com/abird-ai/alaya-world-uk) | United Kingdom | Seed only; first pilot unselected |
+| [alaya-world-in](https://github.com/abird-ai/alaya-world-in) | India | Local city studies, including Chandigarh |
+| [alaya-world-uk](https://github.com/abird-ai/alaya-world-uk) | United Kingdom | London, Oxford and Edinburgh studies |
 | [alaya-world-us](https://github.com/abird-ai/alaya-world-us) | United States | Local San Francisco selection |
 | [alaya-world-ch](https://github.com/abird-ai/alaya-world-ch) | Switzerland | Local Zürich study |
-| [alaya-world-kr](https://github.com/abird-ai/alaya-world-kr) | South Korea | Planned seed, local only |
-| [alaya-world-cn](https://github.com/abird-ai/alaya-world-cn) | China | Planned seed, local only |
-| [alaya-world-au](https://github.com/abird-ai/alaya-world-au) | Australia | Planned seed, local only |
-| [alaya-world-jp](https://github.com/abird-ai/alaya-world-jp) | Japan | Planned seed, local only |
-| [alaya-world-ie](https://github.com/abird-ai/alaya-world-ie) | Ireland | Planned seed, local only |
-| [alaya-world-de](https://github.com/abird-ai/alaya-world-de) | Germany | Planned seed, local only |
-| [alaya-world-nl](https://github.com/abird-ai/alaya-world-nl) | Netherlands | Planned seed, local only |
+| [alaya-world-kr](https://github.com/abird-ai/alaya-world-kr) | South Korea | Seoul and Jeju studies |
+| [alaya-world-cn](https://github.com/abird-ai/alaya-world-cn) | China | Guangzhou study |
+| [alaya-world-au](https://github.com/abird-ai/alaya-world-au) | Australia | Private seed |
+| [alaya-world-jp](https://github.com/abird-ai/alaya-world-jp) | Japan | Tokyo and Osaka studies |
+| [alaya-world-ie](https://github.com/abird-ai/alaya-world-ie) | Ireland | Dublin study |
+| [alaya-world-de](https://github.com/abird-ai/alaya-world-de) | Germany | Berlin study |
+| [alaya-world-nl](https://github.com/abird-ai/alaya-world-nl) | Netherlands | Private seed |
+| [alaya-world-es](https://github.com/abird-ai/alaya-world-es) | Spain | Barcelona study, local source only |
 
 URLs identify intended remotes. Registration does not provision repositories,
 import data, publish coverage, activate cities or authorize arrivals.
@@ -66,6 +67,7 @@ import data, publish coverage, activate cities or authorize arrivals.
 - [Source metadata](docs/SOURCE_FORMAT.md)
 - [Asset authoring](docs/ASSETS.md)
 - [City selections](docs/CITIES.md) and [local previews](docs/COURTS.md)
+- [District studies](docs/STUDIO.md) and [offline extraction](docs/EXTRACTION.md)
 - [Contributor preview](docs/PREVIEW.md)
 - [Public SDK and MCP](docs/SDK_MCP.md)
 - [Hosting and cost](docs/HOSTING.md)
