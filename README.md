@@ -1,24 +1,63 @@
-# Ālaya World
+# The Alaya Project - the live open world
 
-The public authoring home for a collaboratively built world of real places.
-**Status: local authoring.** The SDK and CLI compile [city selections](docs/CITIES.md)
-for Singapore and San Francisco, including an offline
-[sparse sector candidate](docs/CITIES.md#compile-sparse-sectors).
-The [court tools](docs/COURTS.md) support
-original layouts and two Singapore walks. A matching local Solo app supports
-[paired browser control](docs/COURTS.md#connect-your-own-browser) and
-[watching one district](docs/COURTS.md#watch-one-district).
-No SDK release, hosted contributor preview or automatic arrival.
+**[Explore Ālaya](https://alaya.town/explore) · [Propose a change](https://github.com/abird-ai/alaya-world/issues/new) · [Contribute](CONTRIBUTING.md)**
 
-## What belongs here
+Ālaya is a shared 3D world of real places. We want everyone who knows a
+place to be able to help build it, in the open. You might know where a
+staircase lands, how the light falls through a station roof, or which
+path cyclists take along the shore. All three are useful contributions.
 
-- The source registry connecting independent regional repositories.
-- Shared authoring contracts, tools and reusable assets as they are qualified.
-- Contribution guidance, provenance policy and the public implementation plan.
+**Ālaya World** is where we develop the tools and agree on how to describe
+that world. The [live world](https://alaya.town/explore) is a reviewed
+selection. A proposed change, a merged source file and a place you can
+visit are three different things.
 
-The Ālaya application retains its built-in fictional sanctuary. It builds and
-runs independently. It will consume published compiled world packs; it never
-needs to clone this repository or a country repository to start.
+## Build a place together
+
+- **Know the neighbourhood?** [Open an issue](https://github.com/abird-ai/alaya-world/issues/new)
+  with a link to the spot, what you see today and what should change.
+  Separate observations from estimates. You don't need a 3D model or code.
+- **Make 3D art?** Start with one editable element: a shopfront, a
+  staircase or a tree. Include the source, relative textures, dimensions,
+  credits and a licence that lets others share and improve it. See the
+  [asset guide](docs/ASSETS.md) before adding binaries.
+- **Write code?** Try [a ramp](packages/sdk/tests/deck.test.ts) or
+  [a canopy](packages/sdk/src/canopy.ts). Change the shape, then check
+  how it meets the ground. Send reusable geometry, tools and documentation
+  here. Local designs belong with the [region](#repositories).
+
+[Describe your change](CONTRIBUTING.md#an-authoring-contribution) and what
+you checked. If a regional repository isn't public, start with an issue
+here. Don't post private interiors, personal information or references
+you don't have permission to share.
+
+## Open 3D, from source to street
+
+Our goal is for **every 3D element we contribute to the world** to have
+editable source, clear authorship and open terms for reuse and adaptation.
+A bridge, for example, should come with the shapes of its spans and steps,
+the materials and the landings, so the next person can fix the approach
+or build another bridge.
+
+- **Open today:** the [geometry SDK](packages/sdk/README.md), compilers,
+  formats, tests and guides in this repository. The [MIT licence](LICENSE)
+  covers the original software, documentation and metadata here.
+- **Not all public yet:** regional sources and the full collection of
+  models and textures. Each asset and dataset needs its own
+  [licence and provenance](docs/LICENSING.md). The MIT licence doesn't
+  cover third-party geography, the application, Sanctuary art or branding.
+
+## What you can run today
+
+Build the [local tools](#available-validation) without a regional checkout.
+With regional source, compile [city selections and sectors](docs/CITIES.md)
+or inspect [court layouts](docs/COURTS.md). A matching local Solo app
+supports [paired browser control](docs/COURTS.md#connect-your-own-browser)
+and [watching one district](docs/COURTS.md#watch-one-district).
+
+The [roadmap](ROADMAP.md) covers a published SDK and previewing uncommitted
+work in the hosted app. Neither is available yet. The app runs without
+cloning this repository or any regional source.
 
 ## Source map
 
@@ -39,7 +78,8 @@ needs to clone this repository or a country repository to start.
 The [registry](atlas/sources.json) uses one repository per country, rooted
 at `.` on `main`. Use the lowercase country code for `earth/<cc>` and
 `alaya-world-<cc>`. The United Kingdom keeps `alaya-world-uk` for `GB`
-(`earth/gb`). No compatibility aliases.
+(`earth/gb`). These are source locations, not a list of live destinations.
+Some repositories require access; proposed names may not exist yet.
 
 | Source | Region | Status |
 | --- | --- | --- |
@@ -56,9 +96,6 @@ at `.` on `main`. Use the lowercase country code for `earth/<cc>` and
 | [alaya-world-de](https://github.com/abird-ai/alaya-world-de) | Germany | Berlin study |
 | [alaya-world-nl](https://github.com/abird-ai/alaya-world-nl) | Netherlands | Private seed |
 | [alaya-world-es](https://github.com/abird-ai/alaya-world-es) | Spain | Barcelona study, local source only |
-
-URLs identify intended remotes. Registration does not provision repositories,
-import data, publish coverage, activate cities or authorize arrivals.
 
 ## Start here
 
@@ -93,26 +130,7 @@ workspace. Metadata checks do not import datasets or activate worlds.
 
 ## Design direction
 
-World source → isolated compilation and review → trusted publication →
-immutable packs → optional streaming into Ālaya.
-
-The plan calls for GitHub-hosted CI first. Owned CI workers can
-follow through the same pinned build entrypoint and artifact contract, independently
-of whether the runtime is deployed on Cloudflare or self-hosted.
-
-A contributor will need only a regional checkout and the pinned public tools.
-They will be able to try uncommitted builds in the hosted application before
-commit/push/PR, without private app source or required sign-in. The SDK, CLI and
-MCP adapter share authoring/build/preview operations. Their own AI can drive the
-website in their own browser. A paid managed browser is a proposed option.
-Histate/aw is the preferred harness integration; no separate agent loop is needed.
-Cloudflare-only and self-hosted deployments should implement the same contracts.
-Ordinary visits and shared drafts render on the visitor's device; managed
-browsers and native builds are explicitly selected optional compute.
-
-Place IDs and geographic frames survive repository moves. Source revisions,
-physical roots, publication sequences and visit generations have distinct
-roles. Contributor AI runs on the contributor's own tools and account.
-
-New code and documentation are MIT licensed. Models, photographs and imported
-geography require explicit per-source licenses; none are included in this seed.
+World source → isolated build → visual and walkability review → publication
+of versioned packs. Stable place IDs and coordinate frames let a place
+survive a repository move. See [review and publication](CONTRIBUTING.md#review-and-publication)
+and the [architecture](docs/ARCHITECTURE.md) for the boundaries.
