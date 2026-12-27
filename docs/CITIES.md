@@ -1340,6 +1340,13 @@ east/south. This is drawing, not surface, camera or navigation coverage.
   rail breaks, lookout and bank courses. The fountain jet must cross
   its selected pier edge. `shore.paths` stations run from the way start;
   signed shade offsets, roof style and planting rows survive streaming.
+  In dev.121, set `shore.styles.<bank>.shelter` on all five banks or none.
+  Schema 1: `covered` toggles posts and roof, not the station pad.
+  Use one or two sorted `benchX` centres (−1.45…1.45 m, ≥2.16 m apart)
+  and zero to three sorted `rackX` centres (3…4.24 m, ≥0.5 m apart).
+  Leave ≥1.8 m between the last bench and first rack centre. Limit
+  explicit profiles to 64 stations total, unique per way. Omission retains paired seats,
+  three racks and cover. Use a matching client for changed contacts.
 - Museum bays, canopy braces and pillars use metres from the first
   outline vertex towards the last. The plaza follows the adjacent walk
   in the opposite direction to the reservoir ring. Preserve its precision.
@@ -1471,6 +1478,11 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
     `skyrail` (both New Delhi walks) · raised line and stops;
     `roadstead` (Mumbai) · moorings;
     `memorial` (Chennai) · monument and auditorium.
+  - From dev.121, a Conservatory wing can set `gable` with `portalHalf`
+    (2–4 m) and `sideBays` (1 or 2 per side, each 2.4–7 m). Fit the
+    complete path and a visitor at either edge past both posts. Keep ≥2.4 m
+    under the centre arch at its lowest point. Without this field the
+    three equal bays retain their original fit and drawing order.
   - Use the [reader definitions](../src/city/streets/) for bounds.
     Preserve survey credits. No new boarding, shell access or paths.
 - [Leisure 1](../src/city/streets/leisure.ts) (dev.119, `art.leisure`):

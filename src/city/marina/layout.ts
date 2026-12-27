@@ -16,9 +16,19 @@ const promontory = z.strictObject({apron: z.tuple([point,point]), lawn: point, s
 
 const mark = point.extend({index});
 const stretch = z.strictObject({first: index, last: index});
+// Allow for subtraction roundoff at exact decimal clearances.
+const separated = (left:number,right:number,gap:number) => right-left >= gap-2*Number.EPSILON;
+const shelter = z.strictObject({
+  schema:z.literal(1),covered:z.boolean(),
+  benchX:z.array(coordinate.min(-1.45).max(1.45)).min(1).max(2)
+    .refine(xs => xs.length<2 || separated(xs[0],xs[1],2.16),'Invalid shelter bench spacing'),
+  rackX:z.array(coordinate.min(3).max(4.24)).max(3)
+    .refine(xs => xs.every((x,i) => !i || separated(xs[i-1],x,.5)),'Invalid shelter rack spacing'),
+}).refine(s => !s.rackX.length || separated(s.benchX.at(-1)!,s.rackX[0],1.8),'Insufficient bench to rack clearance');
 const bank = z.strictObject({
   hip:z.boolean(),accent:z.union([color,z.enum(['jade','clay'])]),seat:coordinate,rows:z.int().min(2).max(6),
   canopy:z.number().min(0).max(1),palms:z.enum(['grove','all','mixed','none']),bed:size.max(16),bloom:z.array(color).min(1).max(2),
+  shelter:shelter.exactOptional(),
 }).refine(b => Math.abs(b.seat)>=4 && Math.abs(b.seat)<=20,'Invalid bench offset');
 const shore = z.strictObject({
   water: foot, bounds, corner: mark, start: mark, end: mark, underpass: mark, flyer: z.tuple([mark,mark]),
@@ -27,7 +37,10 @@ const shore = z.strictObject({
   canopy: z.array(stretch).max(64),
   courses:z.strictObject({stone:size.min(1),grass:size.min(1)}),
   spacing:z.strictObject({bench:size.min(20),first:size,gap:size,shelter:size.min(6),grove:size.min(8)}),
-  styles:z.strictObject({east:bank,rhu:bank,stadium:bank,river:bank,promenade:bank}),
+  styles:z.strictObject({east:bank,rhu:bank,stadium:bank,river:bank,promenade:bank}).refine(styles => {
+    const banks = Object.values(styles);
+    return banks.every(b => b.shelter) || banks.every(b => !b.shelter);
+  },'Specify shelter profiles for all banks or none'),
   paths: z.array(z.strictObject({way, bank: z.enum(['east','rhu','stadium','river','promenade']),
     inland: z.union([z.literal(-1),z.literal(1)]), shade: z.array(coordinate).max(64)})).max(128),
 }).refine(s => {
@@ -37,7 +50,9 @@ const shore = z.strictObject({
     new Set(s.paths.map(p => p.way)).size===s.paths.length && marks.every(({index},i) => index < n && (!i || index > marks[i-1]!.index)) &&
     [s.edges,s.canopy].every(list => list.every(({first,last},i) => first > 0 && first < last && last+1 < n &&
       (!i || first >= list[i-1]!.last)));
-}, 'Invalid shoreline order or range');
+}, 'Invalid shoreline order or range').refine(s => !s.styles.east.shelter ||
+  s.paths.reduce((total,p) => total+p.shade.length,0)<=64 &&
+  s.paths.every(p => new Set(p.shade).size===p.shade.length),'Too many or duplicate shoreline shade stations');
 
 const row = segment.safeExtend({count: z.int().min(2).max(128)});
 const sight = z.strictObject({name: label, center: point, height: size, span: size});

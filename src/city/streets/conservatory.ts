@@ -6,7 +6,7 @@ type Triple=[number,number,number];
 type Trace={foot:Point&{count:number};steps:number[]};
 type Outline=Trace&{height:number};
 type Way=Trace&{way:number;kind:string;half:number;grade:number;flags:number};
-type Wing={end:number;half:number;eave:number;bays:number};
+type Wing={end:number;half:number;eave:number;bays:number;gable?:{portalHalf:number;sideBays:1|2}};
 interface Fountain {
   origin:Point;rim:[radius:number,wall:number,lip:number,inside:number,paint:number];
   terrace:[end:number,paint:number][];shaft:[foot:number,neck:number,top:number,paint:number];
@@ -61,13 +61,17 @@ function fit({fit:f,origin:o,angle,ranges,fountain}:Conservatory){
   }
   const c=Math.cos(angle),s=Math.sin(angle);
   function axis(w:Way,r:Wing,across:boolean){
-    const [a,b,d]=way(w,'footway',3);
+    const [a,b,d]=way(w,'footway',3),portalHalf=r.gable?.portalHalf??r.half/3;
     if(!same(b,o))reject('crossing');
     for(const p of [a,d]){
       const x=(p.x-o.x)*c+(p.z-o.z)*s,z=(p.z-o.z)*c-(p.x-o.x)*s;
       const run=(across?-x:z)*(p===a?-1:1),drift=Math.abs(across?z:x);
-      // Both full path widths must pass between the inner gable posts.
-      if(run<r.end+1||drift*r.end/run+w.half+.3>r.half/3)reject('portal');
+      if(run<r.end+1)reject('portal');
+      // New openings clear the visitor even at the path edge, past the
+      // far corner of each .31 m post. Retain the original three-bay fit.
+      const slope=drift/run;
+      const width=r.gable?(r.end+.155)*slope+(w.half+.36)*Math.hypot(1,slope)+.155:drift*r.end/run+w.half+.3;
+      if(width>portalHalf)reject('portal');
     }
     return d;
   }
@@ -104,10 +108,14 @@ function hall({lantern:l,arch:a,roof:r,ranges}:Conservatory){
   if(!fields(ranges,2))reject('ranges');
   const {aisle,cross}=ranges;
   function pair(w:Wing,seat:number){
-    if(!fields(w,4)||!range(w.half,7,13)||!range(w.end,17,36)||!range(w.eave,4,7)||!count(w.bays,2,10)||
+    const g=w?.gable;
+    if(!fields(w,g===undefined?4:5)||!range(w.half,7,13)||!range(w.end,17,36)||!range(w.eave,4,7)||!count(w.bays,2,10)||
       !range((w.end-seat)/w.bays,2.4,5)||w.eave+w.half*a.profile[0][1]<1.4)reject('range');
+    if(g!==undefined&&(!fields(g,2)||!range(g.portalHalf,2,4)||!count(g.sideBays,1,2)||
+      !range((w.half-g.portalHalf)/g.sideBays,2.4,7)||w.eave-.22+2*g.portalHalf*a.profile[0][1]<2.4))reject('gable');
     // Two wings, two sides each. Count repeated members at the closest detail.
-    const arches=2*w.bays+3+2*r.trusses.length;
+    const gableArches=1+2*(g?.sideBays??1);
+    const arches=2*w.bays+gableArches+2*r.trusses.length;
     return 4*(arches*(a.profile.length-1+a.ties.length)+(r.section.length-1)*(4+3*w.bays));
   }
   const work=pair(aisle,l.half)+pair(cross,aisle.half);

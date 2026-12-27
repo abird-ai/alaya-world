@@ -82,6 +82,11 @@ and shore. The selected and bare-staff Swiss studies assembled offline.
 The companion checks the pending root before acknowledging preparation.
 World check and 71 packed-CLI tests passed. No publication.
 
+World dev.121: [waterfront shelter profiles and glasshouse gables](../../../docs/CITIES.md).
+Packed CLI assembled original and revised districts with identical
+retained geography. Mixed profiles and a narrow rack passage refused.
+World check and 71 tests passed. No SDK change or public distribution.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure
