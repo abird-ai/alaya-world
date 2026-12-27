@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.105 tool. `city` checks one district. `catalog` checks the
+Use the local dev.106 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -365,6 +365,24 @@ steering for **Cycle → Wander**. It adds no surface or access.
 
 Do not mix with the old `visit.promenade.circuit` and
 `layout.estuary.activity.pace` pair. Keep older data with its own shell.
+
+### Resident riders
+
+Optional `visit.riders` ([Riders 1](../src/city/streets/circuit.ts),
+World dev.106+ and matching client). Set `schema:1` and exactly two
+`lanes`, each with `step` (32–500 m spacing) and `speed` (1–12 m/s).
+Select `loop`, `track` or both. Each takes a positive `offset` up to
+2 m and a `route`:
+
+- `loop`: `"lap"` follows the selected [cycle circuit](#cycle-circuits).
+  `"promenade"` uses the closed estuary Marina trail. Or supply a Circuit 1
+  `{center,range,ways}` route without selecting cycle guidance.
+- `track`: `"coast"` uses the estuary's `layout.groups.coastTrack`.
+  Or supply an array of 1–64 distinct positive uint32 SGR1 way IDs.
+
+The client checks actual geometry and clearance. Do not mix with legacy
+`layout.estuary.activity.riders`, where `visit.promenade` enables the loop
+and `visit.coast` enables the track. Omit both rider fields for no riders.
 
 ### Panorama windows
 

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {surveyBytes} from './streets/survey.ts';
-import {selectedCircuit,validCircuit,type Circuit} from './streets/circuit.ts';
+import {selectedCircuit,selectedRiders,validCircuit,validRiders,type Circuit,type Riders} from './streets/circuit.ts';
 import {validPanorama,type Panorama} from './streets/panorama.ts';
 import {readWaterscape} from './streets/waterscape.ts';
 import {passage} from './streets/passage.ts';
@@ -103,6 +103,7 @@ const visit = z.strictObject({
   coast: slug.optional(), crossing: slug.optional(), arrivalCaption: slug.optional(),
   promenade: z.strictObject({guide: slug, circuit: slug.optional()}).optional(),
   cycle:z.custom<Circuit>(validCircuit).optional(),
+  riders:z.custom<Riders>(validRiders).optional(),
   winterFair:z.discriminatedUnion('schema',[fair,fair.extend({schema:z.literal(2),walk:slug})]).optional(),
   levels: slug.optional(),
 });
@@ -228,7 +229,9 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
   let boats,waterscape;
   try {
-    const lap=selectedCircuit(data.visit,site?.estuary?.activity.pace,site?.estuary&&site.trails?.marina?.closed);
+    const activity=site?.estuary?.activity,closed=site?.estuary&&site.trails?.marina?.closed;
+    const lap=selectedCircuit(data.visit,activity?.pace,closed);
+    selectedRiders(data.visit,activity?.riders,lap,closed,!!site?.estuary&&!!site.groups.coastTrack?.length);
     if(lap){
       const start=places.find(p=>p.id===lap.place)?.start;
       if(!start||typeof start==='string'||!('view' in start))throw Error('Missing cycle start');

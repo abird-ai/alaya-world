@@ -12,6 +12,7 @@ import {gallery, gardenBridge} from '../src/city/marina/gallery.ts';
 import {plaza,terrain} from '../src/city/peninsula/layout.ts';
 import {marketHall} from '../src/city/peninsula/market-hall.ts';
 import {building,mappedDrawing} from '../src/city/perimeter.ts';
+import {selectedRiders} from '../src/city/streets/circuit.ts';
 import {readNetwork} from '../src/city/streets/service.ts';
 
 test('a street run stays on one unambiguous fitted section',()=>{
@@ -158,6 +159,17 @@ test('whole groups have one stable area owner and an independent compact UTF-8 b
   expect(()=>areaParts({...city,areas:{'north--end':['layout.shore']}})).toThrow(/Invalid area/);
 });
 
+test('older rider routes follow only their selected guides',()=>{
+  const lanes=[{step:48,speed:5},{step:64,speed:6}],legacy={loop:.6,track:1,lanes};
+  const loop={route:'promenade',offset:.6} as const,track={route:'coast',offset:1} as const;
+  expect(selectedRiders({},legacy,undefined,true,true)).toBeUndefined();
+  expect(selectedRiders({promenade:{}},legacy,undefined,true,false)).toEqual({schema:1,lanes,loop});
+  expect(selectedRiders({coast:'pier'},legacy,undefined,false,true)).toEqual({schema:1,lanes,track});
+  const riders={schema:1 as const,lanes,loop,track};
+  expect(selectedRiders({riders},undefined,undefined,true,true)).toEqual(riders);
+  expect(()=>selectedRiders({riders},legacy,undefined,true,true)).toThrow(/Mixed rider/);
+});
+
 test('a city resolves local starts but cannot grant authority or address another city', () => {
   const {region, pack, map, home, pier} = sample();
   const build = (row = {}, change = {}) => compileCity(region,'sample',{...map,...change},[home,{...pier,...row}]);
@@ -201,6 +213,19 @@ test('a city resolves local starts but cannot grant authority or address another
   expect(()=>circuit({...lap,route:'promenade'})).toThrow(/cycle circuit/);
   expect(()=>circuit({...lap,route:{...route,ways:[1,2,1]}})).toThrow(/city.json/);
   expect(()=>circuit({...lap,pace:{...lap.pace,shared:4}})).toThrow(/city.json/);
+  const ride=(riders:unknown,cycle?:unknown)=>build({}, {visit:{...visit,riders,cycle}}).visit?.riders;
+  const lanes=[{step:32,speed:1},{step:500,speed:12}],base={schema:1 as const,lanes};
+  const riders={...base,loop:{route,offset:.5},track:{route:[4,0xffffffff],offset:2}};
+  expect(ride(riders)).toEqual(riders);
+  const shared={...base,loop:{route:'lap',offset:1}} as const;
+  expect(ride(shared,lap)).toEqual(shared);
+  expect(()=>ride(shared)).toThrow(/rider selection/);
+  expect(()=>ride({...base,loop:{route:'promenade',offset:1}},lap)).toThrow(/rider selection/);
+  expect(()=>ride({...base,track:{route:'coast',offset:1}})).toThrow(/rider selection/);
+  expect(()=>ride(base)).toThrow(/visit.riders/);
+  expect(()=>ride({...riders,lanes:[lanes[0]]})).toThrow(/visit.riders/);
+  expect(()=>ride({...riders,track:{route:[4,4],offset:1}})).toThrow(/visit.riders/);
+  expect(()=>ride({...riders,loop:{route,offset:0}})).toThrow(/visit.riders/);
   expect(() => build({}, {scene:'./plugin.js'})).toThrow(/city.json/);
   expect(() => cityCatalog([build({}, {packs:{...map.packs,relief:pack}})])).toThrow(/Unsupported street/);
   expect(places[0]!.start).toEqual(pier.start);
