@@ -46,6 +46,14 @@ import {compileLayout,requiresStreetLayers} from './layout.ts';
 import {seatMount} from './airport/fitout.ts';
 import {skypark,skyparkModels} from './marina/terrace.ts';
 import {color, group, label, riverWay, surveyedWay, way} from './shapes.ts';
+import {readDepot} from './streets/depot.ts';
+import {readGreenway} from './streets/greenway.ts';
+import {readExposition} from './streets/exposition.ts';
+import {readConservatory} from './streets/conservatory.ts';
+import {readSkyrail} from './streets/skyrail.ts';
+import {readRoadstead} from './streets/roadstead.ts';
+import {readMemorial} from './streets/memorial.ts';
+import {checkLeisure,readLeisure} from './streets/leisure.ts';
 import {readRailway} from './streets/railway.ts';
 import {readRidges,readRoofProfiles,readTownscape,readTram} from './streets/townscape.ts';
 import {readPrecinct} from './streets/precinct.ts';
@@ -171,7 +179,9 @@ const city = z.strictObject({
     bayTour:bayTour.optional(),streetcar:streetcar.optional(),
     townscape:z.unknown().optional(),precinct:z.unknown().optional(),boulevard:z.unknown().optional(),fabric:z.unknown().optional(),harbour:z.unknown().optional(),oldTown:z.looseObject({survey:z.array(surveyedWay).max(12)}).optional(),
     civic:z.unknown().optional(),tram:z.unknown().optional(),roofProfiles:z.unknown().optional(),ridges:z.unknown().optional(),
-    railway:z.unknown().optional(),
+    depot:z.unknown().optional(),greenway:z.unknown().optional(),exposition:z.unknown().optional(),
+    conservatory:z.unknown().optional(),skyrail:z.unknown().optional(),roadstead:z.unknown().optional(),
+    memorial:z.unknown().optional(),leisure:z.unknown().optional(),railway:z.unknown().optional(),
     parade:z.unknown().optional(),
     river:z.looseObject({survey:z.array(riverWay).min(1).max(96)}).optional(),
     overpass:z.looseObject({survey:z.array(surveyedWay).min(2).max(16)}).optional(),
@@ -284,6 +294,21 @@ export function compileCity(region: unknown, district: string, source: unknown, 
       if(roofProfiles!==undefined)readRoofProfiles(roofProfiles,data.grid.frame);
       if(ridges!==undefined)readRidges(ridges,data.grid.frame);
     }
+    if(data.art.leisure!==undefined)checkLeisure(readLeisure(data.art.leisure,data.grid.frame,data.walkFrame),site);
+    // Fitted drawings replace mapped surfaces only in the matching survey.
+    function fit(value:unknown,walk:string,read:(value:unknown,frame:string,walk:string)=>unknown){
+      if(value===undefined)return;
+      if(data.scene!=='streets'||!site?.elevation||data.grid.frame!==data.key+'-streets-v1'||
+        data.walkFrame!==walk||!walk.startsWith(data.key+'/'))throw Error('Incompatible fitted street drawing');
+      read(value,data.grid.frame,walk);
+    }
+    fit(data.art.depot,'new-london/walk-v1',readDepot);
+    fit(data.art.greenway,'nyc/walk-v2',readGreenway);
+    fit(data.art.exposition,'chicago/walk-v2',readExposition);
+    fit(data.art.conservatory,'bengaluru/walk-v2',readConservatory);
+    fit(data.art.skyrail,data.walkFrame==='new-delhi/walk-v2'?data.walkFrame:'new-delhi/walk-v1',readSkyrail);
+    fit(data.art.roadstead,'mumbai/walk-v2',readRoadstead);
+    fit(data.art.memorial,'chennai/walk-v2',readMemorial);
     if(data.art.railway!==undefined){
       if(data.scene!=='streets'||!site?.elevation)throw Error('Railway requires street elevation');
       const {kind}=readRailway(data.art.railway,data.grid.frame,data.walkFrame);

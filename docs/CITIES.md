@@ -1460,6 +1460,30 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Check junctions and endpoint order against the actual pack.
 - Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
   way IDs, not display names. A cycleway may also have a deck role.
+- Fitted drawings (dev.119, schema 1). Use the elevated street survey,
+  matching grid and walk. Supply complete plans in `art`; keep each
+  named source component within 64 KiB. Refit against the actual packs:
+  the compiler cannot prove the on-site contacts by itself.
+  - `depot` (New London) · station and plaza;
+    `greenway` (NYC) · viaduct and stairways;
+    `exposition` (Chicago) · museums and their approaches.
+  - `conservatory` (Bengaluru) · glasshouse;
+    `skyrail` (both New Delhi walks) · raised line and stops;
+    `roadstead` (Mumbai) · moorings;
+    `memorial` (Chennai) · monument and auditorium.
+  - Use the [reader definitions](../src/city/streets/) for bounds.
+    Preserve survey credits. No new boarding, shell access or paths.
+- [Leisure 1](../src/city/streets/leisure.ts) (dev.119, `art.leisure`):
+  `schema:1`, `frame`, `walk`, then optional `dogs`, `performers`,
+  `seating` and `telescopes`. Omission **inside** the programme means
+  off. Only an absent programme inherits earlier behavior. Use fitted
+  quay stations and audience/sight indices, not new positions or media.
+  Hall seats use exact local bench metres `[u,v]` or `[u,v,guest]`
+  (guest 0–7 occupies the bench). Removing a seat cue leaves its solid.
+- Boulevard 2 and Old Town 2 (dev.119) use a [motif book](../src/city/streets/heraldry.ts)
+  of up to 16 named drawings. Flag slots accept an ID or `null`. Each
+  motif has 1–12 folds, 1–12 bands and at most 24 expanded patches.
+  The cloth does not change access. Use schema 1 with older workers.
 - Fitted parcels (dev.118): supply the complete ordered ring and surveyed
   height. Identify each lot by its first directed wall and vertex count,
   not just its first corner. Applies to Civic, Old Town, Harbour,
@@ -1529,7 +1553,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
     bends but not a corner. Change upper windows, ground bays, shop
     displays, dormers and corner features on the same lot. Tables and
     the fountain basin have contacts. Keep their public approaches clear.
-- [Harbour 1](../src/city/streets/harbour.ts) (dev.114, `art.harbour`):
+- [Harbour 1–2](../src/city/streets/harbour.ts) (dev.114/120, `art.harbour`):
   an independent lake area on the private Zürich walk. Use local metres,
   grid, walk, ODbL credit, outer and shore bounds. Water stays at zero.
   - Up to twelve closed piers. `bank` is a complete directed shoreline
@@ -1539,6 +1563,14 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   - Fit up to eight sheds and an optional comb-shaped bathhouse to whole
     parcels, retaining the contacts. `grade` selects pavement rather
     than water level. Match all projecting wings to mapped hut ends.
+  - Schema 2 requires `ensign`: one folded motif (as for Boulevard),
+    `null` for bare staffs, or `{seams,paints}`. Start at 0, then specify
+    1–6 increasing integer divisions up to 256. The last sets the scale
+    on both axes. Supply one RGB per cell, fold first then top to hem.
+    The club and optional stern mount share this drawing. Insert at most
+    one [along,height,across,size] in `ship.rig` in drawing order. Remove
+    any baked flag from the rig. Schema 1 keeps its string-only rig
+    and original shore cloth. Pair city and worker on rollback.
   - Optional ship: `berth` [along,out,radians] relative to the selected
     pier start. Order sections [along,half beam,height] stern to bow.
     Paint the hull, trim, deck and waterline in that order. Detail

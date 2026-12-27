@@ -70,6 +70,18 @@ surveyed lots across the five fitted families. Original city bytes
 unchanged. A second Weggengasse lot assembled independently. The
 worker still rejects outline drift. World check and 70 tests passed.
 
+World dev.119: [seven fitted drawings and Leisure 1](../../../docs/CITIES.md),
+plus bounded Boulevard 2 and Old Town 2 motifs. Original and revised
+halls, US/Swiss, India and Singapore selections each retained their
+client executables. World check, 71 tests and 44 SDK tests passed.
+The packed companion recovered from refused and invalid changes.
+No public distribution or new selections.
+
+World dev.120: Harbour 2 shares an editable cloth drawing across ship
+and shore. The selected and bare-staff Swiss studies assembled offline.
+The companion checks the pending root before acknowledging preparation.
+World check and 71 packed-CLI tests passed. No publication.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

@@ -1,4 +1,5 @@
 import {count,fields,parcelKey,range,tuple} from '../design-checks.ts';
+import {checkMotifs,flags,type Motifs,type Pair} from './heraldry.ts';
 
 type P=[number,number];
 type Parcel={height:number;ring:P[]};
@@ -16,7 +17,7 @@ interface House {
 export type Elevation=
   | {kind:'stepped';sills:number[];oriel:number;tiers:number;paint:number}
   | {kind:'timber';bays:number;windows:number;pitch:number;gable:number;return:number;sign:string}
-  | {kind:'sash';formal:boolean;windows:number;rows:number;paint:number;shutters:number;flowers:boolean;flags:boolean};
+  | {kind:'sash';formal:boolean;windows:number;rows:number;paint:number;shutters:number;flowers:boolean;oriel:boolean;pennants:Pair};
 export interface Portico {
   parcel:Parcel;way:number;bays:number;eave:number;wall:number;depth:number;title:string;
   arch:{shaft:number;spring:number;rise:number;paint:number;wide:boolean;awning:P|null;sign:'wine'|'deli'};
@@ -24,7 +25,7 @@ export interface Portico {
   roof:{paint:number;run:number;rise:number;hip:boolean;dormers:number[]}|null;
 }
 export interface OldTown {
-  schema:1;frame:string;walk:string;credit:string;bounds:[number,number,number,number];hall:Council;
+  schema:2;frame:string;walk:string;credit:string;motifs:Motifs;bounds:[number,number,number,number];hall:Council;
   survey:{way:number;kind:string;half:number;grade:number;flags:number;foot:{x:number;z:number;count:number};steps:number[]}[];
   passage:string;porticoes:Portico[];houses:House[];blades:string;
   tables:{at:P;angle:number;n:number;pitch:number;cover:number;red:boolean}[];
@@ -84,7 +85,7 @@ function approaches(h:Portico,way:OldTown['survey'][number]){
   return false;
 }
 
-function portico(h:Portico){
+function portico(h:Portico,motifs:Motifs){
   const {ring}=h.parcel,{arch:a,roof:r,front:f,depth}=h;
   const [[x,z],[u,v]]=ring,w=length(ring[0],ring[1]);
   if(!label(h.title)||!paint(h.wall)||!count(h.bays,1,8)||!range(h.eave,10,21)||!count(h.levels,1,4)||
@@ -109,8 +110,9 @@ function portico(h:Portico){
   if(f.kind==='stepped'){
     if(!fields(f,5)||!list(f.sills,12,t=>range(t,-w/2,w/2))||!range(f.oriel,-w/2+1,w/2-1)||
       !count(f.tiers,4,12)||!paint(f.paint)||r.hip)reject('stepped gable');
-  }else if(f.kind!=='sash'||!fields(f,8)||!bool(f.formal)||!count(f.windows,2,9)||
-    !count(f.rows,1,4)||!paint(f.paint)||!paint(f.shutters)||!bool(f.flowers)||!bool(f.flags))reject('windows');
+  }else if(f.kind!=='sash'||!fields(f,9)||!bool(f.formal)||!count(f.windows,2,9)||
+    !count(f.rows,1,4)||!paint(f.paint)||!paint(f.shutters)||!bool(f.flowers)||!bool(f.oriel)||
+    !flags(motifs,f.pennants,2))reject('windows');
 }
 
 function council(h:Council){
@@ -129,9 +131,36 @@ function council(h:Council){
       Math.abs((z-center[1])*c-(x-center[0])*s)>l/2+1.5))reject('hall fit');
 }
 
+// Retire with the last supported Old Town 1 selection, including offline and rollback.
+type OriginalFront=Exclude<Elevation,{kind:'sash'}>|Omit<Extract<Elevation,{kind:'sash'}>,'oriel'|'pennants'>&{flags:boolean};
+type Original=Omit<OldTown,'schema'|'motifs'|'porticoes'>&{
+  schema:1;porticoes:(Omit<Portico,'front'>&{front:OriginalFront})[];
+};
+function original(p:Original):OldTown{
+  if('motifs' in p||!list(p.porticoes,12,h=>fields(h,12)))reject('legacy inventory');
+  const red=0xa42c2c,linen=0xeee8d7;
+  return {...p,schema:2,motifs:{
+    diagonal:{folds:4,bands:[[0,4,0,0,0,1,0,0x275184],[0,4,0,1,1,1,0,linen]]},
+    cross:{folds:4,bands:[
+      [0,1,0,0,.4,.4,0,red],[0,1,.4,.4,.6,.6,0,linen],[0,1,.6,.6,1,1,0,red],
+      [1,3,0,0,.19,.19,0,red],[1,3,.19,.19,.81,.81,0,linen],[1,3,.81,.81,1,1,0,red],
+      [3,4,0,0,.4,.4,0,red],[3,4,.4,.4,.6,.6,0,linen],[3,4,.6,.6,1,1,0,red],
+    ]},
+  },porticoes:p.porticoes.map((h):Portico=>{
+    const f=h.front;
+    if(f?.kind!=='sash')return {...h,front:f};
+    if(!fields(f,8)||!bool(f.flags)||'oriel' in f||'pennants' in f)reject('legacy windows');
+    const {flags:oriel,...front}=f;
+    return {...h,front:{...front,oriel,pennants:oriel?['diagonal','cross']:[null,null]}};
+  })};
+}
+
 export function readOldTown(input:unknown,frame:string,walk:string){
-  const p=input as OldTown;
-  if(!fields(p,13)||p.schema!==1||p.frame!==frame||p.walk!==walk||!label(p.credit)||!p.credit.includes('ODbL')||
+  const source=input as OldTown|Original,legacy=source?.schema===1;
+  if(!fields(source,legacy?13:14)||!legacy&&source.schema!==2)reject('study');
+  const p=legacy?original(source):source;
+  checkMotifs(p.motifs);
+  if(p.frame!==frame||p.walk!==walk||!label(p.credit)||!p.credit.includes('ODbL')||
     !tuple(p.bounds,4)||!p.bounds.every(t=>Math.abs(t)<=40000)||!label(p.passage)||
     typeof p.blades!=='string'||!/^\/[A-Z]{2,4}$/.test(p.blades))reject('study');
   const [west,north,east,south]=p.bounds;
@@ -155,7 +184,7 @@ export function readOldTown(input:unknown,frame:string,walk:string){
   const ways=new Map(p.survey.map(s=>[s.way,s]));
   if(ways.size!==p.survey.length||ways.size!==new Set(p.porticoes.map(h=>h.way)).size)reject('footway count');
   for(const h of p.porticoes){
-    fit(h.parcel);portico(h);
+    fit(h.parcel);portico(h,p.motifs);
     const way=ways.get(h.way);
     if(!way||!approaches(h,way))reject('arcade approach');
   }

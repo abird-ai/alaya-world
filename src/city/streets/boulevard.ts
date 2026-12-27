@@ -1,4 +1,5 @@
 import {count,fields,frontSpan,parcelKey,range,tuple} from '../design-checks.ts';
+import {checkMotifs,flags,type Flag,type Motifs,type Pair} from './heraldry.ts';
 
 type Point=[number,number];
 type Pose=[x:number,z:number,angle:number];
@@ -7,11 +8,13 @@ type Parcel={height:number;ring:Point[]};
 export type Trade='sweet'|'watch'|'fashion'|'cafe'|'gallery';
 interface Face {edge:Point;out:number;bays:number}
 type Order={windows:number;dormers:number;shops:[string,Trade][]};
+type Banner={stripes:[number,number,number];panels:[x:number,z:number,width:number,y:number,height:number,paint:number][]};
 export type Frontage=Face&(
-  | Order&{kind:'pediment'|'casements'|'gable'|'balconies'|'flags'|'pilaster'}
-  | Order&{kind:'grand';name:string;crown:boolean}
+  | Order&{kind:'pediment'|'casements'|'gable'|'balconies'|'pilaster'}
+  | Order&{kind:'flags';flag:Flag}
+  | Order&{kind:'grand';name:string;crown:Pair|null}
   | {kind:'mezzanine';name:string;trade:Trade;arches:number;windows:number;attic:number;street:string;rails:number[]}
-  | {kind:'colonnade';name:string;banners:number[]}
+  | {kind:'colonnade';name:string;flags:Pair;styles:Banner[];banners:[bay:number,style:number][]}
 );
 type Tables={focus:Focus;at:Pose;step:Point;count:number};
 type Feature={at:Pose}&(
@@ -28,7 +31,7 @@ export interface Wing {
 export interface Terminal {
   parcel:Parcel;at:Pose;edges:{portal:Point;arcade:Point;glass:Point};
   boxes:[x:number,z:number,width:number,depth:number,bottom:number,top:number,colour:number][];
-  inscription:string;wings:Wing[];light:Point;
+  inscription:string;flags:[left:Flag,centre:Flag,right:Flag];wings:Wing[];light:Point;
   vault:{center:number;rise:number;bays:number;ribs:number;arcade:number;figures:Focus};
 }
 export interface Monument {
@@ -36,7 +39,7 @@ export interface Monument {
   flowers:[x:number,z:number,count:number,pitch:number,a:number,b:number,c:number];
 }
 export interface Boulevard {
-  schema:1;frame:string;walk:string;credit:string;hall:Terminal|null;monument:Monument|null;
+  schema:2;frame:string;walk:string;credit:string;motifs:Motifs;hall:Terminal|null;monument:Monument|null;
   rows:{focus:Focus;houses:House[]}[];
 }
 
@@ -50,24 +53,31 @@ const focus=(f:Focus)=>tuple(f,3)&&point(f)&&range(f[2],30,320);
 const pose=(p:Pose)=>tuple(p,3)&&point(p)&&Math.abs(p[2])<=Math.PI;
 function reject(reason:string):never{throw Error('Invalid boulevard '+reason);}
 
-function front(f:Frontage,r:Point[],used:Set<number>){
+function banner(b:Banner){
+  return fields(b,2)&&tuple(b.stripes,3)&&b.stripes.every(rgb)&&list(b.panels,4,p=>tuple(p,6)&&
+    p[2]>0&&Math.abs(p[0])+p[2]/2<=.67&&range(p[1],1.97,2.04)&&range(p[3],16.5,18)&&
+    range(p[4],.01,18.077-p[3])&&rgb(p[5]));
+}
+
+function front(f:Frontage,r:Point[],used:Set<number>,motifs:Motifs){
   if(!f||!tuple(f.edge,2)||!f.edge.every(i=>count(i,0,r.length-1))||!range(f.out,.01,.45)||!count(f.bays,1,20))
     reject('front');
   const w=frontSpan(r,...f.edge,used);
   if(!w)reject('front alignment');
   if(!range(w,5,84)||!range(w/f.bays,2.1,6))reject('span');
   if(f.kind==='colonnade'){
-    if(!fields(f,6)||w<34||!text(f.name)||f.bays%2!==1||w/f.bays<3.1||
-      !list(f.banners,12,n=>Number.isInteger(n)&&Math.abs(n)<f.bays/2)||new Set(f.banners).size!==f.banners.length)
+    if(!fields(f,8)||w<34||!text(f.name)||f.bays%2!==1||w/f.bays<3.1||!flags(motifs,f.flags,2)||
+      !list(f.styles,12,banner)||!list(f.banners,12,b=>tuple(b,2)&&Number.isInteger(b[0])&&
+        Math.abs(b[0])<f.bays/2&&count(b[1],0,f.styles.length-1))||new Set(f.banners.map(b=>b[0])).size!==f.banners.length)
       reject('colonnade');
   }else{
     if(!count(f.windows,1,24)||!range(w/f.windows,1.9,5.6))reject('windows');
     if(f.kind==='mezzanine'){
       if(!fields(f,11)||w/f.bays<2.45||!text(f.name)||!text(f.street)||!trade(f.trade)||!count(f.arches,0,f.bays)||
         !count(f.attic,1,24)||!range(w/f.attic,1.7,5)||!list(f.rails,12,x=>range(x,1-w/2,w/2-1)))reject('mezzanine');
-    }else if(!fields(f,f.kind==='grand'?9:7)||
-      (f.kind==='grand'?!text(f.name)||typeof f.crown!=='boolean'||f.crown&&w<12:
-        !['pediment','casements','gable','balconies','flags','pilaster'].includes(f.kind))||
+    }else if(!fields(f,f.kind==='grand'?9:f.kind==='flags'?8:7)||
+      (f.kind==='grand'?!text(f.name)||f.crown!==null&&(w<12||!flags(motifs,f.crown,2)):
+        f.kind==='flags'?!flags(motifs,[f.flag],1):!['pediment','casements','gable','balconies','pilaster'].includes(f.kind))||
       !count(f.dormers,0,24)||f.dormers*1.8>w||
       !list(f.shops,f.bays,s=>Array.isArray(s)&&s.length===2&&text(s[0])&&trade(s[1]))||!f.shops.length)reject('shops');
   }
@@ -105,8 +115,8 @@ function wing(w:Wing){
   }
 }
 
-function terminal(h:Terminal){
-  if(!fields(h,8)||!pose(h.at)||!text(h.inscription)||!tuple(h.light,2)||!h.light.every(x=>range(x,1,12))||
+function terminal(h:Terminal,motifs:Motifs){
+  if(!fields(h,9)||!flags(motifs,h.flags,3)||!pose(h.at)||!text(h.inscription)||!tuple(h.light,2)||!h.light.every(x=>range(x,1,12))||
     !fields(h.edges,3)||!list(h.boxes,16,b=>tuple(b,7)&&range(b[2],1,165)&&range(b[3],1,130)&&
       range(b[4],-3,15)&&range(b[5],b[4]+.1,24)&&rgb(b[6]))||!h.boxes.length||
     !Array.isArray(h.wings)||!count(h.wings.length,2,12))reject('terminal');
@@ -134,10 +144,54 @@ function terminal(h:Terminal){
   if(Math.abs(ends[0]+cut[0][0])>.55||Math.abs(ends[1]-cut[cut.length-1][0])>.55)reject('wing fit');
 }
 
+// Retire with the last supported Boulevard 1 selection, including offline and rollback.
+type OriginalFront=Exclude<Frontage,{kind:'flags'|'grand'|'colonnade'}>|Face&(
+  | Order&{kind:'flags'}
+  | Order&{kind:'grand';name:string;crown:boolean}
+  | {kind:'colonnade';name:string;banners:number[]}
+);
+type Original=Omit<Boulevard,'schema'|'motifs'|'hall'|'rows'>&{
+  schema:1;hall:Omit<Terminal,'flags'>|null;
+  rows:{focus:Focus;houses:(Omit<House,'fronts'>&{fronts:OriginalFront[]})[]}[];
+};
+function original(b:Original):Boulevard{
+  if('motifs' in b||b.hall!==null&&(!fields(b.hall,8)||'flags' in b.hall))reject('legacy selection');
+  function dress(f:OriginalFront):Frontage{
+    if(f?.kind==='flags'){
+      if('flag' in f)reject('legacy flag');
+      return {...f,flag:'cross'};
+    }
+    if(f?.kind==='grand'){
+      if(typeof f.crown!=='boolean')reject('legacy crown');
+      return {...f,crown:f.crown?['diagonal','cross']:null};
+    }
+    if(f?.kind!=='colonnade')return f;
+    if('styles' in f||'flags' in f||!list(f.banners,12,Number.isInteger))reject('legacy banners');
+    const cream=0xe3dac8,red=0xb53338,blue=0x2e4d78;
+    return {...f,flags:['cross','diagonal'],banners:f.banners.map(i=>[i,i%4===0?0:1]),styles:[
+      {stripes:[red,red,red],panels:[[.028,1.994,.769,17.214,.225,cream],[.029,2.002,.223,16.951,.781,cream]]},
+      {stripes:[cream,blue,blue],panels:[[0,1.986,1.272,16.85,1.218,cream]]},
+    ]};
+  }
+  return {...b,schema:2,motifs:{
+    cross:{folds:8,bands:[[0,8,0,0,1,1,0,0xb6222f],[1,3,.375,.375,.625,.625,.012,0xfff9ea],
+      [3,5,.125,.125,.875,.875,.012,0xfff9ea],[5,7,.375,.375,.625,.625,.012,0xfff9ea]]},
+    diagonal:{folds:8,bands:[[0,8,0,0,1,1,0,0xeeeae2],[0,8,0,1,1,1,.01,0x28548e]]},
+  },hall:b.hall&&{...b.hall,flags:['diagonal','cross','diagonal']},rows:b.rows.map(row=>{
+    if(!fields(row,2)||!Array.isArray(row.houses)||row.houses.length>24)reject('row');
+    return {...row,houses:row.houses.map(h=>{
+      if(!fields(h,5)||!Array.isArray(h.fronts)||h.fronts.length>4)reject('house');
+      return {...h,fronts:h.fronts.map(dress)};
+    })};
+  })};
+}
+
 export function readBoulevard(value:unknown,frame:string,walk:string){
-  const b=value as Boulevard;
-  if(!fields(b,7)||b.schema!==1||b.frame!==frame||b.walk!==walk||!text(b.credit)||!b.credit.includes('ODbL')||
-    !Array.isArray(b.rows)||b.rows.length>6)reject('selection');
+  const source=value as Boulevard|Original,legacy=source?.schema===1;
+  if(!fields(source,legacy?7:8)||!legacy&&source.schema!==2||source.frame!==frame||source.walk!==walk||
+    !text(source.credit)||!source.credit.includes('ODbL')||!Array.isArray(source.rows)||source.rows.length>6)reject('selection');
+  const b=legacy?original(source):source;
+  checkMotifs(b.motifs);
   const seen=new Set<string>();
   function parcel(p:Parcel){
     if(!fields(p,2)||!range(p.height,2,56)||!list(p.ring,256,a=>tuple(a,2)&&point(a))||p.ring.length<3)reject('parcel');
@@ -145,7 +199,7 @@ export function readBoulevard(value:unknown,frame:string,walk:string){
     if(seen.has(key))reject('duplicate parcel');
     seen.add(key);
   }
-  if(b.hall!==null){parcel(b.hall?.parcel);terminal(b.hall);}
+  if(b.hall!==null){parcel(b.hall?.parcel);terminal(b.hall,b.motifs);}
   const m=b.monument;
   if(m!==null&&(!fields(m,6)||!pose(m.at)||!tuple(m.pool,2)||!range(m.pool[0],3.4,7)||!range(m.pool[1],2,4)||
     !text(m.name)||!rgb(m.stone)||!range(m.figure,2,5)||!tuple(m.flowers,7)||!near(m.flowers,[0,0],25)||
@@ -160,7 +214,7 @@ export function readBoulevard(value:unknown,frame:string,walk:string){
       if(seen.size>25||Math.abs(h.height-h.parcel.height)>5||!h.parcel.ring.every(p=>near(p,row.focus,row.focus[2])))
         reject('house fit');
       const used=new Set<number>();
-      for(const f of h.fronts)if((units+=front(f,h.parcel.ring,used))>1000)reject('window budget');
+      for(const f of h.fronts)if((units+=front(f,h.parcel.ring,used,b.motifs))>1000)reject('window budget');
       if(h.feature!==null)feature(h.feature,h.parcel.ring);
     }
   }

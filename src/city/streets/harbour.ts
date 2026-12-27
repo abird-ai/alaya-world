@@ -1,5 +1,6 @@
 import {count,fields,parcelKey,range,tuple} from '../design-checks.ts';
 import {drawingCost,type Drawing} from './civic.ts';
+import {checkMotifs,type Motif} from './heraldry.ts';
 
 type Point=[number,number];
 type Pose=[number,number,number];
@@ -13,8 +14,11 @@ interface Shed {
 export interface Baths {
   parcel:Parcel;at:Pose;name:string;gallery:Pose;wings:Point[];parasols:number[];awning:number;floats:Float[];
 }
+// Square patchwork uses the same seam marks on both axes, paints by fold.
+export type Ensign=Motif|{seams:number[];paints:number[][]};
 interface Ship {
-  pier:number;berth:Pose;sections:Pose[];paint:Box;detail:string[];horizon:string[];rig:string[];
+  pier:number;berth:Pose;sections:Pose[];paint:Box;detail:string[];horizon:string[];
+  rig:(string|[x:number,y:number,z:number,size:number])[];
 }
 export type Yacht=[...Pose,length:number,hull:number,cover:number,canvas:boolean,jib:number];
 type Rack={at:Pose;rows:[x:number,z:number,n:number,pitch:number,angle:number,model:'pedal'|'skiff',paint:number[]][]};
@@ -30,7 +34,7 @@ export interface Quays {
   planting:({points:Box[]}|{at:Point;step:Point;scales:number[]})[];
 }
 export interface Harbour {
-  schema:1;frame:string;walk:string;credit:string;bounds:Box;shore:Box;
+  schema:2;frame:string;walk:string;credit:string;bounds:Box;shore:Box;ensign:Ensign|null;
   piers:Pier[];buildings:Shed[];baths:Baths|null;drawings:Record<string,Drawing>;
   ship:Ship|null;fleet:Fleet;quays:Quays;
 }
@@ -101,7 +105,22 @@ function buildings({buildings:sites,baths:b,shore}:Harbour){
     ring.some(([u,z])=>Math.abs(u)>b.gallery[1]/2+1||z<b.gallery[0]-b.gallery[2]/2-3.1))reject('bath fit');
 }
 
-function vessel({ship:s,drawings,piers}:Harbour){
+function patches(e:Ensign|null){
+  if(e===null)return 0;
+  if(!fields(e,2))reject('ensign');
+  if('bands' in e){
+    checkMotifs({ensign:e});
+    return e.bands.reduce((n,[first,end])=>n+end-first,0);
+  }
+  const {seams,paints}=e;
+  if(!list(seams,7,s=>count(s,0,256))||seams.length<2||seams[0]!==0||
+    seams.some((s,i)=>i>0&&s<=seams[i-1]))reject('ensign seams');
+  const n=seams.length-1;
+  if(!list(paints,n,p=>list(p,n,rgb)&&p.length===n)||paints.length!==n)reject('ensign paints');
+  return n*n;
+}
+
+function vessel({ship:s,drawings,piers}:Harbour,patches:number){
   if(!drawings||typeof drawings!=='object'||Array.isArray(drawings))reject('library');
   const names=new Set(Object.keys(drawings));
   if(!s){
@@ -116,10 +135,21 @@ function vessel({ship:s,drawings,piers}:Harbour){
     Math.abs(a-Math.atan2(v-z,u-x))>.025||!range(Math.abs(away),Math.max(w,t)/2+Math.max(...s.sections.map(v=>v[1]))+1,32))
     reject('berth');
   if(names.size>20||!s.detail?.length||!s.horizon?.length)reject('ship');
-  let cost=0;
+  let cost=0,hoist=false;
   for(const group of [s.detail,s.horizon,s.rig]){
-    if(!list(group,20,key=>typeof key==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(key)))reject('sheet');
-    for(const key of group)if(!names.delete(key)||(cost+=drawingCost(drawings[key],true))>12000)reject('drawing budget');
+    if(!Array.isArray(group)||group.length>20)reject('sheet');
+    for(const key of group){
+      if(typeof key==='string'){
+        if(!/^[a-z][a-z0-9-]{0,39}$/.test(key))reject('sheet');
+        if(!names.delete(key))reject('drawing budget');
+        cost+=drawingCost(drawings[key],true);
+      }else{
+        if(group!==s.rig||hoist||!tuple(key,4)||!range(key[0],-48,48)||!range(key[1],1,32)||
+          !range(key[2],-12,12)||!range(key[3],.25,4))reject('ensign mount');
+        hoist=true;cost+=patches;
+      }
+      if(cost>12000)reject('drawing budget');
+    }
   }
   if(names.size)reject('unused drawings');
 }
@@ -175,12 +205,25 @@ function promenade(q:Quays,shore:Box){
   }
 }
 
+// Retire with the last supported Harbour 1 selection, including offline and rollback.
+type Original=Omit<Harbour,'schema'|'ensign'|'ship'>&{schema:1;ship:(Omit<Ship,'rig'>&{rig:string[]})|null};
+function original(p:Original):Harbour{
+  if('ensign' in p||p.ship&&!list(p.ship.rig,20,key=>typeof key==='string'))reject('legacy rig');
+  const red=0xda2a2b,shade=0xb61f23,white=0xfff9ed;
+  return {...p,schema:2,ensign:{seams:[0,5,12,15,18,25,30],paints:[
+    [red,red,red,red,red,red],[red,red,white,white,red,red],[red,white,white,white,white,red],
+    [shade,white,white,white,white,shade],[shade,shade,white,white,shade,shade],[red,red,red,red,red,red],
+  ]}};
+}
+
 export function readHarbour(input:unknown,frame:string,walk:string){
-  const p=input as Harbour;
-  if(!fields(p,13)||p.schema!==1||p.frame!==frame||p.walk!==walk||!label(p.credit)||!p.credit.includes('ODbL')||
+  const source=input as Harbour|Original,legacy=source?.schema===1;
+  if(!fields(source,legacy?13:14)||!legacy&&source.schema!==2)reject('study');
+  const p=legacy?original(source):source;
+  if(p.frame!==frame||p.walk!==walk||!label(p.credit)||!p.credit.includes('ODbL')||
     !box(p.bounds)||!box(p.shore)||!within(p.bounds,p.shore)||!within(p.bounds,[p.shore[2],p.shore[3]])||
     !Array.isArray(p.piers)||p.piers.length>12)reject('study');
   for(const site of p.piers)pier(site,p.shore);
-  buildings(p);vessel(p);fleet(p.fleet,p.bounds);promenade(p.quays,p.shore);
+  buildings(p);vessel(p,patches(p.ensign));fleet(p.fleet,p.bounds);promenade(p.quays,p.shore);
   return p;
 }
