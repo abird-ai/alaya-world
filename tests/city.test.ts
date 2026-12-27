@@ -13,6 +13,16 @@ import {plaza,terrain} from '../src/city/peninsula/layout.ts';
 import {marketHall} from '../src/city/peninsula/market-hall.ts';
 import {building,mappedDrawing} from '../src/city/perimeter.ts';
 import {selectedRiders} from '../src/city/streets/circuit.ts';
+import {readPrecinct} from '../src/city/streets/precinct.ts';
+import {readBoulevard} from '../src/city/streets/boulevard.ts';
+import {readHarbour} from '../src/city/streets/harbour.ts';
+import {readOldTown} from '../src/city/streets/old-town.ts';
+import {readCivic} from '../src/city/streets/civic.ts';
+import {readTownscape,readTram} from '../src/city/streets/townscape.ts';
+import {readRiver} from '../src/city/streets/river.ts';
+import {readRailway} from '../src/city/streets/railway.ts';
+import {readOverpass} from '../src/city/streets/overpass.ts';
+import {shopfront} from '../src/city/streets/shopfront.ts';
 import {readNetwork} from '../src/city/streets/service.ts';
 
 test('a street run stays on one unambiguous fitted section',()=>{
@@ -129,6 +139,192 @@ test('a gallery must connect both escalator ends and fit the lift on a flat land
   expect(gallery.safeParse(plan).success).toBe(true);
   expect(gallery.safeParse({...plan,escalators:[49]}).success).toBe(false);
   expect(gallery.safeParse({...plan,lift:{...plan.lift,right:-4.5}}).success).toBe(false);
+});
+
+test('street life keeps ten stable traffic slots within four batches, including the origin override',()=>{
+  const {region,map,home,pier}=sample();
+  const compile=(streetLife:unknown)=>compileCity(region,map.id,{...map,art:{streetLife}},[home,pier]);
+  const life:import('../src/city/streets/life.ts').StreetLife={schema:1,traffic:['wagon',['meter',0xffff11],'scooter',...Array(7).fill('saloon')],camera:'eye'};
+  expect(compile(life).art.streetLife).toEqual(life);
+  expect(()=>compile({...life,north:{z:12,from:6,model:'auto'}})).toThrow();
+  expect(()=>compile({...life,traffic:life.traffic.slice(1)})).toThrow();
+  expect(()=>compile({...life,traffic:Array(10).fill(['wagon',-1])})).toThrow();
+});
+
+test('static rail chainage rejects reversed mitres, invalid ramps and mismatched walk frames',()=>{
+  const line={line:'Yellow',path:[[0,0],[0,100],[80,160]],over:[0,80,9,32,.045,30]};
+  const survey={schema:1,kind:'viaduct',frame:'grid',walk:'walk',credit:'© OpenStreetMap contributors · ODbL 1.0'};
+  const read=(row:object)=>readRailway({...survey,data:[row]},'grid','walk');
+  expect(read(line).kind).toBe('viaduct');
+  expect(()=>read({...line,path:[[0,0],[0,100],[0,1]]})).toThrow(/railway/);
+  expect(()=>read({...line,over:[0,80,9,32,.5,30]})).toThrow(/railway/);
+  expect(()=>readRailway({...survey,data:[line]},'grid','other')).toThrow(/railway/);
+  expect(()=>read({...line,path:Array.from({length:100},(_,i)=>[i%2?1200:0,i*400-20000])})).toThrow(/railway/);
+});
+
+test('a church roof must fit its parcel and the helm must narrow towards the vane',()=>{
+  const church={kind:'hip',parcel:{height:14,ring:[[0,-15],[0,14],[43,14],[43,-15]]},
+    at:[0,0,0],focus:[30,0],datum:[24,-10],tower:[38,0],radius:4,
+    helm:[[38.82,5.65],[42,4.1],[59,.1]],roof:[17,0,0,36,23,14.8,9,8],tile:0x704823,
+    sides:[16.5,21,26,31],west:[-7,0,7],east:[-7,7]};
+  const read=(change:object)=>readPrecinct({schema:1,frame:'v',walk:'hill',credit:'OSM · ODbL',
+    terraces:[],squares:[{churches:[{...church,...change}],houses:[],courts:[],fountain:null,benches:[],tables:[]}]},'v','hill');
+  expect(read({}).squares[0].churches[0].radius).toBe(4);
+  expect(()=>read({at:[0,0,1.5]})).toThrow(/site fit/);
+  expect(()=>read({helm:[[38.82,5.65],[42,4],[43,5],[59,.1]]})).toThrow(/hip/);
+  expect(()=>read({roof:[17,0,0,12,23,14.8,9,8]})).toThrow(/hip/);
+});
+
+test('boulevard fronts follow the lot and cannot reuse the same wall or skip a corner',()=>{
+  const parcel={height:18,ring:[[0,0],[6,0],[12,0],[12,10],[0,10]]};
+  const face={kind:'gable',edge:[0,2],out:.1,bays:3,windows:4,dormers:2,shops:[['Café','cafe']]};
+  const read=(fronts:typeof face[])=>readBoulevard({schema:1,frame:'town',walk:'centre',credit:'OSM · ODbL',
+    hall:null,monument:null,rows:[{focus:[0,0,90],houses:[{parcel,height:18,colour:0xffddbb,fronts,feature:null}]}]},
+    'town','centre');
+  expect(read([face]).rows[0].houses[0].fronts[0].edge).toEqual([0,2]);
+  expect(()=>read([face,face])).toThrow(/front alignment/);
+  expect(()=>read([{...face,edge:[0,3]}])).toThrow(/front alignment/);
+  expect(()=>read([{...face,bays:9}])).toThrow(/span/);
+  expect(()=>read([{...face,shops:[['Market','unknown']]}])).toThrow(/shops/);
+});
+
+test('a vessel is a bounded visual drawing, not a floating walk or a second gate',()=>{
+  const gate={label:'West',bank:[0,-8,0,8],run:[[0,0,4],[38,0,3]]};
+  const boat={pier:0,berth:[18,8,0],sections:[[-14,1,2],[-9,2,2],[8,2,2],[14,0,2.5]],paint:[1,2,3,4],
+    detail:['cabins'],horizon:['outline'],rig:[]};
+  const sheet={bays:{wheel:{parts:[['box',0,0,5,3,0,2,1]],solids:[]}},mounts:[['wheel',0,2,0],['wheel',0,-2,0,'mirror']]};
+  const read=(changes={})=>readHarbour({schema:1,frame:'lake',walk:'shore',credit:'OSM · ODbL',
+    bounds:[-250,-250,250,250],shore:[-120,-120,120,120],piers:[gate],buildings:[],baths:null,
+    fleet:{sailing:[],groups:[],swans:[],buoys:[]},quays:{clock:null,cart:null,seats:[],terrace:[],rails:[],lamps:[],fountains:[],planting:[]},
+    drawings:{cabins:sheet,outline:sheet},ship:boat,...changes},'lake','shore');
+  expect(read().ship?.pier).toBe(0);
+  expect(()=>read({piers:[{...gate,bank:[4,-8,4,8]}]})).toThrow(/shore fit/);
+  expect(()=>read({ship:{...boat,berth:[18,2,0]}})).toThrow(/berth/);
+  expect(()=>read({ship:{...boat,sections:boat.sections.toReversed()}})).toThrow(/hull/);
+  expect(()=>read({ship:{...boat,rig:['cabins']}})).toThrow(/budget/);
+  const solid={...sheet,bays:{wheel:{...sheet.bays.wheel,solids:[[0,0,5,3,2]]}}};
+  expect(()=>read({drawings:{cabins:solid,outline:sheet}})).toThrow(/contact/);
+});
+
+test('a covered arcade follows its footway and leaves a closed, surveyed rear',()=>{
+  const hall={parcel:{ring:[[-8,0],[8,0],[8,-36],[-8,-36]],height:17},focus:[0,-18],grade:[9,-18],
+    origin:[0,0],axis:0,width:16,length:36,eaves:14.4,height:21,side:7,end:3,door:'east',dormers:[],arches:[-4,4,3]};
+  const way={way:27,kind:'footway',flags:64,grade:-1,half:1,foot:{x:30,z:-4,count:2},steps:[1200,0]};
+  const front={parcel:{height:13,ring:[[30,0],[42,0],[42,-14],[30,-14]]},way:27,bays:3,eave:14,depth:5,
+    wall:0xcfac85,title:'Cooperative',levels:2,blank:[0],
+    arch:{shaft:.75,spring:2,rise:1.5,paint:0xeeccaa,wide:false,awning:null,sign:'deli'},
+    front:{kind:'sash',formal:false,windows:4,rows:3,paint:0x663322,shutters:0,flowers:true,flags:false},
+    roof:{paint:0x996633,run:12,rise:5,hip:true,dormers:[]}};
+  const plan={schema:1,credit:'OSM · ODbL',frame:'plain',walk:'old',bounds:[-150,-150,150,150],
+    passage:'Gallery',blades:'/DE',porticoes:[front],survey:[way],hall,houses:[],tables:[],fountain:null};
+  const read=(changes={})=>readOldTown({...plan,...changes},'plain','old');
+  expect(read().porticoes[0].bays).toBe(3);
+  expect(()=>read({survey:[{...way,flags:72}]})).toThrow(/footway/);
+  expect(()=>read({survey:[{...way,steps:[300,0]}]})).toThrow(/approach/);
+  expect(()=>read({porticoes:[{...front,depth:3.5}]})).toThrow(/approach/);
+  expect(()=>read({porticoes:[front,front]})).toThrow(/duplicate parcel/);
+  expect(()=>read({porticoes:[{...front,bays:8}]})).toThrow(/passage/);
+  expect(()=>read({hall:{...hall,grade:[0,-18]}})).toThrow(/hall fit/);
+  expect(()=>read({porticoes:[{...front,parcel:{height:13,ring:[[30,0],[42,0],[42,-6],[30,-6]]}}]})).toThrow(/rear wall/);
+});
+
+test('a civic stair needs permanent visible backing and a full contact at both distances',()=>{
+  const treads=['steps',0,.15,6,.31,.3,1.2,.15,8,0x979499,0xb0a39c,null];
+  const survey={schema:1,frame:'grid',walk:'walk',origin:[0,0],angle:0,focus:[0,0,200],credit:'© OpenStreetMap contributors',
+    buildings:[{parcel:{ring:[[-3,0],[3,0],[3,-4],[-3,-4]],height:6},range:170,near:60,sheets:['hall'],lights:[]}],
+    screens:[],square:null};
+  const read=(parts:unknown[],depth=2.4,n=1)=>readCivic({...survey,drawings:{hall:{
+    bays:{entry:{parts,solids:[[0,1.2,6,depth,1.2]]}},mounts:Array.from({length:n},()=>['entry',0,0,0])}}},'grid','walk');
+  const shell=['box',0,-2,6,4,-1,6,0xada79c];
+  expect(read([shell,treads]).buildings.length).toBe(1);
+  expect(()=>read([treads])).toThrow(/building extent/);
+  expect(()=>read([shell,treads],2)).toThrow(/stair contact/);
+  expect(()=>read([shell,treads],3)).toThrow(/contact/);
+  expect(()=>read([shell,{near:[treads],far:[]}])).toThrow(/trim/);
+  expect(()=>read([shell,treads,['ashlar',12,0,.3,32,.5,0,0,0]],2.4,42)).toThrow(/budget/);
+});
+
+test('townscape order is exhaustive and water transitions must have length and direction',()=>{
+  const base={streetLife:{},gatherings:{},river:{},fabric:{},tram:{},roofProfiles:{},ridges:{}};
+  const water={axis:[0,1],ripple:[-100,200,.4,.7],blend:[0,90],sheltered:[.1,0,0],open:[0,.15,.1],shallows:[0,.04,.02]};
+  const plan={schema:1,frame:'grid',walk:'walk',quarters:[],sett:[1,0,.3,.2],eaves:[.1,.3],water};
+  const read=(edit:object,art:object={})=>readTownscape({...plan,...edit},'grid','walk',{...base,...art});
+  expect(read({}).quarters).toEqual([]);
+  const quarters:('civic'|'precinct')[]=['civic','precinct'],both={civic:{},precinct:{}};
+  expect(read({quarters},both).quarters).toEqual(quarters);
+  expect(()=>read({quarters})).toThrow(/composition/);
+  expect(()=>read({},both)).toThrow(/composition/);
+  expect(()=>read({quarters:[...quarters,'precinct']},both)).toThrow(/composition/);
+  expect(()=>read({},{river:undefined})).toThrow(/composition/);
+  expect(()=>read({water:{...water,axis:[0,0]}})).toThrow(/finish/);
+  expect(()=>read({water:{...water,blend:[300,300]}})).toThrow(/finish/);
+  expect(()=>read({sett:[0,1,0,.2]})).toThrow(/finish/);
+});
+
+test('static tram bodies must sit on selected rails and wire droppers stay between anchors',()=>{
+  const route={schema:1,frame:'grid',walk:'walk',source:'Centre lines',credit:'© OpenStreetMap contributors',
+    license:'https://opendatacommons.org/licenses/odbl/1-0/',tracks:[[0,0,3000,0]],spans:[[0,1000,-500,1000,500,500]]};
+  const car={name:'Market',route:6,to:'Hill',ends:[0,0,2140,0],post:[0,260],colour:0x315273,dark:false};
+  const read=(edit:object)=>readTram({...route,stops:[car],...edit},'grid','walk');
+  expect(read({}).stops[0].route).toBe(6);
+  expect(read({stops:[]}).tracks).toEqual(route.tracks);
+  expect(()=>read({tracks:[[0,0,1100,450,2140,0]]})).toThrow(/off track/);
+  expect(()=>read({spans:[[0,1000,-500,1000,500,1000]]})).toThrow(/wire/);
+});
+
+test('river sections require measured public approaches and continuous, ordered bays',()=>{
+  const way={way:5,kind:'footway',grade:1,flags:32,half:1,foot:{x:0,z:0,count:2},steps:[6000,0]};
+  const span={kind:'lattice',axis:[0,0,60,0],half:1.1,piers:[22,42],locks:[0x885533]};
+  const plan={schema:1,frame:'grid',walk:'walk',credit:'© OpenStreetMap contributors · ODbL 1.0',level:2.6,
+    crossings:[span],bank:[],paths:[],steps:{center:[0,0],runs:[]},landings:[],launch:null,
+    canvas:[0x113355],floats:[],survey:[way]};
+  const read=(change:object)=>readRiver({...plan,...change},'grid','walk');
+  expect(read({}).crossings[0].kind).toBe('lattice');
+  expect(()=>read({survey:[{...way,flags:40}]})).toThrow(/river/);
+  expect(()=>read({survey:[way,{...way,way:6,foot:{...way.foot,z:40}}]})).toThrow(/river/);
+  expect(()=>read({crossings:[{...span,axis:[0,0,60,4]}]})).toThrow(/river/);
+  expect(()=>read({crossings:[{...span,piers:[40,20]}]})).toThrow(/river/);
+  expect(()=>read({crossings:[span,span]})).toThrow(/river/);
+});
+
+test('a folded overpass needs a continuous survey and climbable flights on both sides',()=>{
+  const foot={x:0,z:0,count:2};
+  const plan={schema:1,frame:'grid',walk:'walk',name:'Arch',origin:{x:0,z:0},angle:0,
+    survey:[{way:1,foot,half:1,grade:1,kind:'footway',flags:32,steps:[0,2400]},
+      {way:2,foot,half:1,grade:0,kind:'steps',flags:0,steps:[1000,0]}],
+    rise:.17,steps:34,entrance:1,arms:[{side:1,screen:'glass',profile:[[11,0]]}],
+    gallery:{turn:0,end:24,piers:[8,16],pitch:2,lamps:[3,5],boards:[4,12],clearance:'4.5'},
+    return:{side:-1,landing:22,rest:15,step:17}};
+  const read=(edit:object)=>readOverpass({...plan,...edit},'grid','walk');
+  expect(read({}).deck).toBeCloseTo(5.792);
+  expect(()=>read({return:{...plan.return,rest:17}})).toThrow(/overpass/);
+  expect(()=>read({survey:[plan.survey[0],{...plan.survey[1],foot:{...foot,x:1}}]})).toThrow(/overpass/);
+});
+
+test('joined frontage derives a single floor from adjacent lots and bounds its fittings and occupants',()=>{
+  const lot=(l:number,r:number)=>[{x:l,z:0},{x:r,z:0},{x:r,z:-12},{x:l,z:-12}];
+  const part=['cement','#554433',1,1,-2,1,1,1];
+  const draft={schema:3,id:'corner',name:'Corner',ring:lot(0,8),parcels:[lot(0,4),lot(4,8)],
+    height:6,ceiling:3,entry:[2,-1,2,2.5],solids:[[0,-1,1,0,3],[3,-1,8,0,3],[0,-12,8,-11,3]],
+    signs:[],lights:[],groups:[{at:[[0,0,0,0]],pieces:[part]}],fittings:[part],
+    company:{center:[2,-2],radius:12,people:[[1,-2,0,2,'vendor']]}};
+  expect(shopfront.parse(draft).groups).toHaveLength(2);
+  expect(shopfront.safeParse({...draft,parcels:[lot(0,4),lot(5,8)]}).success).toBe(false);
+  expect(shopfront.safeParse({...draft,company:{...draft.company,people:[[9,-2,0,0]]}}).success).toBe(false);
+  const group={at:Array(64).fill([0,0,0,0]),pieces:Array(96).fill(part)};
+  expect(shopfront.safeParse({...draft,groups:[group]}).success).toBe(false);
+});
+
+test('district gatherings select a bounded cast without new places or walking rights',()=>{
+  const {region,map,home,pier}=sample();
+  const compile=(gatherings:unknown)=>compileCity(region,map.id,{...map,art:{...map.art,gatherings}},[home,pier]);
+  const scene:import('../src/city/streets/gatherings.ts').Gatherings={schema:1,wardrobe:'harbour',tracks:true,groups:[[[1,2,90,0,'reader'],[1,3,250,4,'phone']]]};
+  const city=compile(scene);
+  expect(city.art.gatherings).toEqual(scene);
+  expect(city.walkFrame).toBe(map.walkFrame);
+  expect(()=>compile({...scene,groups:[[[1,2,30,6,'reader'],[0,0,20,4]]]})).toThrow(/gatherings/);
+  expect(()=>compile({...scene,groups:[[[1,2,30,1,'unknown'],[0,0,20,4]]]})).toThrow(/gatherings/);
+  expect(()=>compile({...scene,groups:Array(513).fill(scene.groups[0])})).toThrow(/gatherings/);
 });
 
 test('City 1 counts compact UTF-8 bytes up to and including 512 KiB', () => {

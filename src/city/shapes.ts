@@ -87,6 +87,7 @@ const wayLine = z.strictObject({
 });
 const packLine = <T extends {line:z.output<typeof point>[]}>({line,...road}:T) => ({...road,...trace(line)});
 export const surveyedWay = wayLine.transform(packLine);
+export const riverWay = wayLine.extend({kind:wayLine.shape.kind.or(z.enum(['service','tertiary','secondary']))}).transform(packLine);
 // Author the closing vertex once. SGR1 repeats it at the end of a circuit.
 export const circuitWay = wayLine.extend({
   line:survey(3,128).transform(line=>[...line,line[0]]),

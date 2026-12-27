@@ -1,4 +1,8 @@
 import {z} from 'zod';
+import {validStreetLife,type StreetLife} from './streets/life.ts';
+import {validGatherings,type Gatherings} from './streets/gatherings.ts';
+import {readCover} from './streets/cover.ts';
+import {bayTour,streetcar} from './streets/rides.ts';
 import {surveyBytes} from './streets/survey.ts';
 import {selectedCircuit,selectedRiders,validCircuit,validRiders,type Circuit,type Riders} from './streets/circuit.ts';
 import {validPanorama,type Panorama} from './streets/panorama.ts';
@@ -41,7 +45,18 @@ import {readHill} from './inland/hill-assembly.ts';
 import {compileLayout,requiresStreetLayers} from './layout.ts';
 import {seatMount} from './airport/fitout.ts';
 import {skypark,skyparkModels} from './marina/terrace.ts';
-import {color, group, label, way} from './shapes.ts';
+import {color, group, label, riverWay, surveyedWay, way} from './shapes.ts';
+import {readRailway} from './streets/railway.ts';
+import {readRidges,readRoofProfiles,readTownscape,readTram} from './streets/townscape.ts';
+import {readPrecinct} from './streets/precinct.ts';
+import {readBoulevard} from './streets/boulevard.ts';
+import {readFabric} from './streets/fabric.ts';
+import {readHarbour} from './streets/harbour.ts';
+import {readOldTown} from './streets/old-town.ts';
+import {readCivic} from './streets/civic.ts';
+import {readRiver} from './streets/river.ts';
+import {readParade} from './streets/parade.ts';
+import {readOverpass} from './streets/overpass.ts';
 
 const lap=z.strictObject({path:z.unknown(),speed:z.number(),level:z.number(),range:z.number(),
   drawing:z.unknown(),paint:z.record(z.string(),color)});
@@ -151,6 +166,15 @@ const city = z.strictObject({
   visit: visit.optional(),
   layout: z.literal('layout.json').optional(),
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rotundas:rotundas.optional(),rows:rows.optional(),
+    streetLife:z.custom<StreetLife>(validStreetLife).optional(),
+    gatherings:z.custom<Gatherings>(validGatherings).optional(),cover:z.unknown().optional(),
+    bayTour:bayTour.optional(),streetcar:streetcar.optional(),
+    townscape:z.unknown().optional(),precinct:z.unknown().optional(),boulevard:z.unknown().optional(),fabric:z.unknown().optional(),harbour:z.unknown().optional(),oldTown:z.looseObject({survey:z.array(surveyedWay).max(12)}).optional(),
+    civic:z.unknown().optional(),tram:z.unknown().optional(),roofProfiles:z.unknown().optional(),ridges:z.unknown().optional(),
+    railway:z.unknown().optional(),
+    parade:z.unknown().optional(),
+    river:z.looseObject({survey:z.array(riverWay).min(1).max(96)}).optional(),
+    overpass:z.looseObject({survey:z.array(surveyedWay).min(2).max(16)}).optional(),
     masonry:masonry.optional(),horizon:horizon.optional(),stands:stands.optional(),marquees:marquees.optional(),gateways:gateways.optional(),squares:squares.optional(),
     palettes: palettes.optional(), facades: facades.default([]), structures: z.array(binding).max(32).optional(),
     landmarks:landmarks.optional(),localHeights:localHeights.optional(),scenic:scenic.optional(),overlooks:overlooks.optional(),fleet:fleet.optional(),waterscape:z.unknown().optional(),
@@ -227,7 +251,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
-  let boats,waterscape;
+  let boats,waterscape,cover;
   try {
     const activity=site?.estuary?.activity,closed=site?.estuary&&site.trails?.marina?.closed;
     const lap=selectedCircuit(data.visit,activity?.pace,closed);
@@ -239,6 +263,47 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     const water=site?.marina?.water;
     boats=selectedFleet(data.art,water,data.visit?.waters==='basin');
     waterscape=readWaterscape(data.art.waterscape,water,site?.reservoir?.view);
+    if(data.art.cover!==undefined){
+      if(data.scene!=='streets'||!site?.elevation)throw Error('Ground cover requires street elevation');
+      cover=readCover(data.art.cover,data.grid.frame);
+    }
+    if(data.art.streetLife&&data.scene!=='streets')throw Error('Street life requires plain streets');
+    const {tram,roofProfiles,ridges,civic,oldTown,harbour,fabric,boulevard,precinct,townscape}=data.art;
+    if([townscape,data.art.river,precinct,boulevard,fabric,harbour,oldTown,civic,tram,roofProfiles,ridges].some(part=>part!==undefined)){
+      if(data.scene!=='streets'||!site?.elevation||data.key!=='zurich'||data.walkFrame!=='zurich/walk-v1'||
+        data.grid.frame!=='zurich-streets-v1')throw Error('Incompatible river or townscape selection');
+      if(data.art.river)readRiver(data.art.river,data.grid.frame,data.walkFrame);
+      if(townscape!==undefined)readTownscape(townscape,data.grid.frame,data.walkFrame,data.art);
+      if(precinct!==undefined)readPrecinct(precinct,data.grid.frame,data.walkFrame);
+      if(boulevard!==undefined)readBoulevard(boulevard,data.grid.frame,data.walkFrame);
+      if(fabric!==undefined)readFabric(fabric,data.grid.frame,data.walkFrame);
+      if(harbour!==undefined)readHarbour(harbour,data.grid.frame,data.walkFrame);
+      if(oldTown!==undefined)readOldTown(oldTown,data.grid.frame,data.walkFrame);
+      if(civic!==undefined)readCivic(civic,data.grid.frame,data.walkFrame);
+      if(tram!==undefined)readTram(tram,data.grid.frame,data.walkFrame);
+      if(roofProfiles!==undefined)readRoofProfiles(roofProfiles,data.grid.frame);
+      if(ridges!==undefined)readRidges(ridges,data.grid.frame);
+    }
+    if(data.art.railway!==undefined){
+      if(data.scene!=='streets'||!site?.elevation)throw Error('Railway requires street elevation');
+      const {kind}=readRailway(data.art.railway,data.grid.frame,data.walkFrame);
+      // The station kits still depend on exact, surveyed wall and street fits.
+      const supported={trestle:'chicago/walk-v2',suburban:'mumbai/walk-v2',viaduct:'bengaluru/walk-v2',coastal:'new-london/walk-v1'};
+      if(data.walkFrame!==supported[kind]||data.grid.frame!==data.key+'-streets-v1'||!data.walkFrame.startsWith(data.key+'/'))
+        throw Error('Incompatible railway selection');
+    }
+    const {streetcar,bayTour,overpass,parade}=data.art;
+    if(parade!==undefined){
+      if(!island)throw Error('Parade requires an estuary');
+      readParade(parade,data.grid.frame,data.walkFrame);
+    }
+    if(overpass){
+      if(!island)throw Error('Overpass requires an estuary');
+      readOverpass(overpass,data.grid.frame,data.walkFrame);
+    }
+    if(streetcar&&(!site?.marketHall||streetcar.frame!==data.walkFrame))throw Error('Missing streetcar walk');
+    if(bayTour&&(!island||!boats?.launches||bayTour.frame!==data.grid.frame||!byId.has(bayTour.boarding.place)))
+      throw Error('Missing bay tour boarding or vessel');
   }
   catch(e) { throw new CourtError(String(e)); }
   if (island)networkCoach(data.art,!!data.packs.buses,site?.bus,site?.service);
@@ -559,7 +624,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
   // Index only after footprint, palette and aggregate checks on complete models.
   const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
   const terrace = hotel && marina && skyparkModels(hotel,marina.sands.museum);
-  const compiled = {...map,art:{...art,waterscape,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
+  const compiled = {...map,art:{...art,cover,waterscape,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
     layout:selected,places};
   checkMarketHall(compiled);
   return compiled;

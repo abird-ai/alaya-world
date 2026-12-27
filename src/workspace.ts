@@ -150,7 +150,15 @@ export function workspace(path: string) {
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
     const art=fields(fields(source).art);
-    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','fleet','waterscape','stands','overlooks','marquees','gateways','squares');
+    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','fleet','waterscape','stands','overlooks','marquees','gateways','squares','gatherings','cover','streetcar','bayTour','overpass','parade','railway','river','streetLife','tram','civic','oldTown','harbour','fabric','boulevard','precinct','townscape');
+    for(const slot of ['civic','harbour']){
+      const drawings=fields(fields(art[slot]).drawings);
+      if(Object.keys(drawings).length>20)throw new CourtError('Too many '+slot+' drawings');
+      components(drawings,...Object.keys(drawings));
+    }
+    components(art.tram,'tracks','spans');
+    components(art.roofProfiles,'profiles');
+    components(art.ridges,'bands');
     components(art.landmarks,'walls','buildings');
     // One explicit region-local library member, never an include chain.
     const entries=Object.values(fields(art.details));
@@ -166,6 +174,7 @@ export function workspace(path: string) {
     const shops=fields(fields(layout).shopfronts);
     if(Object.keys(shops).length>32)throw new CourtError('Too many shopfronts');
     components(shops,...Object.keys(shops));
+    for(const shop of Object.values(shops))components(shop,'fittings');
     components(fields(layout).airport,'atrium','fitout');
     components(fields(layout).marina,'parkway','shoppes');
     components(fields(layout).peninsula,'span','survey','terrain');

@@ -13,7 +13,7 @@ ends in path order, not north-to-south order. Review the corresponding
 road pack together with the layout; the count includes inserted joins.
 Earlier experimental layouts require their matching client and compiler.
 
-Use the local dev.106 tool. `city` checks one district. `catalog` checks the
+Use the local dev.118 tool. `city` checks one district. `catalog` checks the
 set, including pack roles, duplicate asset keys, place IDs and routes:
 
 ```sh
@@ -383,6 +383,88 @@ Select `loop`, `track` or both. Each takes a positive `offset` up to
 The client checks actual geometry and clearance. Do not mix with legacy
 `layout.estuary.activity.riders`, where `visit.promenade` enables the loop
 and `visit.coast` enables the track. Omit both rider fields for no riders.
+
+### Street gatherings
+
+World dev.107+ and matching client. Select `art.gatherings` inline or as
+one local JSON component, not in the required directory. For example:
+
+```json
+{"schema":1,"wardrobe":"harbour","tracks":true,
+ "groups":[[[12,8,90,0,"reader"],[13,8,270,1,"phone"]]]}
+```
+
+- [Gatherings 1](../src/city/streets/gatherings.ts): up to 512 groups
+  of 2–6 people. Local east and south in metres (±40 km), clockwise
+  heading in [0,360), look index 0–15, optional action and outfit.
+  Empty groups explicitly select no stationary gatherings.
+- Ordinary actions: `stand` (default), `vendor`, `shopper`, `meditate`,
+  `prayer`, `tree`, `warrior`, `bench`. Optional `veshti` or `saree`.
+  The closed role list also supports cricket, couriers, spectators,
+  musicians and congregations. No outfit overrides on these roles.
+- Optional `wardrobe`: `tailored`, `harbour` or `alpine`; looks 0–5,
+  actions `stand`, `vendor`, `shopper`, `reader`, `bag`, `phone`, plus
+  `service` on the last two. No external resources or code.
+- `aisles`: `short` or `long` approach clearance. `tracks:true` keeps
+  strolls off surface tracks. `full:true` permits the existing full
+  resident budget instead of half. `solo:true` omits this selection
+  in Live builds. The client still checks all resting spots, visibility,
+  quiet mode and peer capacity. Never grants access.
+
+### Street life and railway surveys
+
+World dev.108+ and matching client. Plain streets only. Supply each
+selection inline or as one district-local JSON file (≤64 KiB).
+
+- [Street Life 1](../src/city/streets/life.ts) (`art.streetLife`):
+  `schema:1`, ten `traffic` slots, up to four distinct models including
+  the optional northern zone. A slot is a model or [model, integer RGB].
+  Models: `saloon`, `wagon`, `meter`, `checker`, `two-tone`, `scooter`,
+  `auto`, `green-auto`, `black-auto`. Optional `north:{z,from,model}`
+  switches slots ≥ `from` on lanes starting north of Z, never mid-trip.
+  `trim:true` dresses saloons. `busy:true` selects denser initial traffic;
+  the simulation retains its cap, right of way and braking rules.
+- Ordinary `walkers`: `tailored`, `harbour` or `alpine`, independent of
+  stationary groups. `crowd:true` permits extra residents near large groups.
+  Use local time, optional `dry:true` lighting, and `camera:"eye"` or
+  `"framed"` to accept first-person arrival links, not to force a view.
+- [Railway 1](../src/city/streets/railway.ts) (`art.railway`) requires
+  elevation, `schema:1`, exact grid `frame`, `walk`, `credit` (© OpenStreetMap
+  contributors · ODbL 1.0), `kind` and `data`. Local east/south metres.
+  Directed distance along the axis selects stops and parked trains.
+  Limit 4,096 corridor points, 110 km, 128 stops and 128 train placements.
+  Reject zero-length or reversing segments. Keep the derivative database
+  available with the street sources.
+- Supported fits: Bengaluru v2 `viaduct` (ramps, crossing, gates and
+  pier offsets); Mumbai v2 `suburban` (rail and metro, clear spans, offices
+  and substations); Chicago v2 `trestle` (platforms, street stairs, lifts,
+  mezzanines and transfer galleries); New London v1 `coastal` (datum,
+  inclines, bridge axes, platforms, fencing and optional paired train).
+  Station drawings still depend on matching street and building packs.
+  These selections do not grant service, routing or pedestrian levels.
+  Recheck contacts and sight lines before accepting a changed edition.
+
+### Ground cover and passenger routes
+
+- [Ground Cover 1](../src/city/streets/cover.ts): optional `art.cover` on
+  elevated streets. Supply `schema:1`, a Parkland 1 `forest` and up to
+  32 `hardscape` boxes [west,north,east,south] in metres. The credited
+  `survey` uses the grid frame and centimetres: flat X,Z pairs for
+  parking and clearance rings, first directed edges for woodland.
+  Preserve the survey licence. Changing tree contacts requires a new
+  reviewed city selection, not just a paint update.
+- [Passenger routes](../src/city/streets/rides.ts): `art.bayTour`
+  selects an estuary launch circuit, local boarding point, throttle
+  orders and timed views. `art.streetcar` (Streetcar 2) selects directed
+  track and platform calls on the supported market walk. Keep source
+  notices. The client checks the supported alignment, stops and path
+  geometry; neither file grants real-world access.
+- [Rail service](../src/city/streets/rail-service.ts) binds both termini,
+  shared platforms, reserved medians and tight camera spans by stop ID.
+  Give `name` a one-character line code followed by a space; `via`, `car`,
+  `operator` and `cards` supply coach lettering. Change the track and
+  service together. Each interval list has up to eight forward pairs;
+  keep them in order without overlap. No frame or relation substitution.
 
 ### Panorama windows
 
@@ -1378,12 +1460,208 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   Check junctions and endpoint order against the actual pack.
 - Waterfront groups `scenic`, `promenade` and `coastTrack` use distinct
   way IDs, not display names. A cycleway may also have a deck role.
-- [Shopfront 1–2](../src/city/streets/shopfront.ts) (optional estuary
+- Fitted parcels (dev.118): supply the complete ordered ring and surveyed
+  height. Identify each lot by its first directed wall and vertex count,
+  not just its first corner. Applies to Civic, Old Town, Harbour,
+  Boulevard and Precinct. Keep each lot in one group. Earlier clients
+  can reject or misidentify same-corner neighbours; use the matching
+  worker for these pairs.
+- [Townscape 1](../src/city/streets/townscape.ts) (dev.117, `art.townscape`).
+  Private elevated Zürich walk only. Supply schema, frame and walk. The
+  ordered `quarters` list contains each selected `precinct`, `oldTown`,
+  `boulevard`, `civic` or `harbour` exactly once. Omit unselected drawings
+  and their area references. An empty list leaves the ordinary surveyed
+  buildings. Always supply river, fabric, tram, roofProfiles, ridges,
+  gatherings and streetLife. Omitting the composition itself selects the
+  previous five-group reader, not an empty town.
+  - `sett`: [cos, sin, width, depth], 0.1–0.6 m. `eaves`: [low, variation]
+    of the reflected roofline in vertical direction units, sum ≤0.8.
+  - Project the local [east, south] point onto the `water.axis` unit vector.
+    `ripple`: [start, end, sheltered scale, open scale], scales 0.1–1.
+    `blend`: [start, end]. Both intervals span 10–12,000 m. `sheltered`,
+    `open` and additive `shallows`: linear RGB triples, channels 0–0.35.
+    No support, terrain or access from surface colours.
+- [Precinct 1](../src/city/streets/precinct.ts) (dev.116, `art.precinct`).
+  Private elevated Zürich walk. Frame, walk and ODbL credit. Closed
+  exteriors only. Omit groups with empty arrays, not missing fields.
+  - Up to two terraces and two squares. Across them: 72 surveyed lots,
+    1,400 ordered corners, 120 m of retaining wall, 96 shop bays and
+    940 upper lane windows. Supply [east, south, angle in radians] for
+    fitted buildings. Dimensions in metres. Integer RGB finishes.
+  - A terrace has a basilica, optional island gallery and chapel,
+    parapets, optional public steps and quay shops. Match the tower cap
+    to its distant profile; both narrow towards the finial. Each aisle
+    has a pitch and lower-window pattern. The portal fan uses [count,
+    outer radius, going, rise, sill]. Its solid does not grant support.
+  - A square has 1–3 cross-plan or hipped churches. A roof seat uses
+    [x, z, angle, width, depth, eave, rise, hip]. Local clock hands stay
+    animated by the client. Choose wings, stepped halls or cloisters
+    and up to 48 houses with one or two directed [first, last, bays]
+    fronts. A gable title and awning are mutually exclusive.
+  - The worker verifies full parcels and source heights. A shared corner
+    and vertex count do not imply the same lot. A second assembly cannot
+    claim the same surveyed building. Preserve public approaches when
+    placing fountains, monuments, benches and café tables.
+- [Fabric 1](../src/city/streets/fabric.ts) (dev.115, `art.fabric`).
+  General street treatment for the private elevated Zürich walk. Frame,
+  walk, ODbL credit. All dimensions in metres; colours are integer RGB.
+  - Up to 24 convex open districts, 3–16 clockwise corners in east/south
+    coordinates. First matching district and exclusive height limit at
+    the lot's first corner select historic, modern or ordinary. Explicit
+    survey materials, roof profiles and fitted buildings take precedence.
+  - Four [bay pitch, storey height] pairs, two shop widths and fallback
+    roof pitches. Up to 32 [title, sign style, wood, stock] shops.
+    Stock is paper, bottles or boxes. Signs do not open buildings.
+  - Setts and slabs use [pitch, width, paint]. Choose the shopping and
+    rose-granite streets by name. Each furniture pattern repeats 1–16
+    lamps, post groups, hydrants or gaps at 18–120 m intervals. Named
+    exceptions skip only automatic placements. The worker enforces
+    road, track, tree, stop and public-passage clearances.
+- [Boulevard 1](../src/city/streets/boulevard.ts) (dev.115, `art.boulevard`).
+  Same survey. Optional terminus and monument; up to six frontage groups,
+  24 houses and 1,000 opening units. Keep full directed lots and heights.
+  The worker matches every corner to geography, not just the lookup key.
+  - The entrance faces local +z. Edge ranges are half-open. Join both
+    wings outward from the arch. Each store slot selects a closed bay;
+    an optional lantern or ribbed canopy must fit its range. Vault bays,
+    roof ribs and lower arcade are independent. No boarding or interior.
+  - Choose 1–4 non-overlapping fronts per house. Edges may span shallow
+    bends but not a corner. Change upper windows, ground bays, shop
+    displays, dormers and corner features on the same lot. Tables and
+    the fountain basin have contacts. Keep their public approaches clear.
+- [Harbour 1](../src/city/streets/harbour.ts) (dev.114, `art.harbour`):
+  an independent lake area on the private Zürich walk. Use local metres,
+  grid, walk, ODbL credit, outer and shore bounds. Water stays at zero.
+  - Up to twelve closed piers. `bank` is a complete directed shoreline
+    edge [x,z,u,w]; `run` has 2–4 [x,z,width] stations. Only the first
+    gets a gate. Check its fit to the bank and the direction out to water.
+    Three-dimensional landings and floating decks grant no access.
+  - Fit up to eight sheds and an optional comb-shaped bathhouse to whole
+    parcels, retaining the contacts. `grade` selects pavement rather
+    than water level. Match all projecting wings to mapped hut ends.
+  - Optional ship: `berth` [along,out,radians] relative to the selected
+    pier start. Order sections [along,half beam,height] stern to bow.
+    Paint the hull, trim, deck and waterline in that order. Detail
+    and distant silhouette share the hull and rig.
+  - `drawings`: up to 20 named components, 12,000 expanded face units,
+    used once across detail, horizon and rig. Reuse Civic bays, mounts
+    and near/far trim with **no solids**. Only boxes, panels, rods,
+    quads, signs and capped `["drum",x,z,base,top,r1,r2,colour,sides?]`
+    (even, 4–32). A fifth mount value `"mirror"` reflects local z,
+    keeping signs readable. These additions apply only to vessel sheets.
+  - Up to 12 sails, 112 moored craft including repeated rack slots,
+    32 swans and 32 buoys. Place shore fixtures on terrain, not the
+    water plane. Limit the quay to 128 seats, 1,200 m of railing and
+    192 planting slots including gaps. A zero scale skips a tree.
+- [Old Town 1](../src/city/streets/old-town.ts) (dev.113, `art.oldTown`):
+  one Area 1 component for the private Zürich walk. Supply `frame`, `walk`,
+  ODbL credit and bounds in metres. Leave 64 m clear around the inventory.
+  - Use full ordered parcel rings and source heights. Up to 48 `houses`
+    select `edge` [first,last] along the public side (last 0 closes the
+    ring), storeys, roof, windows, an optional oriel [column,colour] and
+    one or two `shops`. Keep bends within 60 cm. These are displays:
+    no wall removal or door access. At most 640 upper windows.
+  - Up to 12 `porticoes` use the first edge, from left to right. Bind
+    each to a complete `survey` footway by ID. A covered path (grade −1,
+    tunnel) must pass behind the piers and in front of the closed rear.
+    A ground-level approach runs outside, not through the building.
+    The worker checks the actual way and parcel before drawing.
+  - `bays`, shaft, spring and rise set the arches and pier contacts.
+    Use sash, stepped or timber elevations. The 3–6 m public strip
+    follows terrain and stays pedestrian-only regardless of trim.
+  - `hall` uses a pavement datum on the portal side. The council house,
+    water arches, up to 12 terrace rows and optional lobed fountain
+    grant no floor, road, river crossing or interior.
+- [Civic 1](../src/city/streets/civic.ts) (dev.112, `art.civic`):
+  a relief-fitted group of buildings and a public square on the same
+  private walk. Bind `frame`, `walk`, source credit, origin [east, south]
+  and angle in radians. Local +x follows [cos(angle), sin(angle)].
+  `focus` is [x,z,radius]. Put this field in its own Area 1 part.
+  - `drawings` maps up to 20 names to district components. A sheet
+    contains named `bays` and ordered `mounts` [bay,x,z,turn]. Bays
+    contain `parts` and `solids`, never other sheets. Select sheets
+    once, in draw order, in `buildings[].sheets`. Total ≤32,000 face
+    units after repetition and trim; ≤48 contacts per sheet.
+  - [Course tuples](../src/city/streets/civic.ts) use metres and integer
+    RGB. Use boxes with closed soffits, wall panels, rods, quads, signs,
+    turned profiles, arch rings, coursed masonry, glazing and stroked
+    inscriptions. `{near,far}` swaps visual trim only. Surveyed walls,
+    lamps and contact share one site; no new entrance or floor.
+  - For a blocked flight, use `["steps",x,z,width,depth,going,top,rise,
+    count,even,odd,trim]`. Descend toward +z from the first tread centre.
+    Optional trim is [nosing RGB, joint RGB, pitch, stagger] or null.
+    Cover the whole flight with a [x,z,width,depth,height] solid.
+    Permanent plinths or treads must back each solid at both distances.
+  - Supply the complete ordered parcel ring and source height. Bind
+    once against the selected context before drawing. Simplified entrance
+    screens must follow the original curved perimeter within 20 cm.
+    `square` selects paving courses, drains, seating, tables, lamps and
+    spray on existing terrain. It cannot move the shoreline or the roads.
+- [River 1](../src/city/streets/river.ts) (dev.110, `art.river`):
+  elevated plain streets, currently the pinned Zürich walk. Local metres
+  east and south. Bind the common deck level to decimetres and list up to
+  12 crossings in draw order. Select segmental vaults, haunched girders,
+  pierced galleries, lattice footways or splayed approaches. `half` is
+  dry half-width, not permission to walk beyond the visible section.
+  - Supply each complete directed SGR1 way in `survey`, including highway
+    class, half-width, grade, flags and centimetre-exact `line`. A deck
+    needs longitudinal public footways and measured ends. Only matching
+    ribbons are replaced; the street network stays intact.
+  - At most one market platform. Select the platform ring, two vertex
+    pairs on opposite shoreline polygons, rail edges, dry strips, joints,
+    optional canopy and explicit temporary detours. The client checks
+    both land joins and the full road surveys before drawing.
+  - `bank` runs face downstream or upstream with water on the right.
+    Select coping, steps, paths, floats, canopies, launch and landings.
+    Floats and boats do not create walkable land or a service.
+- [Townscape surveys](../src/city/streets/townscape.ts) (dev.111,
+  same private walk). Use one local component per declared slot:
+  - `art.tram` (Tramway 1) can reference separate `tracks` and `spans`.
+    In local centimetres: up to 500 lines, 6,000 segments and 60 km.
+    A span lists its two anchor bits, endpoints and increasing hanger
+    distances. Up to 24 static cars: 21.4 or 28 m on the selected rails,
+    with post, name, destination, route and blind paint. A removed car
+    removes its solid. No passenger route or change to street routing.
+  - `art.roofProfiles.profiles` (Roof Profiles 1): first vertex key
+    `"x,z"` in centimetres → 0 or [degrees, rise in dm, grade × 10].
+    Negative grade selects a hip. No change to the wall footprint.
+  - `art.ridges.bands` (Ridges 1): one to three equal-length skyline
+    bands, far to near. From `bearing` in `step` degrees clockwise,
+    sample [slope × 10000, altitude in tens of metres]. Keep credit
+    and frame with each selection.
+- [Parade 1](../src/city/streets/parade.ts) (dev.109, estuary
+  `art.parade`): dress a street independently of opening any shop.
+  Bind `frame`, `walk`, source `credit` and an `anchor` of joined surveyed
+  parcels, outer ring and original height. Local metres as for Shopfront;
+  poses [X, Z, angle] use radians. Keep the mapped shells and street graph.
+  - `road`: kerb, opposite kerb and cycle track use ordered
+    [X, Z, slope] segments. The first extends left. Split paving and
+    road markings at junctions. `clear` bounds ordinary planting.
+  - `furniture`: median gaps, drains, planting, lamps, rack, freestanding
+    sign and utility cabinet. Check the walking, riding and vehicle lanes.
+  - From `start`, each of up to 16 `fronts` ends at the next party wall.
+    Choose an elevation, eave, paint pair, optional sign, seating and
+    awning. Use `roof` over an independently authored shopfront.
+  - Up to eight `elevations`: repeat closed [Detail](../packages/sdk/src/detail.ts)
+    boxes, rods and quads with literal paints at [X, Z] mounts. At most
+    4,096 budget units including all repetitions. Keep solids against
+    permanent panels, not near trim. Stair displays have contact but
+    cannot grant a second floor. Test changes as physical revisions.
+- [Overpass 1](../src/city/streets/overpass.ts) (dev.108, estuary
+  `art.overpass`): bind the frame and walk, complete connected stair
+  and elevated footway traces, grade, flags and widths. Select one or
+  two approaches in `arms`, one entrance side, gallery and folded return.
+  Each arm runs outward from 1.08 m at full height to step zero. Profile
+  pairs are [end station, remaining steps]; repeat a step for a landing.
+  Treads 0.24–0.4 m, risers 0.14–0.19 m. The drawing, camera constraints,
+  contact and safe sharing entrance use the same plan. Changing a stair
+  is a physical revision, not a paint edit.
+- [Shopfront 1–3](../src/city/streets/shopfront.ts) (optional estuary
   `layout.shopfronts`): use 1–32 entries keyed by their exact `id`.
   Each entry can reference one file and belong to its own area. Never
   combine with the original single `layout.shopfront` (schema 1). Pair
   the reader with its matching client and a new walk.
-  Each replaces one mapped block: exact directed `ring` of four corners starting
+  Schemas 1 and 2 replace one mapped block: exact directed `ring` of four corners starting
   at the front left as viewed from the street, plus original `height`.
   In local metres +X runs right, +Y up and −Z along the left party wall.
   `entry` is [centre X, Z, width, height]. Keep the double-door swing
@@ -1397,6 +1675,13 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   `height:0` when the pack has no height. Only then provide `rise` for
   overhead clearance, above `ceiling`. A shade lies flat unless pitched;
   use pitch 0 for a wall contact.
+  Schema 3 (dev.108): supply 2–4 adjacent directed `parcels` with one
+  measured pack height and their outer ring. Each shared party wall must
+  coincide. Add cement and terrazzo, up to 192 authored groups and one
+  `fittings` array (inline or one local file). The compiler prepends it
+  as a fixed group; 6,144 expanded parts total. Optional `opposite`
+  fronts the far side of the street; `company` places up to six people
+  in the room in local X/Z with heading in radians. Neither grants access.
 - [Market Hall 1](../src/city/peninsula/market-hall.ts): pair `layout.marketHall`
   (`art/ferry-building.json`) with San Francisco walk-v3 and the surveyed
   `clock` on way 558731934. Omit it on walk-v2. Banks run in increasing

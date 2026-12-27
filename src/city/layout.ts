@@ -369,7 +369,7 @@ export function compileLayout(source: unknown, frame: string, places: ReadonlyMa
   const elevation=data.peninsula&&data.elevation!==undefined?readElevation(data.elevation):street?.elevation;
   const parkland=data.parkland===undefined?undefined:street?.parkland??readParkland(data.parkland);
   const planting=data.borders&&(street?.borders??readBorders(data.borders));
-  if(data.shopfront&&data.shopfronts||data.shopfront?.schema===2||(data.shopfront||data.shopfronts)&&!data.estuary)
+  if(data.shopfront&&data.shopfronts||data.shopfront&&data.shopfront.schema!==1||(data.shopfront||data.shopfronts)&&!data.estuary)
     throw new CourtError('Unsupported shopfront layout');
   const service=data.estuary&&data.service!==undefined?readService(data.service):street?.service;
   return {...data,parkland,borders:planting,landing:street?.landing,elevation,service,trails};

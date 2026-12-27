@@ -9,6 +9,67 @@ selections. [Sector compilation](../../../docs/CITIES.md#compile-sparse-sectors)
 and reassembly are offline tools, not independent runtime activation.
 Portable drawings do not yet establish whole-building independence.
 
+[World dev.107](../../../docs/CITIES.md#street-gatherings) adds bounded
+resident groups, surveyed ground cover, launch tours and streetcar data.
+Local checks and 58 tests passed. The shared street kit replaces the
+Connecticut study’s India dependency. Landmark recipes and full admission
+remain separate; no new content selection or publication.
+
+[World dev.108](../../../docs/CITIES.md#street-life-and-railway-surveys):
+Street Life 1, Railway 1, Overpass 1 and Shopfront 3. Checked assembly
+of four fitted rail studies, nine local presentation selections and a
+joined café with two bridge designs. World checks and 62 tests passed.
+No SDK changes, independent activation or publication.
+
+World dev.109: [Parade 1](../../../src/city/streets/parade.ts) binds
+the street and fitted elevations separately from open shops. Repeated
+isolated assembly matched both Singapore editions. Uses SDK Detail 4,
+without a new SDK revision.
+
+World dev.110–111: [River 1](../../../src/city/streets/river.ts) and
+[Tramway, Roof Profiles and Ridges 1](../../../src/city/streets/townscape.ts).
+The Zürich study assembles with four packs and explicit City 1 components.
+Two isolated variants; checks and 64 tests passed. Landmark assemblies
+and shared-visit admission remain separate. No SDK or publication change.
+
+World dev.112: [Civic 1](../../../src/city/streets/civic.ts) binds
+surveyed shells, repeated bays, closed stairs and plaza furniture.
+Two isolated designs for the Zürich Opera precinct. Checks and 65 tests
+passed. Other districts still need regional assemblies.
+
+World dev.113: [Old Town 1](../../../src/city/streets/old-town.ts)
+checks 38 Swiss parcels, covered and street-side footways, grades,
+porticoes, lane fronts and furniture. Both isolated designs assembled.
+Checks and 66 tests passed. No SDK or admission changes.
+
+World dev.114: [Harbour 1](../../../src/city/streets/harbour.ts)
+binds gates and huts, planted quays, fleets and non-walkable vessel
+drawings. Both isolated Swiss designs assembled; check and 67 tests
+passed. No SDK or admission changes.
+
+World dev.115: [Fabric 1](../../../src/city/streets/fabric.ts) and
+[Boulevard 1](../../../src/city/streets/boulevard.ts) select streets,
+ordinary architecture, station, monument and commercial blocks. Both
+Swiss designs assembled in isolation. World check and 68 tests passed.
+SDK and admission unchanged.
+
+World dev.116: [Precinct 1](../../../src/city/streets/precinct.ts) covers
+the two church quarters. Whole lots, directed façades, graded approaches,
+tower sections and furnishings. Both Swiss designs assembled twice in
+isolation with matching outputs per design. World check and 69 tests
+passed. No change to the SDK or publication.
+
+World dev.117: [Townscape 1](../../../src/city/streets/townscape.ts)
+orders optional quarters and selects stone, glazing and water finishes.
+Assembled five- and four-quarter Swiss editions in isolation. The latter
+omits Civic without reviving the historical drawing. World check and 70
+tests passed. Same SDK and admission.
+
+World dev.118: directed wall and vertex count disambiguate adjacent
+surveyed lots across the five fitted families. Original city bytes
+unchanged. A second Weggengasse lot assembled independently. The
+worker still rejects outline drift. World check and 70 tests passed.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure
