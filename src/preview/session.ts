@@ -156,6 +156,9 @@ export function createPreview(run: ReturnType<typeof workspace>, app: string, co
       if (!report || report.session !== session || report.active?.worker !== report.active?.generation ||
           ('root' in args && (args.root !== (report.active?.root ?? null) || args.generation !== (report.active?.generation ?? 0))))
         throw new CourtError('Unexpected preview selection');
+      if ('nextRoot' in args && (report.phase !== 'preparing' || report.pending !== args.nextRoot ||
+          (tool === 'open' && report.active !== null)))
+        throw new CourtError('Unexpected draft confirmation; observe before retrying');
       if (tool === 'capture') {
         if (!result.image || !result.width || !result.height) throw new CourtError('Missing preview image');
         const uri = 'alaya-preview://capture/' + crypto.randomUUID();

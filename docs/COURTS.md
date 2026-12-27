@@ -1,18 +1,21 @@
 # Local outdoor previews
 
-Development SDK `@alaya/world` 0.1.0-dev.6 · Bun 1.4.5 · readers 1–3. Not a
-registry release. No hosted service, sign-in, upload or geographic authority.
+Development tools `@alaya/world` · Bun 1.4.5 · readers 1–3. Not a registry
+release. No hosted service, sign-in, upload or geographic authority.
 
 ## Use one regional workspace
 
-From the trusted tools checkout run `bun install --frozen-lockfile --ignore-scripts`,
-then `bun run build`. Keep the resulting **single** `dist/alaya-world.js` in
-a trusted location. The contributor needs that file and Bun, not the tools
-checkout or application source. Run outside untrusted source directories.
+Use the **single** `alaya-world.js` supplied for your regional revision.
+Run it from a trusted directory outside the region. Check `--help` against
+its expected version. No tools or application checkout, Git operation or
+regional install is needed. To prepare the file as a maintainer, run
+`bun install --frozen-lockfile --ignore-scripts` then `bun run build` in
+the trusted tools checkout and take `dist/alaya-world.js`.
 
 ```sh
 tool=/absolute/path/to/alaya-world.js
 region=/absolute/path/to/alaya-world-sg
+bun --no-install --no-env-file "$tool" --help
 bun --no-install --no-env-file "$tool" --workspace "$region" inspect rain-court
 bun --no-install --no-env-file "$tool" --workspace "$region" validate rain-court
 bun --no-install --no-env-file "$tool" --workspace "$region" build rain-court
@@ -137,12 +140,20 @@ The host owns execution grants. Discovery alone does not run tools.
 
 ## Connect your own browser
 
-Optional development feature. Requires a matching Solo application on
-loopback, not the public website. Keep the browser, tool and workspace
-on the same machine. No browser debugging, hosted account or paid session.
-Use dev.5 or later for Singapore-first apps. The connector opens the explicit
-`/sanctuary?solo=1&dev=court:1` preview, not the default city. Earlier
-exports still work in the manual file picker.
+Use a matching portable Solo application on the same machine, not the
+public website. From beside its `serve.js` and `public/`, run:
+
+```sh
+bun --no-env-file --no-install serve.js --host 127.0.0.1 --port 0
+```
+
+Leave it running. In the tools terminal set `app` to the printed origin
+(e.g. `app=http://127.0.0.1:4173`, **no trailing slash**). For manual use,
+append `/sanctuary?solo=1&dev=court:1` to that origin in your browser and
+select the `.court` file from `build`. For control, use the connector below
+**instead** (dev.5 or later).
+It opens a fresh preview tab, not the default city. No browser debugging
+or paid session.
 
 1. Select the **trusted application origin** (HTTP on `127.0.0.1`,
    `localhost` or `[::1]` with an explicit port; no paths). Use a fresh
@@ -164,9 +175,10 @@ exports still work in the manual file picker.
    Confirm the connector port in the new tab before **Allow for this tab**.
    Leave the connector open and the Solo preview visible.
 3. Call status again for the active `session`. A session ID selects an
-   existing grant, not permission to acquire one. Use `world_build` to
-   confirm the root. Preview recompiles the district in memory and refuses
-   changed bytes. It never sends source or arbitrary files to the browser.
+   existing grant, not permission to acquire one. Use `world_build` in MCP
+   or run the `build` command above in another terminal. Preview recompiles
+   the district in memory and refuses changed bytes. It never sends source
+   or arbitrary files to the browser.
 
 The CLI accepts one line per operation: omit the `preview_` prefix and
 append a space and the JSON arguments. SDK: `createPreview(workspace(region),
@@ -201,11 +213,29 @@ closing the connector, or losing its heartbeat revokes control. A fresh
 session needs a new code and approval. Drafts opened this way are temporary;
 manual file selection still works without any connector.
 
+### Edit and retry in the same tab
+
+1. Build `rain-court`. Send `preview_open` with `session`, `district` and
+   that build's `root` as `nextRoot`. Use `preview_observe` until `pending`
+   is null. Check `active.root` matches. If entry was refused, correct the
+   source, rebuild and retry `preview_open`. Keep the Solo tab visible.
+2. Change a paving colour in `districts/rain-court/court.json` and rebuild.
+   If compilation fails, fix the source and build again. If the file changed
+   after building, the tool refuses the stale `nextRoot` before sending it.
+   Neither failure requires another pairing. Do not retry the old digest.
+3. Observe again. Use `preview_update` with the **active** `root` and
+   `generation`, plus `session`, `district` and the **new** `nextRoot`.
+   For both open and update, the companion requires `preparing` and the
+   exact requested pending root. Open must have no active selection;
+   an update still describes the previous visit. Observe until
+   `ready` with the requested root and a new matching generation and worker.
+   On `refused`, check the retained selection, correct the edit and rebuild.
+
 ### Watch one district
 
-In dev.6, use `preview "$app" --watch promontory` in step 1 instead of the
-interactive command. Check the printed district and initial root before
-approving the tab. A changed initial root requires a restart.
+With dev.6 or later, replace `preview "$app"` in the [pairing command](#connect-your-own-browser)
+with `preview "$app" --watch promontory`. Check the printed district and
+initial root before approving the tab. A changed initial root requires a restart.
 
 After approval, saving `court.json` or `osm.geojson` in that district
 recompiles in memory. Restart for region, library or directory moves.
