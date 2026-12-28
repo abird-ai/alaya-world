@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {pack} from './compile.ts';
 import {registered} from '../compiler.ts';
-import {check, distance, identity, node, perimeter, projectLayer, round, way, within} from './singapore.ts';
+import {check, distance, identity, mapDigest, node, perimeter, projectLayer, round, way, within} from './singapore.ts';
 
 const xz = z.tuple([z.number().min(-300).max(300), z.number().min(-300).max(300)]);
 export const waterfrontLayout = z.strictObject({
@@ -14,13 +14,17 @@ export const waterfrontLayout = z.strictObject({
 });
 
 export function compileWaterfront(metadata: unknown, district: string, source: unknown, bytes: Uint8Array) {
+  return pack(drawWaterfront(metadata, district, source, bytes, mapDigest(bytes)));
+}
+
+export function drawWaterfront(metadata: unknown, district: string, source: unknown, bytes: Uint8Array, actual: string) {
   const region = registered(metadata);
   const input = waterfrontLayout.safeParse(source);
   check(input.success, 'court.json: invalid waterfront layout');
   const layout = input.data, {destination, frame, width, name, mapSha256} = layout;
   check(region.id === layout.region && destination === 'sg-' + district, 'District identity mismatch');
   const {entries, features, refs, local, shape, provenance, projection} =
-    projectLayer(region.id, district, frame, mapSha256, bytes);
+    projectLayer(region.id, district, frame, mapSha256, bytes, actual);
   const nodes: number[] = [];
   for (const way of layout.walk) {
     const {tags, ids} = shape(way);
@@ -66,7 +70,7 @@ export function compileWaterfront(metadata: unknown, district: string, source: u
     frame: projection,
     provenance, route, stop, width, paving: parseInt(layout.paving.slice(1), 16),
     lawn: grass.points, shore, backland, furniture, skyline});
-  const bundle = pack(body, 2, region.id, destination, frame.id);
-  return {...bundle, inspection: {...bundle.summary, provenance, route, arrival: route[0], viewpoint: route[stop],
+  return {body, reader: 2, region: region.id, destination, frame: frame.id,
+    inspection: {provenance, route, arrival: route[0], viewpoint: route[stop],
     legMetres: length(edges.slice(0,stop)), loopMetres: length(edges), width, nodes, features: features.map(f => f.id)}};
 }

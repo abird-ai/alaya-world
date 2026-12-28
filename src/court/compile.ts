@@ -25,7 +25,7 @@ export type CourtLayout = z.infer<typeof courtLayout>;
 type Rect = CourtLayout['bounds'];
 type Wall = {rect: Rect; height: number; color: number};
 const rgb = (hex: string) => Number.parseInt(hex.slice(1), 16);
-const digest = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest('hex');
+export const digest = (value: string | Uint8Array) => new Bun.CryptoHasher('sha256').update(value).digest('hex');
 
 function requireLayout(ok: boolean, message: string) {
   if (!ok) throw new CourtError(message);
@@ -35,6 +35,10 @@ function requireLayout(ok: boolean, message: string) {
 // Reserve a clear rectangle between the two anchors instead of implementing
 // another path solver. The application still independently admits the file.
 export function compileCourt(metadata: unknown, source: unknown) {
+  return pack(drawCourt(metadata, source));
+}
+
+export function drawCourt(metadata: unknown, source: unknown) {
   const region = registered(metadata);
   const result = courtLayout.safeParse(source);
   if (!result.success) {
@@ -83,21 +87,27 @@ export function compileCourt(metadata: unknown, source: unknown) {
   }
   const body = JSON.stringify({schema: 1, reader: 1, kind: 'outdoor-court', destination, frame, level,
     arrival, site: {id: seat.id, kind: 'meditate', point: seat.point}, tiles});
-  const {summary, bundle, payload} = pack(body, 1, region.id, destination, frame.id);
-  return {
-    summary,
-    inspection: {...summary, provenance, bounds, seam, level, arrival, seat, features, parts: tiles.map(t => t.walls.length)},
-    bundle, payload,
-  };
+  return {body, reader: 1, region: region.id, destination, frame: frame.id,
+    inspection: {provenance, bounds, seam, level, arrival, seat, features, parts: tiles.map(t => t.walls.length)}};
 }
 
-export function pack(body: string, reader: number, region: string, destination: string, frame: string) {
-  const bytes = Buffer.byteLength(body);
+interface Drawing {
+  body: string; reader: number; region: string; destination: string; frame: string;
+  inspection: object;
+}
+
+// Identical wire bytes for Web Crypto (async) and the synchronous Bun SDK.
+export function envelope<T extends Drawing>(drawing: T, root: string) {
+  const {body, reader, region, destination, frame} = drawing;
+  const bytes = new TextEncoder().encode(body).length;
   requireLayout(bytes <= 32768, 'Compiled preview exceeds 32 KiB');
-  const root = digest(body);
-  return {
-    summary: {compiler: compilerVersion, reader, region, destination, frame, root, bytes},
-    payload: body,
-    bundle: Buffer.from('alaya-court/1 application/json\n' + root + '\n' + body),
-  };
+  const summary = {compiler: compilerVersion, reader, region, destination, frame, root, bytes};
+  const details: T['inspection'] = drawing.inspection;
+  return {summary, inspection: {...summary, ...details},
+    payload: body, bundle: 'alaya-court/1 application/json\n' + root + '\n' + body};
+}
+
+export function pack<T extends Drawing>(drawing: T) {
+  const result = envelope(drawing, digest(drawing.body));
+  return {...result, bundle: Buffer.from(result.bundle)};
 }

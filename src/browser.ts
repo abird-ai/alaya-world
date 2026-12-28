@@ -1,0 +1,32 @@
+import {buildCity, cityAreas, cityPackage} from './city/compile.ts';
+import {CourtError} from './compiler.ts';
+import {envelope} from './court/compile.ts';
+import {draw, regionalSource} from './regional.ts';
+
+const encoder = new TextEncoder();
+async function sha256(bytes: Uint8Array<ArrayBuffer>) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+}
+
+export async function buildDraft(read: (path: string) => Uint8Array, district: string, kind: 'court' | 'city') {
+  const source = regionalSource(read);
+  async function walk(input: ReturnType<typeof source.court>) {
+    const drawing = draw(input, input.map ? await sha256(new Uint8Array(input.map)) : '');
+    return envelope(drawing, await sha256(encoder.encode(drawing.body)));
+  }
+  if (kind === 'court') {
+    const {summary, bundle} = await walk(source.court(district));
+    return {kind, ...summary, data: encoder.encode(bundle)};
+  }
+  if (kind !== 'city') throw new CourtError('Choose a city or a court.');
+  const input = source.city(district), {region, entries, layout, estate} = input;
+  const compiled = estate && await walk(estate.walk);
+  const city = buildCity(region, district, input.source, entries, layout, estate && compiled &&
+    {...estate, walk: compiled, payloadRoot: compiled.summary.root});
+  const areas = new Map<string, string>();
+  for (const [key, part] of cityAreas(city)) areas.set(key, await sha256(part));
+  const data = cityPackage(city);
+  return {kind, region: city.region, destination: city.id, root: await sha256(data), data,
+    places: city.places.map(p => p.name), areas};
+}

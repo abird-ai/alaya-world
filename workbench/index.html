@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; worker-src blob:; script-src 'sha256-@SCRIPT_HASH@'; style-src 'sha256-@STYLE_HASH@'">
+<title>Contribute · Ālaya World</title>
+<style>
+:root{color-scheme:light;--ink:#18382f;--soft:#466054;--line:#c7cfbf;--gold:#925220;background:#f5f3e9;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{width:min(68rem,90%);margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header{padding:1.3rem 0;border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover,summary:hover{color:var(--gold)}
+header strong{font:1.6rem Georgia,serif}
+header small,.kicker{font:600 .74rem/1.55 system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+header small{margin-left:.7em}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:6%;padding:clamp(2.4rem,6vw,5rem) 0;align-items:center}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:normal 2rem/1.15 Georgia,serif;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(3rem,6.2vw,5.6rem);letter-spacing:-.045em;line-height:1.01;margin:.2em 0 .32em}
+p{color:var(--soft);max-width:62ch}
+.heading>p:not(.kicker){font-size:1.1rem;max-width:42ch}
+#garden{display:block;width:min(25rem,100%);margin:1.8rem 0 0}
+.panel{background:#fffdf5;border:1px solid var(--line);border-radius:1.3rem;box-shadow:0 12px 38px #394b3810;padding:clamp(1.2rem,3vw,2.2rem);min-width:0}
+.panel p,.panel details{font-size:.93rem;margin:.8em 0}
+label{display:block;font-weight:600;margin:1.1em 0 .4em}
+select,button,.action{font:inherit;color:inherit;max-width:100%}
+select{width:100%;background:#f6f6ec;border:1px solid #99ac9e;border-radius:.6em;padding:.55em;min-height:3rem}
+button,.action{display:inline-block;font:600 .96rem/1.4 system-ui;border:none;border-radius:.5rem;padding:.8em 1.1em;background:var(--ink);color:white;cursor:pointer;text-decoration:none}
+#folder{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#folder:focus-visible+label{outline:3px solid #b86c26;outline-offset:4px}
+#folder:disabled+label{opacity:.6;cursor:default}
+button:hover,.action:hover{background:#315b47;color:white}
+button:disabled{opacity:.6}
+#build,.action{margin-top:.9rem}
+#clear{background:none;color:var(--soft);padding:.6rem 0;text-decoration:underline}
+:focus-visible{outline:3px solid #b86c26;outline-offset:4px}
+#status{color:var(--gold);overflow-wrap:anywhere}
+#result{border-top:1px solid var(--line);margin-top:1em;padding-top:1em}
+code,pre,[data-value]{overflow-wrap:anywhere;white-space:pre-wrap}
+#root{font: .8rem/1.3 monospace;display:block;color:var(--soft)}
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5rem;border-block:1px solid var(--line);padding:2rem 0}
+h3{font-size:1.5rem;margin-bottom:.6em}
+.guide p{font-size:.95rem;margin-bottom:1em}
+summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+footer{padding:1.6rem 0 3rem;font-size:.86rem;color:var(--soft)}
+pre{font-size:.77rem}
+@media(max-width:48rem){.hero,.guide{grid-template-columns:minmax(0,1fr);gap:1.6rem}#garden{display:none}header{font-size:.9rem}header strong{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<header><strong>Ālaya <small>World</small></strong><a href="https://alaya.town/explore">Explore the world ↗</a></header>
+<main>
+<section class="hero">
+<div class="heading">
+  <p class="kicker">Contributor workbench</p>
+  <h1>Bring a place<br>to Ālaya.</h1>
+  <p>Start a courtyard or refine a street you know. Build your draft here before you commit a change.</p>
+  <svg id="garden" viewBox="0 0 420 108" aria-hidden="true" fill="none" stroke="#607c65" stroke-linejoin="round" stroke-width="1.5">
+    <path d="M1 80h412M32 88h217m37 0h115M87 97h120m48 0h86M132 104h61" opacity=".6"/>
+    <circle cx="286" cy="38" r="24" fill="#eac383" stroke="none"/>
+    <path d="M5 67q32-30 77-24t66 11m87 7q42-24 71-11t57-5t51-4" opacity=".55"/>
+    <path d="M93 80V51h129v29m-116 0V51m102 0V51m-76 29V51m51 29V51M76 51l45-20h70l46 20zM121 31h70l-15-8h-40z" fill="#f5f3e9"/>
+    <path d="M84 47h145m-119-8h94m-81-4h71m-35-12V10M99 76h117m-102 4v-4m83 4v-4"/>
+    <path d="M45 80V37m0 18L30 42m15 19 15-19M26 50C-1 25 49 6 63 27c26 8 12 36-18 34-13 0-20-5-19-11ZM358 80V27m0 24-15-14m15 21 17-20m-43 4c-15-12 11-32 27-27 15-8 41 13 26 24 16 20-44 31-53 3Z"/>
+    <path d="M231 78q41-34 91 0h-12q-32-21-69 0zM236 70v9m15-17v9m24-15v9m25-3v10m16-3v10m-84-10q42-31 90 0"/>
+  </svg>
+</div>
+<section class="panel" aria-labelledby="title">
+  <div class="row"><h2 id="title">Build locally</h2><button type="button" id="clear" hidden>Clear draft</button></div>
+  <p id="help">Choose the regional folder containing <code>region.json</code> and <code>districts/</code>. Your browser may say “upload”. Files stay on this device. No repository scripts run.</p>
+  <input type="file" id="folder" webkitdirectory multiple aria-describedby="help" disabled>
+  <label class="action" for="folder">Open regional folder</label>
+  <div id="choices" hidden>
+    <label for="selection">District and format</label>
+    <select id="selection"></select>
+    <button type="button" id="build">Build draft</button>
+  </div>
+  <p id="status" role="status"></p>
+  <noscript>Use the downloadable CLI below or enable JavaScript to build here.</noscript>
+  <section id="result" hidden aria-label="Last successful build">
+    <div class="kicker">Last successful build</div>
+    <strong id="identity" data-value></strong>
+    <p id="details" data-value></p>
+    <code id="root" data-value></code>
+    <p id="change" data-value></p>
+    <details id="places"><summary>Places in this city</summary><p data-value></p></details>
+    <a id="download" class="action" download></a>
+    <p id="next" data-value></p>
+    <a id="guest" href="https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&amp;guest=1" target="_blank" rel="noopener noreferrer">Open Promontory preview ↗</a>
+  </section>
+  <p>Nothing is published. Clearing the draft does not delete files you save.</p>
+</section>
+</section>
+<section class="guide" aria-label="How to contribute">
+  <article><h3>Start independently</h3>
+    <p>Try an original, fictional court. Save these files into a new folder, then select that folder above. Edit the paving or screens and rebuild.</p>
+    <details><summary>Get the starter files</summary>
+      <p><a download="region.json" href="data:application/json;base64,@REGION@">region.json</a> goes at the top level.</p>
+      <p>Put <a download="court.json" href="data:application/json;base64,@COURT@">court.json</a> in <code>districts/orchard/</code>. This example targets the US registry, not a real site.</p>
+    </details>
+  </article>
+  <article><h3>Improve an existing city</h3>
+    <p>Use an authorized regional checkout. Edit one district, keeping its place IDs, routes and sources. Choose the folder again after editing to see which parts changed.</p>
+    <a href="https://github.com/abird-ai/alaya-world/blob/main/docs/CITIES.md">Read the city guide ↗</a>
+  </article>
+  <article><h3>Propose a change</h3>
+    <p>Send source and credits to the regional maintainers for review. No access? Describe the location and change publicly, without private material.</p>
+    <a href="https://github.com/abird-ai/alaya-world/issues/new">Open a World proposal ↗</a>
+  </article>
+</section>
+</main>
+<footer><span>Ālaya World · @VERSION@</span>
+  <a href="https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&amp;guest=1">Preview a Promontory file ↗</a>
+  <a href="https://alaya-world.pvl.workers.dev/alaya-world-0.1.0-dev.122-promontory-2e268ce41088774f.zip">Download CLI · dev.122</a>
+  <details><summary>Licences</summary><pre>@NOTICES@</pre></details>
+</footer>
+<script>@SCRIPT@</script>
+</body>
+</html>

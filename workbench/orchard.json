@@ -1,0 +1,14 @@
+{
+  "schema": 1, "kind": "court-layout", "region": "earth/us", "destination": "us-orchard",
+  "frame": {"id": "orchard-v1", "kind": "local", "axes": "east-up-south", "units": "metres"},
+  "provenance": {"origin": "original", "representation": "fictional", "license": "MIT", "credit": "Alaya contributors"},
+  "bounds": [-10, 10, -7, 7], "seam": 0, "level": 0,
+  "paving": ["#ddc697", "#b8c194"],
+  "arrival": {"x": -6, "z": 1},
+  "seat": {"id": "shade", "point": {"x": 5, "z": 0}},
+  "screens": [
+    {"id": "slats", "rect": [-6, -5.75, -4, -3], "height": 2.25, "color": "#905838",
+     "repeat": {"count": 12, "step": {"x": 1, "z": 0}}},
+    {"id": "east", "rect": [7, 7.5, -2, 3], "height": 1.5, "color": "#527963"}
+  ]
+}

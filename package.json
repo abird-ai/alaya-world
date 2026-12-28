@@ -1,11 +1,11 @@
 {
   "name": "@alaya/world",
-  "version": "0.1.0-dev.122",
+  "version": "0.1.0-dev.123",
   "private": true,
   "type": "module",
   "description": "Local authoring tools for Ālaya World cities and outdoor court previews",
   "scripts": {
-    "check": "bun check --no-script && bun tools/check.ts",
+    "check": "bun check --no-script && bun check --no-script -p workbench/tsconfig.json && bun tools/check.ts",
     "test": "bun test",
     "build": "bun build ./src/cli.ts --outfile dist/alaya-world.js --target=bun --minify"
   },

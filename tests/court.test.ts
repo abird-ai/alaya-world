@@ -4,6 +4,8 @@ import {join, resolve} from 'node:path';
 import {Client} from '@modelcontextprotocol/client';
 import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import registry from '../atlas/sources.json';
+import {buildDraft} from '../src/browser.ts';
+import {folderIndex} from '../workbench/folder.ts';
 import {guestOrigin} from '../src/preview/session.ts';
 import {compileCourt, compileResidential, compileWaterfront, compilerVersion, createPreview, svy21, workspace} from '../src/index.ts';
 
@@ -74,6 +76,24 @@ const court = {
   arrival: {x: -4, z: 0}, seat: {id: 'quiet', point: {x: 4, z: 0}},
   screens: [{...screen, repeat: {count: 2, step: {x: 0, z: 1}}}],
 };
+
+test('folder drafts ignore repository code and bind only one root and one district', async () => {
+  const files = ['region.json', 'districts/pond/court.json', '.git/config', 'districts/pond/build.js',
+    'districts/pond/../court.json', 'districts/other/notes.json'].map(path => ({webkitRelativePath: 'fork/' + path}));
+  const {index, districts} = folderIndex(files);
+  expect(districts).toEqual([{district: 'pond', kind: 'court'}]);
+  expect([...index.keys()]).toEqual(['region.json', 'districts/pond/court.json', 'districts/other/notes.json']);
+  const read = (path: string) => {
+    const file = index.get(path);
+    if (file !== files[0] && file !== files[1]) throw Error('Unexpected read');
+    return Buffer.from(JSON.stringify(file === files[0] ? region : court));
+  };
+  const draft = await buildDraft(read, 'pond', 'court');
+  expect(Buffer.from(draft.data)).toEqual(compileCourt(region, court).bundle);
+  expect(() => folderIndex([...files, files[0]])).toThrow(/Duplicate/);
+  expect(() => folderIndex([...files, {webkitRelativePath: 'elsewhere/region.json'}])).toThrow(/one regional/);
+  await expect(buildDraft(read, '../other', 'court')).rejects.toThrow(/slug/);
+});
 
 test('one feature repeats and splits exactly at the seam, independent of author key order', () => {
   const {inspection, bundle} = compileCourt(region, court);

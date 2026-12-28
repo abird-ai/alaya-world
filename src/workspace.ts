@@ -2,21 +2,14 @@ import {closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, openSyn
   realpathSync, unlinkSync, watch, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {CourtError, slug} from './compiler.ts';
-import {compileCourt} from './court/compile.ts';
+import {pack} from './court/compile.ts';
+import {draw, regionalSource, sourceLimit} from './regional.ts';
 import {readNetwork} from './city/streets/service.ts';
 import {checkElevation} from './city/streets/survey.ts';
 import {compileSectors} from './sectors/compile.ts';
 import {digest, type ObjectRef} from './sectors/builder.ts';
 import {joinAreas} from '../packages/sdk/src/areas.ts';
-import {z} from 'zod';
 import {compileCity, cityPackage} from './city/compile.ts';
-import {compileWaterfront} from './court/waterfront.ts';
-import {compileResidential} from './court/residential.ts';
-
-const walkSources = z.strictObject({
-  districts: z.record(slug, slug),
-  notices: z.strictObject({mapData: z.string().min(1).max(512), scope: z.string().min(1).max(512)}),
-});
 
 export const operations = {
   inspect: 'Inspect a district preview: frame, bounds, features, anchors, attribution and compiled identity.',
@@ -52,15 +45,6 @@ function read(path: string, limit: number) {
   }
 }
 
-function json(dir: string, file: string, folder?: string) {
-  try {
-    const bytes = read(join(folder ? directory(dir, folder) : dir, file), 64 * 1024);
-    return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)) as unknown;
-  } catch {
-    throw new CourtError((folder ? folder + '/' : '') + file + ': expected local UTF-8 JSON up to 64 KiB');
-  }
-}
-
 function save(root: string, name: string, bundle: Buffer) {
   try { mkdirSync(join(root, 'exports')); }
   catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
@@ -85,22 +69,16 @@ export function workspace(path: string) {
     if (!slug.safeParse(district).success) throw new CourtError('Expected a district slug');
     return directory(directory(root, 'districts'), district);
   }
+  const regional = regionalSource(path => {
+    const parts = path.split('/'), file = parts.pop()!;
+    return read(join(parts.reduce(directory, root), file), sourceLimit);
+  });
+  function compileWalk(walk: ReturnType<typeof regional.court>) {
+    return pack(draw(walk, walk.map ? digest(walk.map) : ''));
+  }
   function compile(district: string) {
-    try {
-      const dir = districtDirectory(district);
-      const region = json(root, 'region.json'), layout = json(dir, 'court.json');
-      if (layout && typeof layout === 'object' && 'kind' in layout) {
-        const map = () => read(join(dir, 'osm.geojson'), 64 * 1024);
-        if (layout.kind === 'waterfront-layout') return compileWaterfront(region, district, layout, map());
-        if (layout.kind === 'residential-layout') {
-          const family = slug.safeParse('family' in layout && layout.family);
-          if (!family.success) throw new CourtError('Expected a regional library slug');
-          const library = directory(directory(root, 'library'), family.data);
-          return compileResidential(region, district, layout, map(), json(library, 'family.json'));
-        }
-      }
-      return compileCourt(region, layout);
-    } catch (error) {
+    try { return compileWalk(regional.court(district)); }
+    catch (error) {
       if (error instanceof CourtError) throw error;
       throw new CourtError('Check the local district and file permissions');
     }
@@ -125,74 +103,9 @@ export function workspace(path: string) {
       if (!name || name === 'court.json' || name === 'osm.geojson') changed();
     });
   }
-  function walkFiles(district:string) {
-    const parsed = walkSources.safeParse(json(districtDirectory(district), 'walks.json'));
-    if (!parsed.success) throw new CourtError('Expected walk districts and notices in walks.json');
-    return parsed.data;
-  }
   function city(district: string) {
-    const dir = districtDirectory(district);
-    // Only declared slots can read a file. Even nested components resolve
-    // from the district root, never relative to the including file.
-    function fields(value: unknown): Record<string,unknown> {
-      return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string,unknown> : {};
-    }
-    function components(parent: unknown, ...slots: string[]) {
-      const record = fields(parent);
-      for (const slot of slots) {
-        const file = record[slot];
-        if (typeof file !== 'string') continue;
-        const match = /^(?:([a-z][a-z0-9-]{0,47})\/)?([a-z][a-z0-9-]{0,47}\.json)$/.exec(file);
-        if (!match) throw new CourtError(slot + ': expected file.json or folder/file.json');
-        record[slot] = json(dir, match[2], match[1]);
-      }
-    }
-    const source = json(dir, 'city.json');
-    const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
-    const art=fields(fields(source).art);
-    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','fleet','waterscape','stands','overlooks','marquees','gateways','squares','gatherings','cover','streetcar','bayTour','overpass','parade','railway','river','streetLife','tram','civic','oldTown','harbour','fabric','boulevard','precinct','townscape',
-      'depot','greenway','exposition','conservatory','skyrail','roadstead','memorial','leisure');
-    for(const slot of ['civic','harbour']){
-      const drawings=fields(fields(art[slot]).drawings);
-      if(Object.keys(drawings).length>20)throw new CourtError('Too many '+slot+' drawings');
-      components(drawings,...Object.keys(drawings));
-    }
-    components(art.tram,'tracks','spans');
-    components(art.roofProfiles,'profiles');
-    components(art.ridges,'bands');
-    components(art.landmarks,'walls','buildings');
-    // One explicit region-local library member, never an include chain.
-    const entries=Object.values(fields(art.details));
-    if(entries.length>32)throw new CourtError('Too many details');
-    for(const entry of entries){
-      const model=fields(entry).model;
-      if(typeof model!=='string')continue;
-      const match=/^library\/([a-z][a-z0-9-]{0,47})\/([a-z][a-z0-9-]{0,47}\.json)$/.exec(model);
-      if(!match)throw new CourtError('Expected library/family/model.json');
-      fields(entry).model=json(directory(root,'library'),match[2],match[1]);
-    }
-    components(layout,'airport','shopfront','coast','inland','marina','downtown','botanic','fort','lakeside');
-    const shops=fields(fields(layout).shopfronts);
-    if(Object.keys(shops).length>32)throw new CourtError('Too many shopfronts');
-    components(shops,...Object.keys(shops));
-    for(const shop of Object.values(shops))components(shop,'fittings');
-    components(fields(layout).airport,'atrium','fitout');
-    components(fields(layout).marina,'parkway','shoppes');
-    components(fields(layout).peninsula,'span','survey','terrain');
-    components(fields(fields(layout).peninsula).span,'toll');
-    components(fields(fields(layout).peninsula).skyline,'buildings');
-    components(layout,'elevation','parkland','borders','service','marketHall');
-    // Resolve both companions from the selected walk, never from a second
-    // district or family path supplied by the city.
-    let estate;
-    if (fields(layout).estate==='apex') {
-      const id=walkFiles(district).districts.apex, walk=compile(id);
-      if (walk.summary.reader!==3) throw new CourtError('Expected residential walk');
-      const family=slug.parse(JSON.parse(walk.payload).family.id);
-      const library=directory(directory(root,'library'),family);
-      estate={walk,exterior:json(library,'exterior.json'),garden:json(districtDirectory(id),'garden.json')};
-    }
-    return compileCity(json(root, 'region.json'), district, source, json(dir, 'places.json'), layout,estate);
+    const {region, source, entries, layout, estate} = regional.city(district);
+    return compileCity(region, district, source, entries, layout, estate && {...estate, walk: compileWalk(estate.walk)});
   }
   // The CLI caller owns both paths. A region supplies only data, never
   // commands, filenames or URLs to fetch during assembly.
@@ -231,7 +144,7 @@ export function workspace(path: string) {
     }
     let walks: string | undefined;
     if (source.walks.length) {
-      const {districts, notices} = walkFiles(district);
+      const {districts, notices} = regional.walkFiles(district);
       const destinations: Record<string, string> = source.layout?.estuary?.walks ?? {};
       if (Object.keys(districts).length !== source.walks.length) throw new CourtError('Wrong walk count');
       const entries = source.walks.map(role => {

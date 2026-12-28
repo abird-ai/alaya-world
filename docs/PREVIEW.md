@@ -4,6 +4,57 @@ Use the [Promontory guest preview](#promontory-guest-preview) or
 [local Solo tools](COURTS.md). Hosted draft storage, sharing and managed
 browsers remain planned.
 
+## Open a regional folder
+
+The [workbench](../workbench/index.html) is a build input, **not** the
+finished page. From a trusted World dev.123 checkout with frozen dependencies,
+use Bun 1.4.5 once to make the portable page outside your regional source:
+
+```sh
+bun --no-env-file --no-install tools/workbench.ts /absolute/new-workbench.html
+```
+
+Open the **built** file locally in Chromium. It also works from a trusted
+dedicated HTTPS origin. No install, login or network needed to use the file.
+The page contains the compiler, the World and Zod licences and a fictional
+starter, not a regional checkout. Only open trusted copies: a page with folder
+access can see private files.
+
+1. **Start independently:** use **Get the starter files**. Save the registry
+   reference as `region.json` and the original layout as
+   `districts/orchard/court.json` under one folder. Change the paving or
+   screens. This is a fictional example, not a claim on land or permission
+   to change a registered region.
+2. **Or improve an existing place:** use an authorized local checkout or fork.
+   Start with `districts/singapore` in the SG root or
+   `districts/san-francisco` in the US root. Keep the registered upstream
+   in `region.json`, even in a renamed checkout. Edit one group. For example,
+   change a colour in `art.palettes.promontoryWalk` or `art.palettes.gatePlaza`
+   in the district's `city.json`. Keep place IDs, survey references, areas,
+   contacts and neighbours fixed for a presentation edit.
+3. **Open regional folder** at the root with `region.json`, choose a district
+   and **Build draft**. Re-select the folder after saving an edit. Consecutive
+   builds of the same city compare every compiled part, including the shared
+   root. The examples above should change only `sg/marina-bay` or
+   `sf/golden-gate`. A failed replacement leaves the last good download intact.
+4. **Save** the output. A court is a file for a compatible reader. Only
+   [Promontory](#promontory-guest-preview) has a hosted walk here; using it
+   requires explicitly selecting the saved file in that tab. A city is
+   [compact City 1 data](#preview-a-compiled-city-in-solo), not a playable
+   distribution. The workbench does not fetch surveys, assemble streets,
+   run Blender or connect to Live. The city and its standalone walks are
+   different targets. A city build does not rebuild the Promontory walk.
+5. **Clear draft** or reload to drop the snapshot, result and comparison.
+   This does not erase downloads. Submit source, licence, credits and a short
+   description for review, not the generated file.
+
+The browser enumerates folder names. The worker reads only declared JSON
+and GeoJSON dependencies, never Git history, scripts, URLs or credentials.
+One root, ≤20,000 files, ≤128 district entries, ≤64 KiB per input, ≤4 MiB of
+reads per build, 30 s timeout. No upload, storage grant, background watch
+or Git fetch. Use the CLI for larger trees, unsupported browsers, watch or
+repeatable builds. The trusted release compiler remains separate.
+
 ## Promontory guest preview
 
 For contributors with authorized Singapore source. The download contains
@@ -40,8 +91,10 @@ guest origin is qualified. No other geography, publication or Live grant.
 ## Preview a compiled city in Solo
 
 For a text, paint or [local model](CITIES.md#replaceable-local-models) edit,
-use the matching portable Solo host, trusted World dev.57 CLI and a local regional checkout. From outside
-the source tree, compile one file into your private work directory:
+use a portable Solo host built for the **same baseline** and the corresponding
+World compiler. A public release may be older than the regional checkout.
+Do not substitute it or relax its checks. Use the workbench's downloaded
+city file, or compile from outside the source tree:
 
     alaya-world --workspace "$region" package singapore > "$work/city.bin"
     bun --no-env-file --no-install "$host/serve.js" --city "$work/city.bin"
@@ -95,7 +148,7 @@ code. A new kind of interaction requires a supported application capability.
 
 | Method | What opens | Requirements |
 | --- | --- | --- |
-| Open local world | A compiled bundle selected from your device | First implementation; no account, push or upload |
+| Open local world | A compiled bundle selected from your device | CLI or [browser folder build](#open-a-regional-folder); no account, push or upload |
 | Connect local build | Successive builds from an explicitly paired local tool | [Local watch](COURTS.md#watch-one-district) or [Promontory guest pairing](#promontory-guest-preview) |
 | Open draft or fork build | An immutable hosted preview artifact | Optional hosting/account; no PR required |
 

@@ -917,7 +917,10 @@ test('assembly and sector rejoin require the complete pinned local inputs', asyn
     writeFileSync(join(dir, 'city.json'), JSON.stringify({...map, packs, areas:{pier:['art.facades']}}));
     const run = workspace(root), output = join(root, 'selection');
     expect(run.assemble('sample', root, output).key).toBe('sample');
-    expect(readFileSync(join(output, 'city.json')).equals(cityPackage(run.city('sample')))).toBe(true);
+    const {buildDraft} = await import('../src/browser.ts');
+    const draft = await buildDraft(path => readFileSync(join(root, path)), 'sample', 'city');
+    expect(readFileSync(join(output, 'city.json')).equals(draft.data)).toBe(true);
+    expect(draft.data).toEqual(cityPackage(run.city('sample')));
     expect(() => run.assemble('sample', root, output)).toThrow(/fresh/);
     const candidate = join(root,'candidate'), copy = join(root,'copy');
     run.sectors('sample',root,candidate);

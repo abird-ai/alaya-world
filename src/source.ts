@@ -1,5 +1,7 @@
 // Authoring metadata only. This module is not a runtime world-pack reader.
-import assert from 'node:assert/strict';
+function assert(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new Error(message);
+}
 
 export interface SourceRegion {
   id: string;

@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {pack} from './compile.ts';
 import {registered, slug} from '../compiler.ts';
-import {check, distance, identity, node, perimeter, projectLayer, round, way} from './singapore.ts';
+import {check, distance, identity, mapDigest, node, perimeter, projectLayer, round, way} from './singapore.ts';
 
 const colour = z.string().regex(/^#[a-fA-F0-9]{6}$/).transform(s => parseInt(s.slice(1), 16));
 const coord = z.number().min(-120).max(120);
@@ -27,13 +27,17 @@ export const residentialFamily = z.strictObject({
 });
 
 export function compileResidential(metadata:unknown, district:string, source:unknown, bytes:Uint8Array, model:unknown) {
+  return pack(drawResidential(metadata, district, source, bytes, model, mapDigest(bytes)));
+}
+
+export function drawResidential(metadata:unknown, district:string, source:unknown, bytes:Uint8Array, model:unknown, actual:string) {
   const region = registered(metadata);
   const layout = residentialLayout.safeParse(source), asset = residentialFamily.safeParse(model);
   check(layout.success, 'court.json: invalid residential layout');
   check(asset.success && asset.data.id === layout.data.family, 'Check the residential family and credit');
   const {destination, name, frame, mapSha256, court, walk, beds, joins} = layout.data, family = asset.data;
   check(region.id === layout.data.region && destination === 'sg-' + district, 'District identity mismatch');
-  const {shape, projection, provenance} = projectLayer(region.id, district, frame, mapSha256, bytes);
+  const {shape, projection, provenance} = projectLayer(region.id, district, frame, mapSha256, bytes, actual);
   const [west,east,north,south] = court;
   const fits = (p:{x:number;z:number}) => p.x>west && p.x<east && p.z>north && p.z<south;
   check(walk.every(fits) && beds.every(fits), 'Design outside study');
@@ -81,8 +85,8 @@ export function compileResidential(metadata:unknown, district:string, source:unk
   check(blocks.reduce((n,b)=>n+perimeter(b.points)*b.levels,0)<=36000, 'Residential facade budget exceeded');
   const body = JSON.stringify({schema:1,reader:3,kind:'residential',destination,name,frame:projection,provenance,
     family,blocks:blocks.map(({area,...block})=>block),court,walk,beds});
-  const bundle = pack(body,3,region.id,destination,frame.id);
   const buildings=blocks.map(({way,number,levels,area})=>({way,number,levels,area,
     designHeight:round(family.baseHeight+(levels-1)*family.pitch+family.parapet)}));
-  return {...bundle,inspection:{...bundle.summary,provenance,family:family.id,court,walk,walkMetres:round(metres),buildings,shared}};
+  return {body, reader: 3, region: region.id, destination, frame: frame.id,
+    inspection: {provenance,family:family.id,court,walk,walkMetres:round(metres),buildings,shared}};
 }

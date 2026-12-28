@@ -34,7 +34,7 @@ import {roofModels} from './downtown/roofs.ts';
 import {scenic} from './spans.ts';
 import {suspension, crossingModels} from './peninsula/spans.ts';
 import {waterfrontArt,waterfrontFootprints,waterfrontModels} from './marina/waterfront.ts';
-import {digest} from '../sectors/builder.ts';
+import {digest} from '../court/compile.ts';
 import {readEstate} from './estate.ts';
 import {readPavilion} from './inland/pavilion.ts';
 import {readConcert} from './inland/concert.ts';
@@ -206,6 +206,11 @@ interface EstateSource {
 // A city describes a selection. No input can supply a module, asset URL, Live room or publication head.
 export function compileCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown,
   design?: EstateSource) {
+  return buildCity(region, district, source, entries, layout, design && {...design, payloadRoot: digest(design.walk.payload)});
+}
+
+export function buildCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown,
+  design?: EstateSource & {payloadRoot: string}) {
   const owner = registered(region);
   const input = parse(city, source, 'city.json');
   const island=input.scene==='estuary'||input.scene==='singapore';
@@ -398,7 +403,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
     try {
       const {reader,destination,family,blocks}=JSON.parse(payload);
       if (reader!==3 || destination!==summary.destination) throw new CourtError('Mismatched estate body');
-      estate=readEstate({schema:1,root:summary.root,exterior,garden},digest(Buffer.from(payload)),family,blocks.length,drawings.estate);
+      estate=readEstate({schema:1,root:summary.root,exterior,garden},design.payloadRoot,family,blocks.length,drawings.estate);
     } catch(e) { throw new CourtError(String(e)); }
   }
   if (site?.estuary) {

@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
+import {digest} from './compile.ts';
 import {svy21} from '../earth/svy21.ts';
 import type {Point} from '../earth/frame.ts';
 
@@ -41,8 +42,13 @@ export function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new CourtError(message);
 }
 
-export function projectLayer(region:string, district:string, frame:z.infer<typeof identity.frame>, mapSha256:string, bytes:Uint8Array) {
-  check(bytes.length <= 65536 && new Bun.CryptoHasher('sha256').update(bytes).digest('hex') === mapSha256,
+export function mapDigest(bytes: Uint8Array) {
+  check(bytes.length <= 65536, 'osm.geojson: expected at most 64 KiB');
+  return digest(bytes);
+}
+
+export function projectLayer(region:string, district:string, frame:z.infer<typeof identity.frame>, mapSha256:string, bytes:Uint8Array, actual:string) {
+  check(bytes.length <= 65536 && actual === mapSha256,
     'osm.geojson: source changed; review map revision and overrides');
   let value: unknown;
   try { value = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)); }
