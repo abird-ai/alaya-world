@@ -11,7 +11,7 @@ country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
 The public page runs dev.125. For a portable editor use a trusted World
-dev.126 checkout with frozen dependencies and Bun 1.4.5. Build outside
+dev.128 checkout with frozen dependencies and Bun 1.4.5. Build outside
 your regional source:
 
 ```sh
@@ -72,7 +72,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Walk a city edit
 
-Use a trusted dev.126 workbench paired with a separate Solo city preview.
+Use a trusted dev.128 workbench paired with a separate Solo city preview.
 For example, if the matching preview is already running locally on 4291:
 
 ```sh
@@ -84,15 +84,22 @@ The option only adds a link. It does not start a server, supply surveys
 or transfer data. Without it, you can still edit, build and save source.
 
 1. Open your authorized Singapore or US repository and build **Singapore**
-   or **San Francisco**. Under **Edit a source file**, choose the district's
-   `city.json` → **Edit here**. Change **Promontory paving** or **Golden
-   Gate toll plaza**. These are the city path and booths, not the separate
-   court or bridge spans. **Build edit** checks your temporary source.
+   or **San Francisco**. Under **Edit a source file**, choose a file →
+   **Edit here**. Try one change, then **Build edit**:
+   - `city.json`: change **Promontory paving** or **Golden Gate toll plaza**.
+   - `art/details.json`: choose **Drawing by place** → **Find drawing**.
+     Edit only `model.parts`. For Singapore's `crest-lamp`, change all four
+     `sides` counts from 8 to 10. For San Francisco's `toll-canopy`, remove
+     the final box and its preceding comma. The finder highlights the name
+     without changing the source. You can also navigate the JSON directly.
 2. **Save city package** → **Open Solo city preview**. Choose that `.bin`
    there. Check the city, changed parts and SHA-256 against the result.
-   Only existing palette colours in a matching city (≤1 MiB) can change.
-   An incompatible file leaves your last good choice available.
-3. **Walk draft**. Look for **Solo · Draft**. **More → Undo draft** reopens
+   The matching preview accepts palette colours and existing Detail drawings
+   (whole city ≤1 MiB). Keep the version, bounds, budget, paint slots and
+   placement unchanged. Older previews accept only colours. An incompatible
+   file leaves your last good choice available.
+3. Check **Start at** (Marina Barrage or Golden Gate · Toll plaza for the
+   examples). **Walk draft**. Look for **Solo · Draft**. **More → Undo draft** reopens
    the original at the selected start, not at your last step. Reload or
    leave the city to drop the edit. **Open city draft** starts over.
 4. Back in the editor, **Submit for review → Save edited source** saves

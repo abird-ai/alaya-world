@@ -215,6 +215,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.126: [local edit and Solo review](docs/PREVIEW.md#walk-a-city-edit).
   Walk and undo Singapore and San Francisco repaints on pinned geography.
   Save source separately and link to manual branch comparison.
+- [x] Dev.128: find drawings by place, edit parts and try the result on
+  existing mounts in the paired Solo preview. Lamp and toll canopy edits
+  changed the drawing, not the walk. No new SDK capability.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

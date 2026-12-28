@@ -111,6 +111,11 @@ editions assembled offline with unchanged survey packs. Shared display
 budget and contact bounds checked. World checks and 75 tests passed.
 No SDK change or publication.
 
+World dev.128: [Find drawing](../../../docs/PREVIEW.md#walk-a-city-edit)
+and edit parts on approved mounts. Offline Chromium saved the Marina
+Barrage lamp and Golden Gate canopy edits. Walk and undo preserved
+entry, camera and access. World checks and 75 tests passed. No hosting.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

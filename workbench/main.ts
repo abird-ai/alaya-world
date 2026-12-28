@@ -105,7 +105,7 @@ function show(draft: Draft, replacement?: string, file?: File) {
     draft.region === 'earth/us' && draft.destination === 'san-francisco');
   cityPreview.hidden = !preview;
   document.querySelector('#next')!.textContent = preview ?
-    'Save the city file and choose it in Solo. The preview accepts matching city palettes only. More → Undo draft restores the original.' : guest ?
+    'Save the city file and choose it in Solo. Try palette colours or redraw parts in art/details.json. Keep each drawing within its original bounds and budget. More → Undo draft restores the original.' : guest ?
     'Save your file, then choose it in the Promontory preview. The preview checks the frame before entry.' :
     draft.kind === 'city' ? 'City data only. Use a matching local Solo host with --city for supported edits. No streets or surveys are included.' :
     'Use a matching local Solo court preview. This draft cannot enter the hosted Promontory preview.';

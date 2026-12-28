@@ -118,6 +118,11 @@ pre{font-size:.77rem}
       <p id="temporary">One file at a time. Your original files stay untouched.</p>
       <div id="editor" hidden>
         <label id="swatch" hidden><input type="color" id="colour"><span></span></label>
+        <div id="drawings" hidden>
+          <label for="drawing">Drawing by place</label>
+          <select id="drawing"></select>
+          <button type="button" class="secondary" id="findDrawing">Find drawing</button>
+        </div>
         <label for="source">Source · UTF-8 JSON, up to 64 KiB</label>
         <textarea id="source" rows="9" maxlength="65536" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no"></textarea>
         <button type="button" id="apply">Build edit</button>
