@@ -1,8 +1,41 @@
 # Experience your world in Ālaya
 
-Status: [local court compilation and paired control](COURTS.md) work with
-a matching loopback application. The hosted workflow, draft sharing and
-managed browsers described below are planned, not available services.
+Use the [Promontory guest preview](#promontory-guest-preview) or
+[local Solo tools](COURTS.md). Hosted draft storage, sharing and managed
+browsers remain planned.
+
+## Promontory guest preview
+
+For contributors with authorized Singapore source. The download contains
+tools, not the region. Use **Bun 1.4.5** and a trusted directory outside
+the regional checkout. No install or preview account.
+
+1. [Download the dev.122 SDK, CLI and MCP ZIP](https://alaya-world.pvl.workers.dev/alaya-world-0.1.0-dev.122-promontory-2e268ce41088774f.zip).
+   World source: `711c6b5baedb8558b34be5cabbeb608efcb2c17c`.
+   Verify SHA-256 **before extracting or running**:
+   - ZIP: `2e268ce41088774f584f20819bc5ab28db8d1ecc1d8137669634c6b6ad362b50`
+   - `alaya-world.js`: `b19fe7c0f437b657287074076a32ee690a4c8cb448718d7aab1bff3a3cb87975`
+2. Keep the notices with the command. Set `tool` to its absolute path
+   and `region` to the regional root. Check the version and pinned origin:
+
+   ```sh
+   bun --no-env-file --no-install "$tool" --help
+   bun --no-env-file --no-install "$tool" --workspace "$region" build promontory
+   ```
+
+3. Open [Preview Promontory](https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&guest=1),
+   choose the printed `exports/<root>.court` file and enter. Edit the paving
+   colour in `districts/promontory/court.json`, rebuild and use **Open draft**.
+   Compare the root and paving. The renderer reads the file in this tab;
+   it does not save or upload it. Reload starts empty. Normal application
+   assets may be cached.
+4. For [paired control](COURTS.md#connect-your-own-browser) or
+   [watch](COURTS.md#watch-one-district), set `app=https://alaya-guest.pvl.workers.dev`
+   and start from the local connector instead. Enter the code only on
+   loopback. Approve one tab. Your MCP host may receive captures.
+
+The guide in the ZIP predates hosted qualification. Only this matching
+guest origin is qualified. No other geography, publication or Live grant.
 
 ## Preview a compiled city in Solo
 
@@ -31,7 +64,7 @@ Use one regional world repository and its pinned public build tools to create
 content. Experience the result in the official hosted Ālaya application, with
 its actual characters, movement, camera and supported interactions. You do not
 need access to the private application source or a checkout of the central
-tooling repository once the public SDK has been released.
+tooling repository when using the pinned kit.
 
 The SDK owns authoring, compilation, validation and inspection. The official
 application is the primary experiential preview. An optional public inspector
@@ -63,7 +96,7 @@ code. A new kind of interaction requires a supported application capability.
 | Method | What opens | Requirements |
 | --- | --- | --- |
 | Open local world | A compiled bundle selected from your device | First implementation; no account, push or upload |
-| Connect local build | Successive builds from an explicitly paired local tool | [Local court watch](COURTS.md#watch-one-district) today; hosted pairing planned |
+| Connect local build | Successive builds from an explicitly paired local tool | [Local watch](COURTS.md#watch-one-district) or [Promontory guest pairing](#promontory-guest-preview) |
 | Open draft or fork build | An immutable hosted preview artifact | Optional hosting/account; no PR required |
 
 Local file selection reads the selected bytes in the browser. Uploading is a

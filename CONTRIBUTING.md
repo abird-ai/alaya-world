@@ -32,15 +32,13 @@ permission to copy photographs, scans or models.
 
 ## Preview before a PR
 
-The planned workflow lets you build uncommitted local source and open the result
-in the official hosted application using only this public tooling and your
-regional checkout. You do not need private application source, an account, a
-commit or a push to experience a local build.
+If you have the Singapore source, try the [Promontory guest preview](docs/PREVIEW.md#promontory-guest-preview).
+Build and open an uncommitted walk with the public contributor kit.
+You need no application checkout, preview account, commit, push or PR.
+Access to the regional repository is separate.
 
-The SDK/CLI/MCP surface will let your AI use the same build and preview controls,
-preferably through Histate/aw or another supported MCP host. Use your own browser
-for the local path; a managed browser is an optional paid capability. Account
-creation becomes useful for hosted drafts, sharing and contribution identity.
+The CLI and MCP server use the same local compiler. Use your own browser
+for control. Managed browsers, hosted drafts and sharing remain planned.
 
 See [preview](docs/PREVIEW.md) and [SDK/MCP](docs/SDK_MCP.md).
 

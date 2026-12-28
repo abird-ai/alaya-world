@@ -1,7 +1,8 @@
 # Local outdoor previews
 
 Development tools `@alaya/world` · Bun 1.4.5 · readers 1–3. Not a registry
-release. No hosted service, sign-in, upload or geographic authority.
+release. The dev.122 guest build pairs with a separate hosted renderer.
+No sign-in, draft upload or geographic authority.
 
 ## Use one regional workspace
 
@@ -164,12 +165,16 @@ bun --no-env-file --no-install tools/contributor.ts /absolute/new-kit
   use the exact pinned origin as `app` below **instead** of opening the page.
   Only the local connector talks to the local tools. Confirm both ends;
   code running on the selected renderer origin can see your draft.
-  No hosted destination is currently qualified.
+  Only the Promontory kit pins `https://alaya-guest.pvl.workers.dev`.
+  Use the published ZIP and verify its checksum independently.
 
 ## Connect your own browser
 
-Use a matching portable Solo application on the same machine, not the
-public website. From beside its `serve.js` and `public/`, run:
+For the dedicated Promontory kit, set `app=https://alaya-guest.pvl.workers.dev`
+and skip to step 1. Never use the public game.
+
+For loopback, use a matching portable Solo application on the same machine.
+From beside its `serve.js` and `public/`, run:
 
 ```sh
 bun --no-env-file --no-install serve.js --host 127.0.0.1 --port 0

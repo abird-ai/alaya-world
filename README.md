@@ -55,9 +55,10 @@ or inspect [court layouts](docs/COURTS.md). A matching local Solo app
 supports [paired browser control](docs/COURTS.md#connect-your-own-browser)
 and [watching one district](docs/COURTS.md#watch-one-district).
 
-The [roadmap](ROADMAP.md) covers a published SDK and previewing uncommitted
-work in the hosted app. Neither is available yet. The app runs without
-cloning this repository or any regional source.
+For the Singapore Promontory study, [download the dev.122 kit](docs/PREVIEW.md#promontory-guest-preview)
+and open an uncommitted walk in your browser. You need access to the
+regional source, not the private app. The [guest renderer](https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&guest=1)
+does not upload your walk. Other hosted workflows remain on the [roadmap](ROADMAP.md).
 
 ## Source map
 

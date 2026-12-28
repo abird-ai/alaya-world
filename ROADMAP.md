@@ -198,13 +198,15 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   with demonstrated uses. Keep host and geographic adapters outside the core.
 - [x] [Pack the SDK, CLI and MCP](docs/COURTS.md#pack-a-contributor-kit)
   with notices, checksums and an optional build-time guest origin.
-- [ ] Distribute the pinned public tool and qualify the official hosted
-  preview from one regional checkout. Neither is public yet.
+- [x] Distribute the [dev.122 tool and guest renderer](docs/PREVIEW.md#promontory-guest-preview)
+  for Promontory. Signed-out download, isolated SDK/CLI parity, real
+  paving edits, exact downloads, watch and stdio MCP control passed with
+  regional inputs alone. No published regional source or draft storage.
 - [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):
   approval, uncommitted edits, walking, capture, cancellation and takeover.
   Nine SDK tests; two MCP protocol versions and aw text/handle execution
   with a local fixture. No release, hosted or model-vision claim.
-- [ ] Qualify hosted-app access and authorized model-visible captures.
+- [ ] Qualify wider hosted-app access and authorized model-visible captures.
 - [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.
 - [ ] Compile and qualify one outdoor pedestrian pilot.
 - [ ] Add optional hosted drafts, exact fork/PR previews and trusted publication;
