@@ -32,8 +32,8 @@ permission to copy photographs, scans or models.
 
 ## Preview before a PR
 
-[Choose a place](docs/PREVIEW.md#open-a-regional-folder) to find its repository
-or start a public proposal. Open your own local folder or files to build an
+[Choose a place](https://alaya.town/build) to find its repository or start a
+public proposal. [Open your local folder or files](docs/PREVIEW.md#open-a-regional-folder) to build an
 independent example. For an existing city, build the original and try a
 replacement file without modifying the checkout.
 Propose new areas and shared boundaries with the regional owner first.

@@ -10,6 +10,16 @@ export interface Selection {
   kind: 'court' | 'city';
 }
 
+// Chromium's opaque blob worker lacks Web Crypto. Use its owning secure
+// document, not a second hashing implementation or a network service.
+function pageDigest(bytes: Uint8Array<ArrayBuffer>) {
+  return new Promise<ArrayBuffer>(resolve => {
+    const {port1, port2} = new MessageChannel();
+    port1.onmessage = ({data}) => { port1.close(); resolve(data); };
+    self.postMessage({digest: bytes}, {transfer: [port2]});
+  });
+}
+
 self.onmessage = async ({data}: MessageEvent<Selection>) => {
   try {
     const reader = new FileReaderSync();
@@ -24,7 +34,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
       const bytes = new Uint8Array(reader.readAsArrayBuffer(file));
       if (bytes.length !== file.size) throw new CourtError('File changed. Choose the source again.');
       return bytes;
-    }, data.district, data.kind);
+    }, data.district, data.kind, crypto.subtle ? undefined : pageDigest);
     self.postMessage({draft, inputs: [...inputs].sort()}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :

@@ -187,8 +187,19 @@ function compile(file?: File) {
     workerURL = URL.createObjectURL(new Blob([__WORKER__], {type: 'text/javascript'}));
     const worker = active = new Worker(workerURL);
     worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
-    worker.onmessage = ({data}: MessageEvent<{draft: Draft; inputs: string[]} | {error: string}>) => {
+    worker.onmessage = async ({data, ports}: MessageEvent<
+      {draft: Draft; inputs: string[]} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
+    >) => {
       if (worker !== active) return;
+      if ('digest' in data) {
+        try {
+          const hash = await crypto.subtle.digest('SHA-256', data.digest);
+          if (worker === active) ports[0].postMessage(hash);
+        } catch {
+          if (worker === active) fail('Cannot verify this build. Try the CLI instead.');
+        } finally { ports[0]?.close(); }
+        return;
+      }
       if ('error' in data) return fail(data.error);
       stop();
       if (!replacement) {
@@ -243,7 +254,9 @@ patch.onchange = () => {
 clear.onclick = () => { reset(); country.focus(); };
 window.addEventListener('pagehide', reset);
 reset();
-if (!window.isSecureContext || !crypto.subtle || !window.Worker) {
+if (window.location.hostname === 'alaya.town' && self.origin !== 'null') {
+  status.textContent = 'Local files disabled: the workbench needs an isolated page. Reload or use the CLI.';
+} else if (!window.isSecureContext || !crypto.subtle || !window.Worker) {
   status.textContent = 'Open the downloaded page locally or use HTTPS. You can also use the CLI below.';
 } else {
   files.disabled = sample.disabled = false;

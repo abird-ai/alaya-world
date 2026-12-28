@@ -6,19 +6,23 @@ browsers remain planned.
 
 ## Open a regional folder
 
-The [workbench](../workbench/index.html) is a build input, **not** the
-finished page. From a trusted World dev.124 checkout with frozen dependencies,
-use Bun 1.4.5 once to make the portable page outside your regional source:
+[Open the workbench](https://alaya.town/build) in Chromium. Pick a city or
+country or open your own files. No install or sign-in. After loading, the
+page can compile offline. It does not fetch your repository or upload drafts.
+
+For a portable copy, use a trusted World dev.125 checkout with frozen
+dependencies and Bun 1.4.5. Build outside your regional source:
 
 ```sh
 bun --no-env-file --no-install tools/workbench.ts /absolute/new-workbench.html
 ```
 
-Open the **built** file locally in Chromium. It also works from a trusted
-dedicated HTTPS origin. No install, login or network needed to use the file.
-The page contains the compiler, the World and Zod licences and a fictional
-starter, not a regional checkout. Only open trusted copies: a page with folder
-access can see private files.
+Open the **built** file locally, not the [template](../workbench/index.html).
+It contains the compiler, World and Zod licences and a fictional starter,
+not a regional checkout. Use trusted copies: folder access can expose
+private files. At `alaya.town/build` the page requires a sandboxed opaque
+origin. It cannot read game storage. When the worker lacks Web Crypto, the
+owning page computes its checksums over a private message port.
 
 1. **Find a place** by city or country. The chooser links to the owning
    repository or district and starts a public World proposal with that place

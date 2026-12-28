@@ -210,8 +210,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   country and city shortcuts, local forks, manifests, loose layouts and
   single-file trials. Singapore and San Francisco changes matched CLI bytes
   in offline Chromium. No hosted city play.
-- [ ] Qualify the dedicated HTTPS entry and isolated in-city previews against
-  pinned geography. Keep arbitrary repository code out of the browser.
+- [x] Dev.125: isolate the [Build](https://alaya.town/build) page from game
+  storage. Verify in-browser compilation and downloads in the sandbox.
+- [ ] Qualify isolated in-city previews against pinned geography. Keep
+  arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.
 - [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.
 - [ ] Compile and qualify one outdoor pedestrian pilot.

@@ -15,7 +15,10 @@ checks, 74 World and 45 SDK tests passed. Offline Chromium (file and
 loopback HTTP): 13 regions, UK study, starter, loose Promontory inputs,
 SG/US repository builds and single-file repaints matched prior bytes.
 Wrong region and invalid replacement refused. No reviewed bytes replaced.
-Hosted city play, remote builds and publication remain separate.
+Dev.125: sandboxed [Build](https://alaya.town/build) entry. Offline Chromium
+blocked game storage; SG and US file and opaque-origin downloads matched.
+Both type checks and 74 World tests passed. Hosted city play, remote
+builds and publication remain separate.
 
 [World dev.107](../../../docs/CITIES.md#street-gatherings) adds bounded
 resident groups, surveyed ground cover, launch tours and streetcar data.

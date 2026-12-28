@@ -1,6 +1,6 @@
 # The Alaya Project - the live open world
 
-**[Explore Ālaya](https://alaya.town/explore) · [Propose a change](https://github.com/abird-ai/alaya-world/issues/new) · [Contribute](CONTRIBUTING.md)**
+**[Explore Ālaya](https://alaya.town/explore) · [Build a place](https://alaya.town/build) · [Propose a change](https://github.com/abird-ai/alaya-world/issues/new) · [Contribute](CONTRIBUTING.md)**
 
 Ālaya is a shared 3D world of real places. We want everyone who knows a
 place to be able to help build it, in the open. You might know where a
