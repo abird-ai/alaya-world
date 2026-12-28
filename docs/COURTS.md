@@ -6,11 +6,11 @@ release. No hosted service, sign-in, upload or geographic authority.
 ## Use one regional workspace
 
 Use the **single** `alaya-world.js` supplied for your regional revision.
-Run it from a trusted directory outside the region. Check `--help` against
-its expected version. No tools or application checkout, Git operation or
-regional install is needed. To prepare the file as a maintainer, run
-`bun install --frozen-lockfile --ignore-scripts` then `bun run build` in
-the trusted tools checkout and take `dist/alaya-world.js`.
+Check its SHA-256 against the maintainer's independently supplied digest
+**before** running it from a trusted directory outside the region. Check
+`--help` for the expected version and any pinned preview destination.
+No tools or application checkout, Git operation or regional install needed.
+Keep LICENSE and THIRD-PARTY-NOTICES.txt with the command.
 
 ```sh
 tool=/absolute/path/to/alaya-world.js
@@ -29,7 +29,9 @@ bun --no-install --no-env-file "$tool" --workspace "$region" build rain-court
   attribution and expanded part counts. Validate returns the compact identity.
   Build adds a workspace-relative `exports/<root>.court` path. Existing bytes
   must match. No Git state, model scripts, source URLs or network required.
-- SDK: import `workspace`, `compileCourt` or `courtLayout` from the package.
+- SDK: import `workspace`, `compileCourt` or `courtLayout` from the package
+  or directly from the packed `alaya-world.js` (dev.122+). Importing it
+  does not run a command, read a region or start a listener.
   `workspace(regionPath)('build', 'rain-court')` is the same operation.
   `compileCourt(regionJSON, layoutJSON)` returns summary, inspection and bundle
   bytes without writing. The physical root identifies **only** the emitted
@@ -138,6 +140,32 @@ aw mcp --mcp-stdio "world=$(command -v bun)" \
 
 The host owns execution grants. Discovery alone does not run tools.
 
+## Pack a contributor kit
+
+Maintainers only. In the trusted World checkout at the selected revision,
+use Bun 1.4.5 with frozen dependencies. The output directory must be new.
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun --no-env-file --no-install tools/contributor.ts /absolute/new-kit
+```
+
+- Distribute the complete kit. Provide its exact World commit and the
+  printed checksums independently. Schema paths in this guide refer to
+  that revision of [World](https://github.com/abird-ai/alaya-world).
+  The separate renderer is not inside the command.
+- Normal packs pair only with loopback. For a separately approved guest
+  rehearsal, append one dedicated HTTPS origin at **pack time**. Use the
+  same origin for the matching Solo renderer. No paths, ports or wildcards.
+  Never use the public game. This does not publish the tool or configure a host.
+- On that origin only, open `/sanctuary?solo=1&guest=1` and choose the
+  built Promontory file. The preview is local to the tab. An invalid
+  replacement leaves the previous walk available. For paired control,
+  use the exact pinned origin as `app` below **instead** of opening the page.
+  Only the local connector talks to the local tools. Confirm both ends;
+  code running on the selected renderer origin can see your draft.
+  No hosted destination is currently qualified.
+
 ## Connect your own browser
 
 Use a matching portable Solo application on the same machine, not the
@@ -156,7 +184,8 @@ It opens a fresh preview tab, not the default city. No browser debugging
 or paid session.
 
 1. Select the **trusted application origin** (HTTP on `127.0.0.1`,
-   `localhost` or `[::1]` with an explicit port; no paths). Use a fresh
+   `localhost` or `[::1]` with an explicit port, or the exact guest origin
+   of a [dedicated kit](#pack-a-contributor-kit); no paths). Use a fresh
    random 24–64 digit lower-case hex pairing code from a password manager.
    Supply it privately to the process, not in a tool argument, prompt,
    URL, repository or transcript. Example for a local Bash session:

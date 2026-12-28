@@ -1,13 +1,13 @@
 // Runs only on the SDK's private loopback origin. No page injection, browser
 // debugging, iframe permissions or application CSP exceptions are needed.
-export function connector(app: string, port: number) {
+export function connector(app: string, port: number, guest: boolean) {
   return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ālaya · Connect a preview</title>
 <style>body{background:#18332c;color:#f7eed8;font:16px/1.55 system-ui;margin:10vh auto;padding:1rem;max-width:26rem}h1{font:2rem Georgia}input,button{box-sizing:border-box;width:100%;padding:.8rem;margin:.5rem 0;font:inherit;border:0;border-radius:.6rem}button{background:#edcc95;color:#222;cursor:pointer}</style>
 <h1>Connect a Solo preview</h1>
 <p>Open ${app} in a new tab. Only allow control if you started these local tools yourself.</p>
-<form data-url="${app}/sanctuary?solo=1&amp;dev=court:1&amp;controller=${port}"><label>One-time pairing code<input type="password" required maxlength="64" autocomplete="off"></label><button>Open preview</button></form>
+<form data-url="${app}/sanctuary?solo=1&amp;${guest ? 'guest=1' : 'dev=court:1'}&amp;controller=${port}"><label>One-time pairing code<input type="password" required maxlength="64" autocomplete="off"></label><button>Open preview</button></form>
 <p role="status">Leave this connector open. Closing either tab ends control.</p>
 <script src="/connector.js"></script></html>`;
 }

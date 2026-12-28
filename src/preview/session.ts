@@ -1,9 +1,24 @@
 import {timingSafeEqual} from 'node:crypto';
+import {isIP} from 'node:net';
 import type {ServerWebSocket} from 'bun';
 import {z} from 'zod';
 import {CourtError, slug} from '../compiler.ts';
 import {connector, script} from './connector.ts';
 import type {workspace} from '../workspace.ts';
+
+export function guestOrigin(value: string): string {
+  const host = typeof value === 'string' ? URL.parse(value)?.hostname : undefined;
+  if (!host || value !== `https://${host}` || host.length > 253 || isIP(host) ||
+      !host.includes('.') || host.endsWith('.localhost') || host === 'alaya.town' ||
+      !host.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))
+    throw new CourtError('Expected a dedicated canonical HTTPS guest origin');
+  return value;
+}
+
+// Accept a build substitution only, never a runtime global.
+declare const __ALAYA_GUEST_ORIGIN__: string;
+export const pinnedGuestOrigin = typeof __ALAYA_GUEST_ORIGIN__ === 'undefined' || '__ALAYA_GUEST_ORIGIN__' in globalThis
+  ? undefined : guestOrigin(__ALAYA_GUEST_ORIGIN__);
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const handle = {session: z.uuid()};
@@ -57,8 +72,10 @@ type Peer = ServerWebSocket<undefined>;
 // One opt-in process, one trusted workspace and one tab. No arbitrary URLs,
 // paths, script evaluation, reconnection or durable screenshot store.
 export function createPreview(run: ReturnType<typeof workspace>, app: string, code: string) {
-  if (!/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):[1-9]\d{0,4}$/.test(app) || URL.parse(app)?.origin !== app)
-    throw new CourtError('Select a trusted HTTP loopback application origin with an explicit port');
+  const guest = pinnedGuestOrigin !== undefined && app === pinnedGuestOrigin;
+  if (!guest && (!/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):[1-9]\d{0,4}$/.test(app) || URL.parse(app)?.origin !== app))
+    throw new CourtError('Select a trusted HTTP loopback application origin with an explicit port' +
+      (pinnedGuestOrigin ? ' or the pinned HTTPS guest origin' : ''));
   if (!/^[a-f0-9]{24,64}$/.test(code)) throw new CourtError('Set ALAYA_WORLD_PAIR to a fresh 24–64 character lower-case hex code');
   let peer: Peer | undefined, session = '', closed = false, serial = 0;
   let image: {uri: string; blob: string; mimeType: string} | undefined;
@@ -104,7 +121,7 @@ export function createPreview(run: ReturnType<typeof workspace>, app: string, co
       if (url.pathname === '/favicon.ico') return new Response(null, {status: 204});
       if (url.pathname !== '/' && url.pathname !== '/connector.js') return new Response(null, {status: 404});
       const html = url.pathname === '/';
-      return new Response(html ? connector(app, srv.port!) : script, {headers: {
+      return new Response(html ? connector(app, srv.port!, guest) : script, {headers: {
         'Content-Type': (html ? 'text/html' : 'text/javascript') + '; charset=utf-8',
         'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src ws://" + host,

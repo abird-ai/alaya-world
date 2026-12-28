@@ -196,8 +196,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   The initial reader preloads the complete selected city.
 - [ ] Expand [portable operations](docs/ARCHITECTURE.md#authoring-packages-and-composition)
   with demonstrated uses. Keep host and geographic adapters outside the core.
-- [ ] Release a pinned public tool and open the official hosted application's
-  preview from one regional checkout. No release or hosted preview yet.
+- [x] [Pack the SDK, CLI and MCP](docs/COURTS.md#pack-a-contributor-kit)
+  with notices, checksums and an optional build-time guest origin.
+- [ ] Distribute the pinned public tool and qualify the official hosted
+  preview from one regional checkout. Neither is public yet.
 - [x] [One loopback browser adapter](docs/COURTS.md#connect-your-own-browser):
   approval, uncommitted edits, walking, capture, cancellation and takeover.
   Nine SDK tests; two MCP protocol versions and aw text/handle execution

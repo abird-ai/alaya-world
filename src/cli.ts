@@ -3,11 +3,10 @@ import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
 import {areaLimit} from '../packages/sdk/src/areas.ts';
 import {cityAreas, cityCatalog, cityCells, cityPackage, type compileCity, compilerVersion, CourtError, createPreview, operations, workspace, type Operation} from './index.ts';
-import type {PreviewTool} from './preview/session.ts';
+import {pinnedGuestOrigin, type PreviewTool} from './preview/session.ts';
 
-const args = process.argv.slice(2);
-const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
-const [command, district, ...extra] = args;
+export * from './index.ts';
+
 const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] inspect|validate|build <district>
   alaya-world [--workspace <region>] city|areas|package <district>
@@ -16,7 +15,8 @@ const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] rejoin <district> <candidate> <new-directory>
   alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
-  alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]`;
+  alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]` +
+  (pinnedGuestOrigin ? `\n  Pinned guest alternative to <loopback-origin>: ${pinnedGuestOrigin}` : '');
 const errorText = (error: unknown) => error instanceof CourtError ? error.message : 'Court operation failed';
 
 function cityJSON({places,layout,...map}: ReturnType<typeof compileCity>) {
@@ -97,7 +97,10 @@ async function watchPreview(run: ReturnType<typeof workspace>, app: string, dist
   } finally { watcher?.close(); preview.close(); }
 }
 
-try {
+async function main() {
+  const args = process.argv.slice(2);
+  const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
+  const [command, district, ...extra] = args;
   if (!root) throw new CourtError(usage);
   if (command === '--help' || !command) {
     console.log(usage);
@@ -134,7 +137,12 @@ try {
   } else {
     throw new CourtError(usage);
   }
-} catch (error) {
-  console.error(errorText(error));
-  process.exitCode = 1;
+}
+
+if (import.meta.main) {
+  try { await main(); }
+  catch (error) {
+    console.error(errorText(error));
+    process.exitCode = 1;
+  }
 }

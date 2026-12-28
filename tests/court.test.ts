@@ -4,6 +4,7 @@ import {join, resolve} from 'node:path';
 import {Client} from '@modelcontextprotocol/client';
 import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import registry from '../atlas/sources.json';
+import {guestOrigin} from '../src/preview/session.ts';
 import {compileCourt, compileResidential, compileWaterfront, compilerVersion, createPreview, svy21, workspace} from '../src/index.ts';
 
 const region = {...registry.regions.find(r => r.id === 'earth/sg'), schema: 1,
@@ -95,6 +96,13 @@ test('refuse incompatible claims, unsafe geometry and expanded tile overflow', (
     {screens: [{...screen, repeat: {count: 3, step: {x: 0, z: 1}}}]},
     {screens: Array.from({length: 25}, (_, i) => ({...screen, id: 'rail-' + i}))},
   ]) expect(() => compileCourt(region, {...court, ...change})).toThrow();
+});
+
+test('a guest kit pins one dedicated HTTPS origin, not an application link', () => {
+  expect(guestOrigin('https://preview.test')).toBe('https://preview.test');
+  for (const url of ['https://alaya.town', 'http://preview.test', 'https://preview.test/', 'https://preview.test:443',
+    'https://guest.localhost', 'https://127.0.0.1', 'https://*.test', 'https://preview.test@other.test'])
+    expect(() => guestOrigin(url)).toThrow();
 });
 
 test('preview needs an explicit loopback origin, a private code and a live tab', async () => {
