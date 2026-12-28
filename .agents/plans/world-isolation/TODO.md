@@ -116,6 +116,12 @@ and edit parts on approved mounts. Offline Chromium saved the Marina
 Barrage lamp and Golden Gate canopy edits. Walk and undo preserved
 entry, camera and access. World checks and 75 tests passed. No hosting.
 
+World dev.129: [combined city edits](../../../docs/PREVIEW.md#walk-a-city-edit).
+Opt in to carry edits into the next file. Offline Chromium: both edit
+orders, a changed disk file, unused-input refusal and undo. The public
+dev.122 CLI rebuilt each package from the two saved inputs and its own
+region. The same Solo reviewer accepted both. Public Build stays dev.125.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

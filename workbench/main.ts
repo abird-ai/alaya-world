@@ -24,12 +24,15 @@ const download = document.querySelector<HTMLAnchorElement>('#download')!;
 const cityPreview = document.querySelector<HTMLAnchorElement>('#cityPreview')!;
 const undo = document.querySelector<HTMLButtonElement>('#undo')!;
 const submit = document.querySelector<HTMLDetailsElement>('#submit')!;
-const saveSource = document.querySelector<HTMLAnchorElement>('#saveSource')!;
+const sourceFiles = document.querySelector<HTMLElement>('#sourceFiles')!;
+const combineLabel = document.querySelector<HTMLLabelElement>('#combineLabel')!;
+const combine = document.querySelector<HTMLInputElement>('#combine')!;
 const compare = document.querySelector<HTMLAnchorElement>('#compare')!;
 const editor = sourceEditor(compile, message => { status.textContent = message; });
-const controls = [build, patch, part, undo, ...editor.controls];
+const controls = [build, patch, part, undo, combine, ...editor.controls];
 if (__CITY_PREVIEW__) cityPreview.href = __CITY_PREVIEW__ + '/?solo=1';
 let snapshot: Snapshot | undefined;
+let edits = new Map<string, File>();
 let generation = 0;
 let previous: Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'> | undefined;
 let active: Worker | undefined;
@@ -46,12 +49,12 @@ function stop() {
   for (const control of controls) control.disabled = false;
 }
 function releaseDownloads() {
-  for (const link of [download, saveSource]) {
+  for (const link of [download, ...sourceFiles.querySelectorAll('a')]) {
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
     link.removeAttribute('download');
   }
-  saveSource.hidden = true;
+  sourceFiles.replaceChildren();
   submit.open = false;
   compare.removeAttribute('href');
 }
@@ -67,17 +70,17 @@ function reset() {
   releaseDownloads();
   for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
 }
-function show(draft: Draft, replacement?: string, file?: File) {
+function show(draft: Draft) {
   releaseDownloads();
   const region = snapshot!.region;
   compare.href = region.repository + '/compare';
-  const path = document.querySelector('#sourcePath')!;
-  path.textContent = '';
-  if (replacement && file) {
-    saveSource.href = URL.createObjectURL(file);
-    saveSource.download = replacement.split('/').pop()!;
-    saveSource.hidden = false;
-    path.textContent = 'Apply the saved file at ' + replacement + ' in your own branch.';
+  for (const [path, file] of edits) {
+    const link = document.createElement('a');
+    link.className = 'action secondary';
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.append('Save ', path.slice(0, -file.name.length), document.createElement('wbr'), file.name);
+    sourceFiles.append(link);
   }
   download.href = URL.createObjectURL(new Blob([draft.data], {type: 'application/octet-stream'}));
   download.download = draft.root + (draft.kind === 'city' ? '.bin' : '.court');
@@ -114,8 +117,8 @@ function show(draft: Draft, replacement?: string, file?: File) {
   places.open = false;
   places.querySelector('p')!.textContent = draft.kind === 'city' ? draft.places.join(' · ') : '';
   result.hidden = false;
-  status.textContent = replacement ? 'Draft ready with a temporary replacement: ' + replacement :
-    'Draft ready. Edit one file here or choose the source again after editing on disk.';
+  status.textContent = edits.size ? 'Draft ready with edits to: ' + [...edits.keys()].join(', ') :
+    'Draft ready. Edit a file here or choose the source again after editing on disk.';
 }
 
 function fail(message: string) {
@@ -163,7 +166,9 @@ function refreshLinks() {
 }
 function clearReplacement() {
   editor.close();
-  undo.hidden = true;
+  edits.clear();
+  combine.checked = false;
+  combineLabel.hidden = undo.hidden = true;
   part.replaceChildren();
   replace.open = false;
   replace.hidden = true;
@@ -217,13 +222,16 @@ function compile(file?: File) {
   if (!snapshot || !entry || active) return;
   try {
     for (const control of controls) control.disabled = true;
-    const replacement = file ? part.value : undefined;
+    // Build draft and Undo always read the original snapshot. Only a
+    // successful, explicitly combined edit carries other files forward.
+    const next = new Map(file && combine.checked ? edits : undefined);
+    if (file) next.set(part.value, file);
     status.textContent = 'Checking ' + entry.district + '…';
     workerURL = URL.createObjectURL(new Blob([__WORKER__], {type: 'text/javascript'}));
     const worker = active = new Worker(workerURL);
     worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
     worker.onmessage = async ({data, ports}: MessageEvent<
-      {draft: Draft; inputs: string[]} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
+      {draft: Draft; inputs: string[]; sources: Map<string, File>} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
     >) => {
       if (worker !== active) return;
       if ('digest' in data) {
@@ -237,20 +245,30 @@ function compile(file?: File) {
       }
       if ('error' in data) return fail(data.error);
       stop();
-      if (!replacement) {
+      edits = data.sources;
+      if (!file) {
+        combine.checked = false;
         editor.close();
         part.replaceChildren(...data.inputs.map(path => new Option(path, path)));
         const primary = 'districts/' + entry.district + '/' + entry.kind + '.json';
         if (data.inputs.includes(primary)) part.value = primary;
         replace.hidden = false;
       }
-      undo.hidden = !replacement;
-      show(data.draft, replacement, file);
+      const dir = 'districts/' + entry.district + '/';
+      for (const option of part.options) {
+        const path = option.value;
+        const label = path.startsWith(dir) ? './' + path.slice(dir.length) : path;
+        option.text = label + (edits.has(path) ? ' · edited' : '');
+      }
+      undo.hidden = !edits.size;
+      undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
+      combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
+      show(data.draft);
+      if (!file && replace.open) part.focus();
     };
     worker.onerror = () => { if (worker === active) fail('Could not start the compiler. Try the CLI instead.'); };
     timer = window.setTimeout(() => fail('Build timed out. Check the source or use the CLI.'), 30000);
-    const index = file && replacement ? new Map(snapshot.index).set(replacement, file) : snapshot.index;
-    worker.postMessage({...entry, files: index} satisfies Selection);
+    worker.postMessage({...entry, files: snapshot.index, edits: next} satisfies Selection);
   } catch { fail('Cannot open this snapshot. Try the CLI instead.'); }
 }
 for (const region of regions) country.add(new Option(region.name, region.id));
@@ -288,7 +306,7 @@ sample.onclick = () => {
 build.onclick = () => compile();
 part.onchange = editor.close;
 editor.edit.onclick = () => {
-  const file = snapshot?.index.get(part.value);
+  const file = edits.get(part.value) ?? snapshot?.index.get(part.value);
   if (file) void editor.open(part.value, file);
 };
 undo.onclick = () => compile();

@@ -218,6 +218,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.128: find drawings by place, edit parts and try the result on
   existing mounts in the paired Solo preview. Lamp and toll canopy edits
   changed the drawing, not the walk. No new SDK capability.
+- [x] Dev.129: combine edits across city files in the local workbench.
+  Save only those inputs the compiler used. Both Singapore and San
+  Francisco builds matched independent offline rebuilds.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

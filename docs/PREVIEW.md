@@ -11,7 +11,7 @@ country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
 The public page runs dev.125. For a portable editor use a trusted World
-dev.128 checkout with frozen dependencies and Bun 1.4.5. Build outside
+dev.129 checkout with frozen dependencies and Bun 1.4.5. Build outside
 your regional source:
 
 ```sh
@@ -72,7 +72,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Walk a city edit
 
-Use a trusted dev.128 workbench paired with a separate Solo city preview.
+Use a trusted dev.129 workbench paired with a separate Solo city preview.
 For example, if the matching preview is already running locally on 4291:
 
 ```sh
@@ -92,6 +92,12 @@ or transfer data. Without it, you can still edit, build and save source.
      `sides` counts from 8 to 10. For San Francisco's `toll-canopy`, remove
      the final box and its preceding comma. The finder highlights the name
      without changing the source. You can also navigate the JSON directly.
+
+   To try both, build one edit, check **Include other edits from the last
+   build**, then edit and build the second file. The picker marks edited
+   files and opens their last successful version. `./` means the selected
+   district. Without the check, only the file being built changes. The
+   workbench refuses a combined build that drops a previously edited input.
 2. **Save city package** → **Open Solo city preview**. Choose that `.bin`
    there. Check the city, changed parts and SHA-256 against the result.
    The matching preview accepts palette colours and existing Detail drawings
@@ -102,11 +108,13 @@ or transfer data. Without it, you can still edit, build and save source.
    examples). **Walk draft**. Look for **Solo · Draft**. **More → Undo draft** reopens
    the original at the selected start, not at your last step. Reload or
    leave the city to drop the edit. **Open city draft** starts over.
-4. Back in the editor, **Submit for review → Save edited source** saves
-   the last successful replacement, not unchecked text. Compare the diff
-   at the indicated path and open a regional PR from your branch with
-   credits, licence and checks. Nothing is uploaded by the editor.
-   **Undo edit** rebuilds the original files, so save your edit first.
+4. Back in the editor, open **Submit for review**. Save each listed file.
+   These are the exact edited inputs of the last successful build, not
+   unchecked text or later changes on disk. Compare the diffs at the
+   indicated paths and open a regional PR from your branch with credits,
+   licence and checks. Nothing is uploaded by the editor.
+   **Undo all edits** or **Build draft** rebuilds the original files.
+   Save first. Edits don't carry into another selection.
 
 Other JSON inputs can be edited too. The colour shortcut edits a single
 literal and hides on manual typing. Passing the compiler does not grant
