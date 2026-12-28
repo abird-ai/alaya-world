@@ -45,8 +45,9 @@ input:disabled+label{opacity:.6;cursor:default}
 button:hover,.action:hover{background:#315b47;color:white}
 button:disabled{opacity:.6}
 #editor textarea{display:block;width:100%;min-height:11rem;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:1rem/1.45 monospace;tab-size:2}
-#swatch{display:flex;align-items:center;gap:.75em}
-#colour{width:4rem;height:3rem;cursor:pointer}
+#swatch{display:flex;align-items:center;gap:.75em;overflow-wrap:anywhere}
+#colour{width:4rem;height:3rem;cursor:pointer;flex:none}
+#paints select{font-size:1rem}
 #replace button{margin-top:.9rem}
 #editor label{font-size:.94rem}
 #combineLabel{display:flex;align-items:center;gap:.6rem;min-height:44px}
@@ -121,7 +122,11 @@ pre{font-size:.77rem}
       <button type="button" id="undoFile" class="secondary" hidden>Undo this file only</button>
       <p id="temporary">Edits leave your files untouched. Build draft restores the originals.</p>
       <div id="editor" hidden>
-        <label id="swatch" hidden><input type="color" id="colour"><span></span></label>
+        <div id="paints" class="pickers" hidden>
+          <div><label for="palette">Palette</label><select id="palette"></select></div>
+          <div><label for="slot">Paint</label><select id="slot"></select></div>
+        </div>
+        <label id="swatch" for="colour" hidden><input type="color" id="colour"><span></span></label>
         <div id="drawings" hidden>
           <label for="drawing">Drawing by place</label>
           <select id="drawing"></select>

@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync
 import {join} from 'node:path';
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
+import {paintOffsets} from '../workbench/paint.ts';
 import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, workspace} from '../src/index.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city/coast/layout.ts';
@@ -25,6 +26,19 @@ import {details,detailBindings} from '../src/city/details.ts';
 import {readOverpass} from '../src/city/streets/overpass.ts';
 import {shopfront} from '../src/city/streets/shopfront.ts';
 import {readNetwork} from '../src/city/streets/service.ts';
+
+test('a paint shortcut identifies one literal, not every matching colour', () => {
+  const city = {note: '柚 "tile": "#abc123"', art: {palettes: {
+    plaza: {tile: '#abc123', petals: ['#abc123', '#abc123'], stone: 5},
+    park: {tile: '#abc123'},
+  }}};
+  const text = JSON.stringify(city, null, 2).replaceAll('\n', '\r\n');
+  const slots = paintOffsets(text).get('plaza')!;
+  expect([...slots.keys()]).toEqual(['tile', 'petals[0]', 'petals[1]']);
+  const at = slots.get('petals[1]')!;
+  city.art.palettes.plaza.petals[1] = '#001122';
+  expect(text.slice(0, at) + '#001122' + text.slice(at + 7)).toBe(JSON.stringify(city, null, 2).replaceAll('\n', '\r\n'));
+});
 
 test('a street run stays on one unambiguous fitted section',()=>{
   const paths=[[1,2],[2,3],[3,4]];

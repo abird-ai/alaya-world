@@ -128,6 +128,12 @@ kept the other edit. Removing a referenced stop failed without losing
 the three saved inputs. Same Solo reviewer and combined packages.
 World checks and 75 tests passed. No SDK, hosting or selection change.
 
+World dev.131: [named paints](../../../docs/PREVIEW.md#walk-a-city-edit).
+Offline Chromium: matched 914 Singapore and 33 San Francisco choices
+to the original literals. Three edits per city, including one indexed
+colour, matched the Solo comparison and independent dev.122 rebuilds.
+Both type checks, registry and 76 tests passed. Public Build stays dev.125.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

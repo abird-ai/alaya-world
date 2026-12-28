@@ -1,15 +1,5 @@
 import {sourceLimit} from '../src/source.ts';
-
-// A shortcut to a single literal in the displayed source. The compiler,
-// not the editor, decides what that source means and whether it is valid.
-function colourHint(path: string, text: string) {
-  const [label, match] = path === 'districts/singapore/city.json' ?
-    ['Promontory paving', /"promontoryWalk"\s*:\s*\{[^{}]*?"tile"\s*:\s*"(#[a-f\d]{6})"/i.exec(text)] as const :
-    path === 'districts/san-francisco/city.json' ?
-    ['Golden Gate toll plaza', /"gatePlaza"\s*:\s*\{[^{}]*?"red"\s*:\s*"(#[a-f\d]{6})"/i.exec(text)] as const :
-    ['Paving', /"paving"\s*:\s*(?:\[\s*)?"(#[a-f\d]{6})"/i.exec(text)] as const;
-  if (match) return {label, value: match[1], start: match.index + match[0].lastIndexOf(match[1])};
-}
+import {paintOffsets} from './paint.ts';
 
 // Navigation only. A differently formatted library still opens as plain JSON.
 function drawings(text: string) {
@@ -24,18 +14,32 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   const finder = document.querySelector<HTMLElement>('#drawings')!;
   const drawing = document.querySelector<HTMLSelectElement>('#drawing')!;
   const find = document.querySelector<HTMLButtonElement>('#findDrawing')!;
+  const paints = document.querySelector<HTMLElement>('#paints')!;
+  const palette = document.querySelector<HTMLSelectElement>('#palette')!;
+  const slot = document.querySelector<HTMLSelectElement>('#slot')!;
   const swatch = document.querySelector<HTMLLabelElement>('#swatch')!;
   const colour = document.querySelector<HTMLInputElement>('#colour')!;
   let revision = 0, path = '', crlf = false;
+  let groups = new Map<string, Map<string, number>>();
+  let start = -1;
+  function clearPaints() {
+    start = -1;
+    groups.clear();
+    palette.replaceChildren();
+    slot.replaceChildren();
+    swatch.hidden = paints.hidden = true;
+    swatch.querySelector('span')!.textContent = '';
+    colour.value = '#000000';
+  }
   function close() {
     revision++;
-    panel.hidden = swatch.hidden = finder.hidden = true;
+    clearPaints();
+    panel.hidden = finder.hidden = true;
     drawing.replaceChildren();
     edit.hidden = false;
     source.value = path = '';
-    colour.value = '#000000';
   }
-  function reveal(start: number, length: number) {
+  function reveal(start: number, length: number, focus = true) {
     // Selection alone doesn't scroll a textarea in Chromium. Measure the
     // wrapped prefix without disturbing the user's text or undo history.
     const prefix = document.createElement('textarea');
@@ -45,9 +49,34 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     const top = prefix.scrollHeight > prefix.clientHeight ? prefix.scrollHeight - source.clientHeight / 2 : 0;
     prefix.remove();
     source.setSelectionRange(start, start + length);
-    source.focus();
+    if (focus) source.focus();
     source.scrollTop = top;
   }
+  function describeColour() {
+    const name = paints.hidden ? 'Paving' : palette.value === 'promontoryWalk' && slot.value === 'tile' ? 'Promontory paving' :
+      palette.value === 'gatePlaza' && slot.value === 'red' ? 'Golden Gate toll plaza' : 'Colour';
+    swatch.querySelector('span')!.textContent = name + ' · ' + colour.value;
+  }
+  function showColour(at: number) {
+    start = at;
+    colour.value = source.value.slice(start, start + 7);
+    describeColour();
+    swatch.hidden = false;
+    reveal(start, 7, paints.hidden === true);
+  }
+  function pickSlot() {
+    const at = groups.get(palette.value)?.get(slot.value);
+    if (at !== undefined) showColour(at);
+  }
+  function pickPalette(preferred?: string) {
+    const slots = groups.get(palette.value);
+    if (!slots) return;
+    slot.replaceChildren(...[...slots.keys()].map(key => new Option(key, key)));
+    if (preferred && slots.has(preferred)) slot.value = preferred;
+    pickSlot();
+  }
+  palette.onchange = () => pickPalette();
+  slot.onchange = pickSlot;
   async function open(key: string, file: File) {
     const request = ++revision;
     try {
@@ -71,13 +100,19 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
         }
       }
       finder.hidden = !drawing.length;
-      const hint = colourHint(path, source.value);
-      swatch.hidden = !hint;
-      if (hint) {
-        swatch.querySelector('span')!.textContent = hint.label;
-        colour.value = hint.value;
-        reveal(hint.start, 7);
-      } else (finder.hidden ? source : drawing).focus();
+      if (path.endsWith('/city.json')) {
+        try { groups = paintOffsets(source.value); } catch { /* Keep malformed JSON editable. */ }
+      }
+      const paving = /"paving"\s*:\s*(?:\[\s*)?"(#[a-f\d]{6})"/i.exec(source.value);
+      if (groups.size) {
+        const first = groups.has('promontoryWalk') ? 'promontoryWalk' : 'gatePlaza';
+        palette.replaceChildren(...[...groups.keys()].sort().map(key => new Option(key, key)));
+        paints.hidden = false;
+        if (groups.has(first)) palette.value = first;
+        pickPalette(first === 'promontoryWalk' ? 'tile' : 'red');
+        palette.focus();
+      } else if (paving) showColour(paving.index + paving[0].lastIndexOf(paving[1]));
+      else (finder.hidden ? source : drawing).focus();
       report('Editing ' + path + '. Build edit to check your changes.');
     } catch {
       if (request === revision) report('Could not open this file. Reselect the source.');
@@ -93,15 +128,17 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     report('Drawing not found in the edited text. Check its name and place.');
   };
   colour.oninput = () => {
-    const hint = colourHint(path, source.value);
-    if (hint) source.setRangeText(colour.value, hint.start, hint.start + 7, 'select');
+    if (start < 0 || !/^#[a-f\d]{6}$/i.test(colour.value)) return;
+    source.setRangeText(colour.value, start, start + 7, 'select');
+    describeColour();
   };
-  source.oninput = () => { swatch.hidden = true; };
+  // Fixed-width swatch edits keep every offset valid. Free typing does not.
+  source.oninput = clearPaints;
   apply.onclick = () => {
     if (!path) return;
     const file = new File([crlf ? source.value.replaceAll('\n', '\r\n') : source.value], path.split('/').pop()!);
     if (file.size > sourceLimit) return report('Source exceeds 64 KiB. Shorten it before building.');
     build(file);
   };
-  return {open, close, edit, controls: [edit, apply, colour, source, drawing, find]};
+  return {open, close, edit, controls: [edit, apply, palette, slot, colour, source, drawing, find]};
 }

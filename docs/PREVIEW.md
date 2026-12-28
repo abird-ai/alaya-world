@@ -11,7 +11,7 @@ country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
 The public page runs dev.125. For a portable editor use a trusted World
-dev.130 checkout with frozen dependencies and Bun 1.4.5. Build outside
+dev.131 checkout with frozen dependencies and Bun 1.4.5. Build outside
 your regional source:
 
 ```sh
@@ -72,7 +72,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Walk a city edit
 
-Use a trusted dev.130 workbench paired with a separate Solo city preview.
+Use a trusted dev.131 workbench paired with a separate Solo city preview.
 For example, if the matching preview is already running locally on 4291:
 
 ```sh
@@ -86,7 +86,11 @@ or transfer data. Without it, you can still edit, build and save source.
 1. Open your authorized Singapore or US repository and build **Singapore**
    or **San Francisco**. Under **Edit a source file**, choose a file →
    **Edit here**. Try one change, then **Build edit**:
-   - `city.json`: change **Promontory paving** or **Golden Gate toll plaza**.
+   - `city.json`: choose **Palette** → **Paint**, then use the colour
+     swatch. Start with **Promontory paving** or **Golden Gate toll plaza**.
+     You can change several paints before building. An index such as
+     `petals[3]` means the fourth colour. Each choice edits only its own
+     six-digit hex value, even when two colours match.
    - `art/details.json`: choose **Drawing by place** → **Find drawing**.
      Edit only `model.parts`. For Singapore's `crest-lamp`, change all four
      `sides` counts from 8 to 10. For San Francisco's `toll-canopy`, remove
@@ -107,6 +111,9 @@ or transfer data. Without it, you can still edit, build and save source.
    edit needs that file, the failed undo leaves all downloads intact.
 2. **Save city package** → **Open Solo city preview**. Choose that `.bin`
    there. Check the city, changed parts and SHA-256 against the result.
+   **Compare colours with the original** shows each changed palette entry
+   and its old and new values. Choose a start near the edit; a shared
+   colour can appear at several sites.
    The matching preview accepts palette colours and existing Detail drawings
    (whole city ≤1 MiB). Keep the version, bounds, budget, paint slots and
    placement unchanged. Older previews accept only colours. An incompatible

@@ -18,9 +18,10 @@ visit are three different things.
   with a link to the spot, what you see today and what should change.
   Separate observations from estimates. You don't need a 3D model or code.
 - **Have regional source?** [Build it locally](docs/PREVIEW.md#open-a-regional-folder).
-  With the [dev.130 editor and matching Solo preview](docs/PREVIEW.md#walk-a-city-edit),
-  combine a repaint with a new lamp or canopy design, walk there and
-  undo one file or both. This pairing isn't on the public site yet.
+  With the [dev.131 editor and matching Solo preview](docs/PREVIEW.md#walk-a-city-edit),
+  choose colours by name, combine them with a lamp or canopy design,
+  compare the colours, walk there and undo one file or both. This pairing
+  isn't on the public site yet.
 - **Make 3D art?** Start with one editable element: a shopfront, a
   staircase or a tree. Include the source, relative textures, dimensions,
   credits and a licence that lets others share and improve it. See the

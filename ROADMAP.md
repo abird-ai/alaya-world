@@ -224,6 +224,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.130: compare the whole draft with the original city. Rebuild
   without one edited file, keeping the last good result if another edit
   still needs it.
+- [x] Dev.131: choose named palette colours in the local editor, including
+  individual swatches. Compare the compiled changes in Solo. The public
+  CLI reproduced both saved city edits offline.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.
