@@ -35,7 +35,11 @@ permission to copy photographs, scans or models.
 [Choose a place](https://alaya.town/build) to find its repository or start a
 public proposal. [Open your local folder or files](docs/PREVIEW.md#open-a-regional-folder) to build an
 independent example. For an existing city, build the original and try a
-replacement file without modifying the checkout.
+replacement file without modifying the checkout. With a [paired local
+editor](docs/PREVIEW.md#walk-a-city-edit), use **Submit for review** to
+save the source from the last successful build. Check its diff at the
+indicated path, commit it on your branch and compare with regional main.
+Nothing is sent automatically. Don't commit the compiled download.
 Propose new areas and shared boundaries with the regional owner first.
 Submit a source PR there. If you lack access, [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
 without attaching private source.

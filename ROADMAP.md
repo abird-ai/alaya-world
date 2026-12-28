@@ -212,8 +212,11 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   in offline Chromium. No hosted city play.
 - [x] Dev.125: isolate the [Build](https://alaya.town/build) page from game
   storage. Verify in-browser compilation and downloads in the sandbox.
-- [ ] Qualify isolated in-city previews against pinned geography. Keep
-  arbitrary repository code out of the browser.
+- [x] Dev.126: [local edit and Solo review](docs/PREVIEW.md#walk-a-city-edit).
+  Walk and undo Singapore and San Francisco repaints on pinned geography.
+  Save source separately and link to manual branch comparison.
+- [ ] Qualify the dedicated hosted renderer and its workbench link.
+  Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.
 - [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.
 - [ ] Compile and qualify one outdoor pedestrian pilot.

@@ -44,6 +44,14 @@ input:disabled+label{opacity:.6;cursor:default}
 #sample{background:none;color:var(--ink);padding:0;text-decoration:underline;text-underline-offset:.2em}
 button:hover,.action:hover{background:#315b47;color:white}
 button:disabled{opacity:.6}
+#editor textarea{display:block;width:100%;min-height:11rem;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:1rem/1.45 monospace;tab-size:2}
+#swatch{display:flex;align-items:center;gap:.75em}
+#colour{width:4rem;height:3rem;cursor:pointer}
+#replace button{margin-top:.9rem}
+#editor label{font-size:.94rem}
+#sourcePath{font-size:.9rem}
+#submit{margin-top:1.2em}
+#submit a:not(.action){display:inline-block;padding:.7em 0}
 #build,.action{margin-top:.9rem}
 #clear{background:none;color:var(--soft);padding:.6rem 0;text-decoration:underline}
 :focus-visible{outline:3px solid #b86c26;outline-offset:4px}
@@ -101,12 +109,20 @@ pre{font-size:.77rem}
     <select id="selection"></select>
     <button type="button" id="build">Build draft</button>
     <details id="replace" hidden>
-      <summary>Try a single file change</summary>
-      <label for="part">Replace this source in the next build</label>
+      <summary>Edit a source file</summary>
+      <label for="part">File for the next build</label>
       <select id="part"></select>
+      <button type="button" id="edit" class="secondary">Edit here</button>
       <input type="file" id="patch" accept=".json,.geojson" aria-describedby="temporary">
-      <label class="action secondary" for="patch">Build with a replacement</label>
-      <p id="temporary">One build only. Build draft again to return to the original files.</p>
+      <label class="action secondary" for="patch">Use a replacement file</label>
+      <p id="temporary">One file at a time. Your original files stay untouched.</p>
+      <div id="editor" hidden>
+        <label id="swatch" hidden><input type="color" id="colour"><span></span></label>
+        <label for="source">Source · UTF-8 JSON, up to 64 KiB</label>
+        <textarea id="source" rows="9" maxlength="65536" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no"></textarea>
+        <button type="button" id="apply">Build edit</button>
+      </div>
+      <button type="button" class="secondary" id="undo" hidden>Undo edit</button>
     </details>
   </div>
   <p id="status" role="status"></p>
@@ -120,7 +136,15 @@ pre{font-size:.77rem}
     <details id="places"><summary>Places in this city</summary><p data-value></p></details>
     <a id="download" class="action" download></a>
     <p id="next" data-value></p>
+    <a id="cityPreview" target="_blank" rel="noopener noreferrer" hidden>Open Solo city preview ↗</a>
     <a id="guest" href="https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&amp;guest=1" target="_blank" rel="noopener noreferrer">Open Promontory preview ↗</a>
+    <details id="submit">
+      <summary>Submit for review</summary>
+      <a id="saveSource" class="action secondary" download hidden>Save edited source</a>
+      <p id="sourcePath" data-value></p>
+      <p>Check your source diff and send a regional pull request with credits, licence and what you tested. Do not commit the compiled package. Nothing is uploaded here.</p>
+      <a id="compare" target="_blank" rel="noopener noreferrer">Compare your branch on GitHub ↗</a>
+    </details>
   </section>
   <p>No repository scripts run. Clearing a draft keeps your saved files.</p>
 </section>

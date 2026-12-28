@@ -17,6 +17,10 @@ visit are three different things.
 - **Know the neighbourhood?** [Open an issue](https://github.com/abird-ai/alaya-world/issues/new)
   with a link to the spot, what you see today and what should change.
   Separate observations from estimates. You don't need a 3D model or code.
+- **Have regional source?** [Build it locally](docs/PREVIEW.md#open-a-regional-folder).
+  With the [dev.126 editor and matching Solo preview](docs/PREVIEW.md#walk-a-city-edit),
+  try a colour in Singapore or San Francisco, walk it and undo it before
+  sending a source change. This pairing isn't on the public site yet.
 - **Make 3D art?** Start with one editable element: a shopfront, a
   staircase or a tree. Include the source, relative textures, dimensions,
   credits and a licence that lets others share and improve it. See the

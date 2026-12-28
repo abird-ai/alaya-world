@@ -9,6 +9,13 @@ selections. [Sector compilation](../../../docs/CITIES.md#compile-sparse-sectors)
 and reassembly are offline tools, not independent runtime activation.
 Portable drawings do not yet establish whole-building independence.
 
+World dev.126 · [local editor and Solo review](../../../docs/PREVIEW.md#walk-a-city-edit).
+Sandboxed Chromium offline: Singapore and San Francisco colour edits,
+failed-edit retention, source and city downloads, original rebuild and
+clear. Walked both downloaded drafts and undid at the same entry and
+camera. Source comparison is manual; no PR or hosted city activation.
+Public Build remains dev.125.
+
 World dev.124 · SDK dev.28: [browser workbench](../../../docs/PREVIEW.md#open-a-regional-folder).
 Choose a country or city, find its source or propose a change. Both type
 checks, 74 World and 45 SDK tests passed. Offline Chromium (file and

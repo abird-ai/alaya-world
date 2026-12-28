@@ -10,8 +10,9 @@ browsers remain planned.
 country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
-For a portable copy, use a trusted World dev.125 checkout with frozen
-dependencies and Bun 1.4.5. Build outside your regional source:
+The public page runs dev.125. For a portable editor use a trusted World
+dev.126 checkout with frozen dependencies and Bun 1.4.5. Build outside
+your regional source:
 
 ```sh
 bun --no-env-file --no-install tools/workbench.ts /absolute/new-workbench.html
@@ -43,7 +44,8 @@ owning page computes its checksums over a private message port.
      `court.json` and `osm.geojson`). Use a folder for nested or library
      references. **Get the starter files** supplies editable examples.
 3. **Try a single file change** after a good build. Pick the original input
-   path, then its replacement. That build alone uses the edit. **Build draft**
+   path, then its replacement. The [local editor](#walk-a-city-edit) can
+   also make the change in the page. **Build draft**
    again restores the selected files. Reselect source after editing on disk.
    Compare consecutive builds of the same city. For example, change a colour
    in `art.palettes.promontoryWalk` (Singapore) or `art.palettes.gatePlaza`
@@ -67,6 +69,41 @@ scripts, URLs or credentials. One folder (≤20,000 files, ≤128 district entri
 or ≤128 individual files; ≤64 KiB per input, ≤4 MiB of worker reads, 30 s timeout. No upload, storage grant, background watch
 or Git fetch. Use the CLI for larger trees, unsupported browsers, watch or
 repeatable builds. The trusted release compiler remains separate.
+
+## Walk a city edit
+
+Use a trusted dev.126 workbench paired with a separate Solo city preview.
+For example, if the matching preview is already running locally on 4291:
+
+```sh
+bun --no-env-file --no-install tools/workbench.ts /absolute/new-editor.html \
+  --city-preview http://127.0.0.1:4291
+```
+
+The option only adds a link. It does not start a server, supply surveys
+or transfer data. Without it, you can still edit, build and save source.
+
+1. Open your authorized Singapore or US repository and build **Singapore**
+   or **San Francisco**. Under **Edit a source file**, choose the district's
+   `city.json` → **Edit here**. Change **Promontory paving** or **Golden
+   Gate toll plaza**. These are the city path and booths, not the separate
+   court or bridge spans. **Build edit** checks your temporary source.
+2. **Save city package** → **Open Solo city preview**. Choose that `.bin`
+   there. Check the city, changed parts and SHA-256 against the result.
+   Only existing palette colours in a matching city (≤1 MiB) can change.
+   An incompatible file leaves your last good choice available.
+3. **Walk draft**. Look for **Solo · Draft**. **More → Undo draft** reopens
+   the original at the selected start, not at your last step. Reload or
+   leave the city to drop the edit. **Open city draft** starts over.
+4. Back in the editor, **Submit for review → Save edited source** saves
+   the last successful replacement, not unchecked text. Compare the diff
+   at the indicated path and open a regional PR from your branch with
+   credits, licence and checks. Nothing is uploaded by the editor.
+   **Undo edit** rebuilds the original files, so save your edit first.
+
+Other JSON inputs can be edited too. The colour shortcut edits a single
+literal and hides on manual typing. Passing the compiler does not grant
+preview access or change what the game publishes.
 
 ## Promontory guest preview
 
