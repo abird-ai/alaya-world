@@ -8,6 +8,7 @@ import {marqueeMounts,type StreetMarquees} from './streets/marquees.ts';
 import {overlookMounts,type StreetOverlooks} from './streets/overlooks.ts';
 import {squareMounts,type StreetSquares} from './streets/squares.ts';
 import {standMounts,type StreetStands} from './streets/stands.ts';
+import {platformCost,type PlatformFixture} from './streets/railway.ts';
 import {rotundaMounts,wallMounts,type StreetRotundas,type WallFinishes} from './streets/walls.ts';
 
 // Free-standing instances are absolute, not snapped to a mutable terrain LOD.
@@ -69,7 +70,7 @@ interface MountedArt {
   details?:z.output<typeof details>;walls?:WallFinishes;rotundas?:StreetRotundas;stands?:StreetStands;overlooks?:StreetOverlooks;
   marquees?:StreetMarquees;gateways?:StreetGateways;squares?:StreetSquares;
 }
-export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>) {
+export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>,platforms?:PlatformFixture[]) {
   const library=art.details??{},unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
   function resolve(id:string){
@@ -91,7 +92,11 @@ export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>
   if(art.marquees)marqueeMounts(art.marquees,resolve);
   if(art.gateways)gatewayMounts(art.gateways,resolve);
   if(art.squares)squareMounts(art.squares,resolve);
-  let budget=0;
+  let budget=platforms?platformCost(platforms,id=>{
+    const model=resolve(id);
+    if(library[id]!.instances)throw new CourtError('Duplicate platform placement: '+id);
+    return model;
+  }):0;
   for (const [id,{instances}] of Object.entries(library)) if (instances) {
     const model=library[id]!.model;
     for (const pose of instances) mount(id,256,displayPaint(model,pose));

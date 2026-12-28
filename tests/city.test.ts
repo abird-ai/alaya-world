@@ -20,7 +20,8 @@ import {readOldTown} from '../src/city/streets/old-town.ts';
 import {readCivic} from '../src/city/streets/civic.ts';
 import {readTownscape,readTram} from '../src/city/streets/townscape.ts';
 import {readRiver} from '../src/city/streets/river.ts';
-import {readRailway} from '../src/city/streets/railway.ts';
+import {readRailway,type PlatformFixture} from '../src/city/streets/railway.ts';
+import {details,detailBindings} from '../src/city/details.ts';
 import {readOverpass} from '../src/city/streets/overpass.ts';
 import {shopfront} from '../src/city/streets/shopfront.ts';
 import {readNetwork} from '../src/city/streets/service.ts';
@@ -160,6 +161,22 @@ test('static rail chainage rejects reversed mitres, invalid ramps and mismatched
   expect(()=>read({...line,over:[0,80,9,32,.5,30]})).toThrow(/railway/);
   expect(()=>readRailway({...survey,data:[line]},'grid','other')).toThrow(/railway/);
   expect(()=>read({...line,path:Array.from({length:100},(_,i)=>[i%2?1200:0,i*400-20000])})).toThrow(/railway/);
+});
+
+test('relative platform drawings and absolute displays spend one budget',()=>{
+  const model={schema:4,bounds:[-.5,0,-.25,.5,1,.25],budget:64,
+    parts:[{kind:'box',a:[-.5,0,-.25],b:[.5,1,.25],color:'#73523e'}]};
+  const bench:PlatformFixture={model:'seat',contact:[1,.5,1],mounts:[[0,0,1,0,1]]};
+  const pose={x:2,z:1,y:0,angle:0,range:70},places=new Map([['station',{}]]);
+  const bind=(count:number)=>detailBindings({details:details.parse({
+    seat:{model,place:'station'},post:{model,place:'station',instances:Array(count).fill(pose)},
+  })},places,[bench]).check();
+  bind(63);
+  expect(()=>bind(64)).toThrow(/Display budget/);
+  for(const width of [.6,1.4]){
+    bench.contact[0]=width;
+    expect(()=>bind(1)).toThrow(/platform drawing/);
+  }
 });
 
 test('a church roof must fit its parcel and the helm must narrow towards the vane',()=>{

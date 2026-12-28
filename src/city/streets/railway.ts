@@ -50,13 +50,14 @@ export interface Commuter {
 export interface Coastal {
   train:[x:number,z:number,nose:number,pairs:number]|null;decks:number[];
   platforms:[start:number,end:number,west:boolean,high:boolean,roof:boolean][];
+  furniture?:PlatformFixture[];
   fences:[start:number,end:number,setback:number][];
   corridor:number[][];lift:Pair[];north:Pair[];south:Pair[];bents:number[];
   datum:number;level:number;crossings:Pair[];inclines:[[number,number,number],[number,number,number,number]];
 }
-export type Railway={schema:1;frame:string;walk:string;credit:string}&(
-  {kind:'viaduct';data:Viaduct[]}|{kind:'suburban';data:Commuter}|
-  {kind:'trestle';data:Elevated}|{kind:'coastal';data:Coastal});
+export type Railway={frame:string;walk:string;credit:string}&(
+  {schema:1;kind:'viaduct';data:Viaduct[]}|{schema:1;kind:'suburban';data:Commuter}|
+  {schema:1;kind:'trestle';data:Elevated}|{schema:1|2;kind:'coastal';data:Coastal});
 
 const label=(s:string)=>typeof s==='string'&&/^[^\x00-\x1f\x7f]{1,64}$/.test(s);
 const list=(a:unknown[],lo:number,hi:number)=>Array.isArray(a)&&count(a.length,lo,hi);
@@ -69,6 +70,52 @@ const color=(n:number)=>count(n,0,0xffffff);
 
 const sign=(x:number)=>x===1||x===-1;
 const ways=(ids:number[])=>list(ids,0,256)&&ids.every(id=>count(id,1,0xffffffff))&&new Set(ids).size===ids.length;
+
+// Relative to the middle of a covered bay, +z away from the track.
+export interface PlatformFixture {
+  model:string;contact:[width:number,depth:number,height:number];
+  mounts:[run:number,bay:number,x:number,z:number,facing:1|-1][];
+}
+export const platformBays=(start:number,end:number)=>Math.ceil((end-start)/5.54);
+export const platformWidth=(west:boolean)=>west?3.82:4.12;
+
+function platformLayout({platforms,furniture}:Coastal){
+  if(!furniture||!list(furniture,1,16))return false;
+  const placed:{run:number;t:number;z:number;w:number;d:number}[]=[];
+  const models=new Set<string>();
+  for(const f of furniture){
+    if(!fields(f,3)||typeof f.model!=='string'||!/^[a-z][a-z0-9-]{0,47}$/.test(f.model)||models.has(f.model)||
+      !tuple(f.contact,3)||!list(f.mounts,1,64))return false;
+    models.add(f.model);
+    const [w,d,h]=f.contact;
+    if(!range(w,.2,2)||!range(d,.2,.65)||!range(h,.3,1.05))return false;
+    for(const m of f.mounts){
+      if(!tuple(m,5)||!count(m[0],0,platforms.length-1)||!sign(m[4])||placed.length>=64)return false;
+      const [run,bay,x,z]=m,[a,b,west,,roof]=platforms[run];
+      const n=platformBays(a,b),pitch=(b-a)/n,t=(bay+.5)*pitch+x,half=platformWidth(west)/2;
+      // Keep the whole stop on its run, clear of posts and the warning strip.
+      if(!roof||!count(bay,0,n-1)||!range(Math.abs(x),w/2+.25,pitch/2)||
+        !range(t,w/2,b-a-w/2)||!range(z,d/2+.85-half,half-d/2-.2)||
+        placed.some(p=>p.run===run&&Math.abs(t-p.t)<(w+p.w)/2+.1&&Math.abs(z-p.z)<(d+p.d)/2+.1))return false;
+      placed.push({run,t,z,w,d});
+    }
+  }
+  return true;
+}
+
+// Fitted drawings share the display budget. No independent absolute pose.
+export function platformCost(furniture:PlatformFixture[],resolve:(id:string)=>{budget:number;bounds:number[];slots:string[]}){
+  let cost=0;
+  for(const {model,contact:[w,d,h],mounts} of furniture){
+    const {budget,bounds:[x,y,z,u,v,r],slots}=resolve(model);
+    cost+=budget*mounts.length;
+    if(slots.length||budget>256||cost>4096||Math.abs(x+w/2)>.08||Math.abs(u-w/2)>.08||
+      Math.abs(z+d/2)>.08||Math.abs(r-d/2)>.08||Math.abs(y)>.06||Math.abs(v-h)>.1)
+      throw Error('Invalid platform drawing: '+model);
+  }
+  return cost;
+}
+
 function span([x,z,u,w]:number[],min:number,max:number){
   return xy(x,z)&&xy(u,w)&&range(Math.hypot(x-u,z-w),min,max);
 }
@@ -124,7 +171,7 @@ function halt(row:Halt,length:number){
 export function readRailway(value:unknown,frame:string,walk:string){
   const r=value as Railway;
   function reject():never{throw Error('Invalid railway survey');}
-  if(!fields(r,6)||r.schema!==1||r.frame!==frame||r.walk!==walk||
+  if(!fields(r,6)||!(r.schema===1||r.schema===2&&r.kind==='coastal')||r.frame!==frame||r.walk!==walk||
     r.credit!=='© OpenStreetMap contributors · ODbL 1.0')reject();
   let points=0,total=0,stops=0,trains=0;
   function chain(){
@@ -152,7 +199,7 @@ export function readRailway(value:unknown,frame:string,walk:string){
   }
   if(r.kind==='coastal'){
     const d=r.data;
-    if(!fields(d,13)||!ways(d.decks)||!list(d.corridor,3,512)||!count(d.datum,1,d.corridor.length-2)||!range(d.level,5,24)||
+    if(!fields(d,r.schema===2?14:13)||!ways(d.decks)||!list(d.corridor,3,512)||!count(d.datum,1,d.corridor.length-2)||!range(d.level,5,24)||
       !list(d.lift,4,4)||!d.lift.every(pair)||!list(d.crossings,1,16)||
       !d.crossings.every(x=>pair(x)&&range(x[1],1,32))||!list(d.inclines,2,2)||
       !tuple(d.inclines[0],3)||!tuple(d.inclines[1],4)||!list(d.bents,2,32))reject();
@@ -160,6 +207,7 @@ export function readRailway(value:unknown,frame:string,walk:string){
        !list(d.platforms,0,16)||!d.platforms.every(t=>list(t,5,5)&&range(t[0],-240,200)&&range(t[1],t[0]+4,240)&&
          t.slice(2).every(v=>typeof v==='boolean'))||
        !list(d.fences,0,12)||!d.fences.every(t=>tuple(t,3)&&range(t[0],-240,200)&&range(t[1],t[0]+3,240)&&range(t[2],0,6)))reject();
+    if(r.schema===2 ? !platformLayout(d) : Object.hasOwn(d,'furniture'))reject();
     const [[y,t,g],[h,a,b,s]]=d.inclines;
     if(!range(y,0,16)||!range(t,-5000,5000)||!range(g,-.1,0)||!range(h,0,16)||
        !range(a,-5000,5000)||!range(b,a,5000)||!range(s,0,.1))reject();

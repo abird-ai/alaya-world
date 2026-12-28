@@ -105,6 +105,12 @@ Packed CLI assembled original and revised districts with identical
 retained geography. Mixed profiles and a narrow rack passage refused.
 World check and 71 tests passed. No SDK change or public distribution.
 
+World dev.127: [Railway 2](../../../docs/CITIES.md#street-life-and-railway-surveys)
+fits regional furniture to covered coastal bays. Both New London
+editions assembled offline with unchanged survey packs. Shared display
+budget and contact bounds checked. World checks and 75 tests passed.
+No SDK change or publication.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

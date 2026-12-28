@@ -428,8 +428,8 @@ selection inline or as one district-local JSON file (≤64 KiB).
   stationary groups. `crowd:true` permits extra residents near large groups.
   Use local time, optional `dry:true` lighting, and `camera:"eye"` or
   `"framed"` to accept first-person arrival links, not to force a view.
-- [Railway 1](../src/city/streets/railway.ts) (`art.railway`) requires
-  elevation, `schema:1`, exact grid `frame`, `walk`, `credit` (© OpenStreetMap
+- [Railway 1–2](../src/city/streets/railway.ts) (`art.railway`) requires
+  elevation, `schema`, exact grid `frame`, `walk`, `credit` (© OpenStreetMap
   contributors · ODbL 1.0), `kind` and `data`. Local east/south metres.
   Directed distance along the axis selects stops and parked trains.
   Limit 4,096 corridor points, 110 km, 128 stops and 128 train placements.
@@ -443,6 +443,20 @@ selection inline or as one district-local JSON file (≤64 KiB).
   Station drawings still depend on matching street and building packs.
   These selections do not grant service, routing or pedestrian levels.
   Recheck contacts and sight lines before accepting a changed edition.
+- Use `schema:1` for existing fits. World dev.127 adds `schema:2` for
+  coastal platforms only, with required `data.furniture`: 1–16 distinct
+  `{model,contact:[width,depth,height],mounts}` rows, ≤64 placements total.
+  Reference a Detail drawing without slots or absolute instances. Its
+  declared bounds must match the contact within 8 cm on each horizontal
+  side, 6 cm at the base and 10 cm at the top. Each placement charges the
+  model budget (≤256) against the same 4,096 as absolute displays.
+- Mount: `[run,bay,x,z,facing]`. Index `data.platforms` and the bay
+  from zero. Only covered runs accept mounts. Each run has
+  `ceil(length/5.54)` equal bays. Metres from the bay centre, X along
+  increasing chainage, Z away from the track. Facing 1 keeps the rail
+  frame, −1 turns the drawing 180°. The platform sets
+  grade, curve and visibility. Keep contacts clear of posts, edges,
+  warning strips and each other. Mount or contact changes need a new fit.
 
 ### Ground cover and passenger routes
 

@@ -54,7 +54,7 @@ import {readSkyrail} from './streets/skyrail.ts';
 import {readRoadstead} from './streets/roadstead.ts';
 import {readMemorial} from './streets/memorial.ts';
 import {checkLeisure,readLeisure} from './streets/leisure.ts';
-import {readRailway} from './streets/railway.ts';
+import {readRailway,type PlatformFixture} from './streets/railway.ts';
 import {readRidges,readRoofProfiles,readTownscape,readTram} from './streets/townscape.ts';
 import {readPrecinct} from './streets/precinct.ts';
 import {readBoulevard} from './streets/boulevard.ts';
@@ -266,7 +266,7 @@ export function buildCity(region: unknown, district: string, source: unknown, en
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
-  let boats,waterscape,cover;
+  let boats,waterscape,cover,platforms:PlatformFixture[]|undefined;
   try {
     const activity=site?.estuary?.activity,closed=site?.estuary&&site.trails?.marina?.closed;
     const lap=selectedCircuit(data.visit,activity?.pace,closed);
@@ -316,7 +316,9 @@ export function buildCity(region: unknown, district: string, source: unknown, en
     fit(data.art.memorial,'chennai/walk-v2',readMemorial);
     if(data.art.railway!==undefined){
       if(data.scene!=='streets'||!site?.elevation)throw Error('Railway requires street elevation');
-      const {kind}=readRailway(data.art.railway,data.grid.frame,data.walkFrame);
+      const rail=readRailway(data.art.railway,data.grid.frame,data.walkFrame);
+      const {kind}=rail;
+      if(kind==='coastal')platforms=rail.data.furniture;
       // The station kits still depend on exact, surveyed wall and street fits.
       const supported={trestle:'chicago/walk-v2',suburban:'mumbai/walk-v2',viaduct:'bengaluru/walk-v2',coastal:'new-london/walk-v1'};
       if(data.walkFrame!==supported[kind]||data.grid.frame!==data.key+'-streets-v1'||!data.walkFrame.startsWith(data.key+'/'))
@@ -514,7 +516,7 @@ export function buildCity(region: unknown, district: string, source: unknown, en
   if(art.marquees&&island)throw new CourtError('Unsupported street marquees');
   if(art.gateways&&island)throw new CourtError('Unsupported street gateways');
   if(art.squares&&island)throw new CourtError('Unsupported street squares');
-  const kit=detailBindings(art,byId);
+  const kit=detailBindings(art,byId,platforms);
   if (waterfront) {
     if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
     const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;
