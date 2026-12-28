@@ -15,17 +15,19 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const reader = new FileReaderSync();
     // Bound total decoded inputs, including repeated references.
     let remaining = 4 * 1024 * 1024;
+    const inputs = new Set<string>();
     const draft = await buildDraft(path => {
+      if (path !== 'region.json') inputs.add(path);
       const file = data.files.get(path);
       if (!file || file.size > sourceLimit || (remaining -= file.size) < 0)
         throw new CourtError('Missing or oversized input: ' + path);
       const bytes = new Uint8Array(reader.readAsArrayBuffer(file));
-      if (bytes.length !== file.size) throw new CourtError('File changed. Choose the folder again.');
+      if (bytes.length !== file.size) throw new CourtError('File changed. Choose the source again.');
       return bytes;
     }, data.district, data.kind);
-    self.postMessage({draft}, {transfer: [draft.data.buffer]});
+    self.postMessage({draft, inputs: [...inputs].sort()}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
-      'Could not read this selection. Check permissions and choose the folder again.'});
+      'Could not read this selection. Check permissions and choose the source again.'});
   }
 };

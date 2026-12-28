@@ -1,8 +1,13 @@
-// The worker owns one snapshot. Index relative paths, not checkout names,
-// and open bytes only when requested by the common regional resolver.
-export function folderIndex<F extends {webkitRelativePath: string}>(files: ArrayLike<F>) {
+export interface SourceIndex<F> {
+  index: Map<string, F>;
+  districts: {district: string; kind: 'court' | 'city'}[];
+}
+
+// Index relative paths, not checkout names. Read only the manifest here;
+// the worker opens the selected district's declared data dependencies.
+export function folderIndex<F extends {webkitRelativePath: string}>(files: ArrayLike<F>): SourceIndex<F> {
   if (!files.length || files.length > 20000) throw new Error('Choose a regional folder with 1–20,000 files.');
-  const index = new Map<string, F>(), districts: {district: string; kind: 'court' | 'city'}[] = [];
+  const index = new Map<string, F>(), districts: SourceIndex<F>['districts'] = [];
   const root = files[0].webkitRelativePath.split('/')[0];
   if (!root || root === '.' || root === '..') throw new Error('Choose a single regional folder.');
   for (let i = 0; i < files.length; i++) {
@@ -16,8 +21,9 @@ export function folderIndex<F extends {webkitRelativePath: string}>(files: Array
     const entry = /^districts\/([^/]+)\/(city|court)\.json$/.exec(path);
     if (entry) districts.push({district: entry[1], kind: entry[2] === 'court' ? 'court' : 'city'});
   }
-  if (!index.has('region.json') || !districts.length)
-    throw new Error('Choose the folder containing region.json and districts/<name>/city.json or court.json.');
+  const manifest = index.get('region.json');
+  if (!manifest) throw new Error('Choose the repository root containing region.json.');
+  if (!districts.length) return {index: new Map([['region.json', manifest]]), districts};
   if (districts.length > 128) throw new Error('Too many districts. Use the CLI for this workspace.');
   districts.sort((a,b) => a.district.localeCompare(b.district) || a.kind.localeCompare(b.kind));
   return {index, districts};

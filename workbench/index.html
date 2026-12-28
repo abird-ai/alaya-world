@@ -31,9 +31,17 @@ label{display:block;font-weight:600;margin:1.1em 0 .4em}
 select,button,.action{font:inherit;color:inherit;max-width:100%}
 select{width:100%;background:#f6f6ec;border:1px solid #99ac9e;border-radius:.6em;padding:.55em;min-height:3rem}
 button,.action{display:inline-block;font:600 .96rem/1.4 system-ui;border:none;border-radius:.5rem;padding:.8em 1.1em;background:var(--ink);color:white;cursor:pointer;text-decoration:none}
-#folder{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#folder:focus-visible+label{outline:3px solid #b86c26;outline-offset:4px}
-#folder:disabled+label{opacity:.6;cursor:default}
+input[type=file]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+input:focus-visible+label{outline:3px solid #b86c26;outline-offset:4px}
+input:disabled+label{opacity:.6;cursor:default}
+.pickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:.7em}
+.pickers>*{min-width:0}
+.pickers .action{margin:0;text-align:center;align-content:center}
+.secondary{color:var(--ink);background:#e2ebdd}
+#links{font-size:.9rem;margin:.9rem 0;overflow-wrap:anywhere}
+#links .row{gap:.35em}
+#help{border-top:1px solid var(--line);padding-top:1em}
+#sample{background:none;color:var(--ink);padding:0;text-decoration:underline;text-underline-offset:.2em}
 button:hover,.action:hover{background:#315b47;color:white}
 button:disabled{opacity:.6}
 #build,.action{margin-top:.9rem}
@@ -72,13 +80,34 @@ pre{font-size:.77rem}
 </div>
 <section class="panel" aria-labelledby="title">
   <div class="row"><h2 id="title">Build locally</h2><button type="button" id="clear" hidden>Clear draft</button></div>
-  <p id="help">Choose the regional folder containing <code>region.json</code> and <code>districts/</code>. Your browser may say “upload”. Files stay on this device. No repository scripts run.</p>
-  <input type="file" id="folder" webkitdirectory multiple aria-describedby="help" disabled>
-  <label class="action" for="folder">Open regional folder</label>
+  <div class="pickers">
+    <div><label for="country">Country</label><select id="country"><option value="">All countries</option></select></div>
+    <div id="locations"><label for="location">City or district</label><select id="location"></select></div>
+  </div>
+  <div id="links" hidden>
+    <div class="row"><a id="repository" target="_blank" rel="noopener noreferrer"></a><a id="proposal" target="_blank" rel="noopener noreferrer">Propose a change ↗</a></div>
+    <p>Repository access may be limited. You can propose improvements publicly without sharing private files.</p>
+  </div>
+  <p id="help">Choose a place above or use your own source. Open a local repository, a <code>region.json</code> manifest, or a layout with its companion files. Files stay on this device, even if your browser says “upload”.</p>
+  <div class="pickers">
+    <input type="file" id="folder" webkitdirectory multiple aria-describedby="help" disabled>
+    <label class="action" for="folder">Open repository</label>
+    <input type="file" id="files" accept=".json,.geojson" multiple aria-describedby="help" disabled>
+    <label class="action secondary" for="files">Open files</label>
+  </div>
+  <p>No source yet? <button id="sample" type="button" disabled>Try a fictional courtyard</button></p>
   <div id="choices" hidden>
     <label for="selection">District and format</label>
     <select id="selection"></select>
     <button type="button" id="build">Build draft</button>
+    <details id="replace" hidden>
+      <summary>Try a single file change</summary>
+      <label for="part">Replace this source in the next build</label>
+      <select id="part"></select>
+      <input type="file" id="patch" accept=".json,.geojson" aria-describedby="temporary">
+      <label class="action secondary" for="patch">Build with a replacement</label>
+      <p id="temporary">One build only. Build draft again to return to the original files.</p>
+    </details>
   </div>
   <p id="status" role="status"></p>
   <noscript>Use the downloadable CLI below or enable JavaScript to build here.</noscript>
@@ -93,19 +122,18 @@ pre{font-size:.77rem}
     <p id="next" data-value></p>
     <a id="guest" href="https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&amp;guest=1" target="_blank" rel="noopener noreferrer">Open Promontory preview ↗</a>
   </section>
-  <p>Nothing is published. Clearing the draft does not delete files you save.</p>
+  <p>No repository scripts run. Clearing a draft keeps your saved files.</p>
 </section>
 </section>
 <section class="guide" aria-label="How to contribute">
   <article><h3>Start independently</h3>
-    <p>Try an original, fictional court. Save these files into a new folder, then select that folder above. Edit the paving or screens and rebuild.</p>
+    <p>Save the fictional courtyard for <span id="example-country"></span>. Change its paving or screens and open just the layout above.</p>
     <details><summary>Get the starter files</summary>
-      <p><a download="region.json" href="data:application/json;base64,@REGION@">region.json</a> goes at the top level.</p>
-      <p>Put <a download="court.json" href="data:application/json;base64,@COURT@">court.json</a> in <code>districts/orchard/</code>. This example targets the US registry, not a real site.</p>
+      <p>For a repository, put <a id="manifest" download="region.json">region.json</a> at the top level and <a id="layout" download="court.json">court.json</a> in <code>districts/orchard/</code>. This is not a claim on a real site.</p>
     </details>
   </article>
   <article><h3>Improve an existing city</h3>
-    <p>Use an authorized regional checkout. Edit one district, keeping its place IDs, routes and sources. Choose the folder again after editing to see which parts changed.</p>
+    <p>Choose a country and city to find its repository. Open your local copy to build a district with <code>city.json</code> or <code>court.json</code>. Some places take proposals only. Rebuild to compare changes.</p>
     <a href="https://github.com/abird-ai/alaya-world/blob/main/docs/CITIES.md">Read the city guide ↗</a>
   </article>
   <article><h3>Propose a change</h3>

@@ -9,12 +9,13 @@ selections. [Sector compilation](../../../docs/CITIES.md#compile-sparse-sectors)
 and reassembly are offline tools, not independent runtime activation.
 Portable drawings do not yet establish whole-building independence.
 
-World dev.123 · SDK dev.28: [browser folder workbench](../../../docs/PREVIEW.md#open-a-regional-folder).
-Both type checks, 73 World and 45 SDK tests passed. Offline Chromium
-and loopback HTTP with the network cut after load matched nine dev.122
-downloads, including two city repaints. Compensated lengths removed the
-Singapore last-bit drift. No reviewed bytes replaced. Hosted city
-selection, remote repository builds and publication are separate.
+World dev.124 · SDK dev.28: [browser workbench](../../../docs/PREVIEW.md#open-a-regional-folder).
+Choose a country or city, find its source or propose a change. Both type
+checks, 74 World and 45 SDK tests passed. Offline Chromium (file and
+loopback HTTP): 13 regions, UK study, starter, loose Promontory inputs,
+SG/US repository builds and single-file repaints matched prior bytes.
+Wrong region and invalid replacement refused. No reviewed bytes replaced.
+Hosted city play, remote builds and publication remain separate.
 
 [World dev.107](../../../docs/CITIES.md#street-gatherings) adds bounded
 resident groups, surveyed ground cover, launch tours and streetcar data.

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {sourceLimit} from './source.ts';
 import {CourtError, slug} from './compiler.ts';
 import {drawCourt} from './court/compile.ts';
 import {drawResidential} from './court/residential.ts';
@@ -9,7 +10,7 @@ const walkSources = z.strictObject({
   notices: z.strictObject({mapData: z.string().min(1).max(512), scope: z.string().min(1).max(512)}),
 });
 
-export const sourceLimit = 64 * 1024;
+export {sourceLimit};
 
 // Only this resolver constructs paths. Each adapter opens regular data from
 // one selected regional root, never an import, command or remote reference.

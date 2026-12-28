@@ -1,10 +1,17 @@
-import {folderIndex} from './folder.ts';
+import {example, json, looseFiles, manifest, placeName, regions, repository, targets, type Snapshot} from './sources.ts';
 import type {buildDraft} from '../src/browser.ts';
 import type {Selection} from './worker.ts';
 
 declare const __WORKER__: string;
 type Draft = Awaited<ReturnType<typeof buildDraft>>;
+const country = document.querySelector<HTMLSelectElement>('#country')!;
+const location = document.querySelector<HTMLSelectElement>('#location')!;
 const folder = document.querySelector<HTMLInputElement>('#folder')!;
+const files = document.querySelector<HTMLInputElement>('#files')!;
+const sample = document.querySelector<HTMLButtonElement>('#sample')!;
+const replace = document.querySelector<HTMLDetailsElement>('#replace')!;
+const part = document.querySelector<HTMLSelectElement>('#part')!;
+const patch = document.querySelector<HTMLInputElement>('#patch')!;
 const selection = document.querySelector<HTMLSelectElement>('#selection')!;
 const choices = document.querySelector<HTMLElement>('#choices')!;
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -12,32 +19,36 @@ const build = document.querySelector<HTMLButtonElement>('#build')!;
 const clear = document.querySelector<HTMLButtonElement>('#clear')!;
 const result = document.querySelector<HTMLElement>('#result')!;
 const download = document.querySelector<HTMLAnchorElement>('#download')!;
-let snapshot: ReturnType<typeof folderIndex<File>> | undefined;
+let snapshot: Snapshot | undefined;
+let generation = 0;
 let previous: Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'> | undefined;
 let active: Worker | undefined;
 let timer: number;
 let workerURL = '';
 
 function stop() {
+  generation++;
   active?.terminate();
   active = undefined;
   window.clearTimeout(timer);
   if (workerURL) URL.revokeObjectURL(workerURL);
   workerURL = '';
-  build.disabled = false;
+  build.disabled = patch.disabled = false;
 }
 function reset() {
   stop();
   snapshot = previous = undefined;
-  folder.value = '';
+  country.value = folder.value = files.value = patch.value = '';
+  refreshCountry();
   selection.replaceChildren();
+  clearReplacement();
   choices.hidden = clear.hidden = result.hidden = true;
   status.textContent = '';
   if (download.hasAttribute('href')) URL.revokeObjectURL(download.href);
   download.removeAttribute('href');
   for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
 }
-function show(draft: Draft) {
+function show(draft: Draft, replacement?: string) {
   const url = URL.createObjectURL(new Blob([draft.data], {type: 'application/octet-stream'}));
   if (download.hasAttribute('href')) URL.revokeObjectURL(download.href);
   download.href = url;
@@ -70,54 +81,172 @@ function show(draft: Draft) {
   places.open = false;
   places.querySelector('p')!.textContent = draft.kind === 'city' ? draft.places.join(' · ') : '';
   result.hidden = false;
-  status.textContent = 'Draft ready. To rebuild after editing, choose the folder again.';
+  status.textContent = replacement ? 'Draft ready with a temporary replacement: ' + replacement :
+    'Draft ready. To rebuild after editing, choose the source again.';
 }
 
 function fail(message: string) {
   stop();
   status.textContent = message + (result.hidden ? '' : ' Your last successful build is still below.');
 }
-folder.onchange = () => {
-  if (!folder.files?.length) return;
+const selected = () => regions.find(region => region.id === country.value);
+const starter = () => selected() ?? regions.find(region => region.id === 'earth/us')!;
+function refreshCountry() {
+  const region = selected();
+  location.replaceChildren(new Option(region ? 'Any district' : 'All places', ''));
+  for (const source of region ? [region] : regions) {
+    if (!targets(source).length) continue;
+    const group = region ? location : document.createElement('optgroup');
+    if (group instanceof HTMLOptGroupElement) {
+      group.label = source.name;
+      location.append(group);
+    }
+    for (const id of targets(source)) {
+      const option = new Option(placeName(id), id);
+      option.dataset.region = source.id;
+      group.append(option);
+    }
+  }
+  document.querySelector<HTMLElement>('#locations')!.hidden = location.length === 1;
+  document.querySelector<HTMLElement>('#links')!.hidden = !region;
+  const base = starter();
+  document.querySelector('#example-country')!.textContent = base.name;
+  const url = (value: unknown) => 'data:application/json;charset=utf-8,' + encodeURIComponent(json(value));
+  document.querySelector<HTMLAnchorElement>('#manifest')!.href = url(manifest(base));
+  document.querySelector<HTMLAnchorElement>('#layout')!.href = url(example(base));
+  refreshLinks();
+}
+function refreshLinks() {
+  const region = selected();
+  if (!region) return;
+  const id = location.value, path = id ? 'districts/' + id : '';
+  const repo = document.querySelector<HTMLAnchorElement>('#repository')!;
+  const dir = [region.path === '.' ? '' : region.path, path].filter(Boolean).join('/');
+  repo.href = region.repository + (dir ? '/tree/' + region.branch + '/' + dir : '');
+  repo.textContent = region.repository.split('/').pop() + (id ? ' / ' + id : '') + ' ↗';
+  const title = (id ? placeName(id) + ' · ' : '') + region.name + ': ';
+  document.querySelector<HTMLAnchorElement>('#proposal')!.href =
+    'https://github.com/abird-ai/alaya-world/issues/new?title=' + encodeURIComponent(title);
+}
+function clearReplacement() {
+  part.replaceChildren();
+  replace.open = false;
+  replace.hidden = true;
+}
+function choose() {
   stop();
+  clearReplacement();
   const prior = selection.value;
-  snapshot = undefined;
-  choices.hidden = true;
   selection.replaceChildren();
+  choices.hidden = true;
+  status.textContent = '';
+  if (!snapshot) return;
+  const {region, districts} = snapshot;
+  if (country.value && country.value !== region.id)
+    return fail('Source is for ' + region.name + '. Choose that country or All countries.');
+  if (!districts.length) {
+    status.textContent = region.name + ' manifest ready. No city.json or court.json selected. Open files to add a layout or propose a change.';
+    return;
+  }
+  for (const {district, kind} of districts) if (!location.value || location.value === district)
+    selection.add(new Option(placeName(district) + ' · ' + kind, kind + '/' + district));
+  if (!selection.length) return fail('No city.json or court.json for this place. Choose Any district or propose a change.');
+  if (Array.from(selection.options).some(o => o.value === prior)) selection.value = prior;
+  choices.hidden = false;
+  status.textContent = region.name + ' · Ready to build from your local source.';
+}
+async function loadSource(source: Promise<Snapshot>, trySample = false) {
+  stop();
+  snapshot = undefined;
+  const current = generation;
+  clear.hidden = false;
+  choices.hidden = true;
+  clearReplacement();
+  status.textContent = 'Reading source…';
   try {
-    const files = folderIndex(folder.files);
-    snapshot = files;
-    for (const {district, kind} of files.districts)
-      selection.add(new Option(district + ' · ' + kind, kind + '/' + district));
-    if (Array.from(selection.options).some(o => o.value === prior)) selection.value = prior;
-    choices.hidden = clear.hidden = false;
-    status.textContent = 'Choose a district to build from this snapshot.';
-  } catch (error) { fail(error instanceof Error ? error.message : 'Choose a regional folder.'); }
-  finally { folder.value = ''; }
-};
-build.onclick = () => {
-  const entry = snapshot?.districts[selection.selectedIndex];
+    const next = await source;
+    if (current !== generation) return;
+    snapshot = next;
+    if (!country.value && !next.districts.length) {
+      country.value = next.region.id;
+      refreshCountry();
+    }
+    choose();
+    if (trySample) compile();
+  } catch (error) {
+    if (current === generation) fail(error instanceof Error ? error.message : 'Choose a local source.');
+  }
+}
+function compile(file?: File) {
+  const entry = snapshot?.districts.find(item => item.kind + '/' + item.district === selection.value);
   if (!snapshot || !entry || active) return;
   try {
-    build.disabled = true;
+    build.disabled = patch.disabled = true;
+    const replacement = file ? part.value : undefined;
     status.textContent = 'Checking ' + entry.district + '…';
     workerURL = URL.createObjectURL(new Blob([__WORKER__], {type: 'text/javascript'}));
     const worker = active = new Worker(workerURL);
     worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
-    worker.onmessage = ({data}: MessageEvent<{draft: Draft} | {error: string}>) => {
+    worker.onmessage = ({data}: MessageEvent<{draft: Draft; inputs: string[]} | {error: string}>) => {
       if (worker !== active) return;
+      if ('error' in data) return fail(data.error);
       stop();
-      if ('error' in data) fail(data.error);
-      else show(data.draft);
+      if (!replacement) {
+        part.replaceChildren(...data.inputs.map(path => new Option(path, path)));
+        replace.hidden = false;
+      }
+      show(data.draft, replacement);
     };
     worker.onerror = () => { if (worker === active) fail('Could not start the compiler. Try the CLI instead.'); };
     timer = window.setTimeout(() => fail('Build timed out. Check the source or use the CLI.'), 30000);
-    worker.postMessage({...entry, files: snapshot.index} satisfies Selection);
+    const index = file && replacement ? new Map(snapshot.index).set(replacement, file) : snapshot.index;
+    worker.postMessage({...entry, files: index} satisfies Selection);
   } catch { fail('Cannot open this snapshot. Try the CLI instead.'); }
+}
+for (const region of regions) country.add(new Option(region.name, region.id));
+country.onchange = () => { refreshCountry(); choose(); };
+location.onchange = () => {
+  if (!country.value && location.value) {
+    const id = location.value;
+    country.value = location.selectedOptions[0].dataset.region!;
+    refreshCountry();
+    location.value = id;
+  }
+  refreshLinks();
+  choose();
 };
-clear.onclick = () => { reset(); folder.focus(); };
+selection.onchange = () => {
+  stop();
+  clearReplacement();
+  status.textContent = 'Ready to build ' + selection.selectedOptions[0].text + '.';
+};
+folder.onchange = () => {
+  if (folder.files?.length) void loadSource(repository(folder.files));
+  folder.value = '';
+};
+files.onchange = () => {
+  const pending = snapshot && !snapshot.districts.length && country.value === snapshot.region.id
+    ? snapshot.index.get('region.json') : undefined;
+  if (files.files?.length) void loadSource(looseFiles(files.files, pending));
+  files.value = '';
+};
+sample.onclick = () => {
+  location.value = '';
+  refreshLinks();
+  void loadSource(looseFiles([new File([json(example(starter()))], 'court.json')]), true);
+};
+build.onclick = () => compile();
+patch.onchange = () => {
+  if (patch.files?.length) compile(patch.files[0]);
+  patch.value = '';
+};
+clear.onclick = () => { reset(); country.focus(); };
 window.addEventListener('pagehide', reset);
 reset();
-if (!window.isSecureContext || !crypto.subtle || !('webkitdirectory' in folder) || !window.Worker) {
-  status.textContent = 'Open the downloaded page locally or use HTTPS with a browser that supports folder selection. You can also use the CLI below.';
-} else folder.disabled = false;
+if (!window.isSecureContext || !crypto.subtle || !window.Worker) {
+  status.textContent = 'Open the downloaded page locally or use HTTPS. You can also use the CLI below.';
+} else {
+  files.disabled = sample.disabled = false;
+  if ('webkitdirectory' in folder) folder.disabled = false;
+  else status.textContent = 'No folder picker in this browser. Use Open files or the CLI below.';
+}

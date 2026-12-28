@@ -1,10 +1,9 @@
 import {createHash} from 'node:crypto';
 import {readFile, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
-import registry from '../atlas/sources.json';
+import {example, manifest, regions} from '../workbench/sources.ts';
 import {compilerVersion} from '../src/compiler.ts';
 import {compileCourt} from '../src/court/compile.ts';
-import court from '../workbench/orchard.json';
 
 const [file, ...extra] = Bun.argv.slice(2);
 if (!file || extra.length || !file.endsWith('.html') || Bun.version !== '1.4.5')
@@ -13,7 +12,6 @@ if (!file || extra.length || !file.endsWith('.html') || Bun.version !== '1.4.5')
 const root = resolve(import.meta.dir, '..');
 const read = (path: string) => readFile(join(root, path), 'utf8');
 const hash = (source: string) => createHash('sha256').update(source).digest('base64');
-const json = (value: unknown) => Buffer.from(JSON.stringify(value, null, 2) + '\n').toString('base64');
 
 async function bundle(name: string, define?: Record<string, string>) {
   const {outputs, metafile} = await Bun.build({
@@ -34,12 +32,10 @@ const script = await bundle('main.ts', {__WORKER__: JSON.stringify(worker)});
 if (/<\/script/i.test(script)) throw Error('Unsafe script terminator');
 const template = await read('workbench/index.html');
 const style = template.match(/<style>([^<]+)<\/style>/)![1];
-const region = {...registry.regions.find(r => r.id === court.region), schema: 1, kind: 'region-source',
-  stage: 'planned', coordinateSystem: 'WGS84'};
-compileCourt(region, court);
+for (const region of regions) compileCourt(manifest(region), example(region));
 const notices = await read('LICENSE') + '\nZod\n' + await read('node_modules/zod/LICENSE');
 const html = template.replace('@VERSION@', compilerVersion).replace('@STYLE_HASH@', hash(style))
-  .replace('@SCRIPT_HASH@', hash(script)).replace('@REGION@', json(region)).replace('@COURT@', json(court))
+  .replace('@SCRIPT_HASH@', hash(script))
   .replace('@NOTICES@', () => Bun.escapeHTML(notices)).replace('@SCRIPT@', () => script);
 await writeFile(file, html, {flag: 'wx'});
 console.log(file, Buffer.byteLength(html), 'bytes');

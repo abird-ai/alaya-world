@@ -6,6 +6,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import registry from '../atlas/sources.json';
 import {buildDraft} from '../src/browser.ts';
 import {folderIndex} from '../workbench/folder.ts';
+import {example, looseFiles, manifest, regions, targets} from '../workbench/sources.ts';
 import {guestOrigin} from '../src/preview/session.ts';
 import {compileCourt, compileResidential, compileWaterfront, compilerVersion, createPreview, svy21, workspace} from '../src/index.ts';
 
@@ -93,6 +94,28 @@ test('folder drafts ignore repository code and bind only one root and one distri
   expect(() => folderIndex([...files, files[0]])).toThrow(/Duplicate/);
   expect(() => folderIndex([...files, {webkitRelativePath: 'elsewhere/region.json'}])).toThrow(/one regional/);
   await expect(buildDraft(read, '../other', 'court')).rejects.toThrow(/slug/);
+});
+
+test('the country picker uses registered sources; independent layouts and manifests agree', async () => {
+  const gb = regions.find(r => r.id === 'earth/gb')!;
+  expect(gb.repository).toEndWith('/alaya-world-uk');
+  expect(targets(gb)).toContain('london');
+  const metadata = manifest(gb), layout = example(gb);
+  const file = (value: unknown, name: string) => new File([JSON.stringify(value)], name);
+  const entry = file(layout, 'my courtyard.json');
+  const solo = await looseFiles([entry]);
+  const selected = await looseFiles([file(metadata, 'region.json')]);
+  expect(selected.districts).toEqual([]);
+  const paired = await looseFiles([entry], selected.index.get('region.json'));
+  for (const draft of [solo, paired]) {
+    expect(draft.districts).toEqual([{kind: 'court', district: 'orchard'}]);
+    const bytes = new Map(await Promise.all([...draft.index].map(async ([path, source]) => [path, await source.bytes()] as const)));
+    const built = await buildDraft(path => bytes.get(path)!, 'orchard', 'court');
+    expect(Buffer.from(built.data)).toEqual(compileCourt(metadata, layout).bundle);
+  }
+  await expect(looseFiles([entry, file(region, 'region.json')])).rejects.toThrow(/same registered region/);
+  await expect(looseFiles([file({...metadata, repository: 'https://github.com/example/fork'}, 'region.json')])).rejects.toThrow(/registry/);
+  await expect(looseFiles([entry, entry])).rejects.toThrow(/Duplicate/);
 });
 
 test('one feature repeats and splits exactly at the seam, independent of author key order', () => {

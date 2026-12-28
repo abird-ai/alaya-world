@@ -55,9 +55,10 @@ or inspect [court layouts](docs/COURTS.md). A matching local Solo app
 supports [paired browser control](docs/COURTS.md#connect-your-own-browser)
 and [watching one district](docs/COURTS.md#watch-one-district).
 
-The [portable workbench](docs/PREVIEW.md#open-a-regional-folder) builds
-a selected local court or city in your browser. Try its fictional starter
-or compare edited city parts. A built file is not a published destination.
+The [portable workbench](docs/PREVIEW.md#open-a-regional-folder) lets you
+choose a city or country to find its repository and propose a change.
+Open your local fork, a manifest or individual files. Try a fictional court
+or compare city edits privately. A build is not a published destination.
 
 For the Singapore Promontory study, [download the dev.122 kit](docs/PREVIEW.md#promontory-guest-preview)
 and open an uncommitted walk in your browser. You need access to the

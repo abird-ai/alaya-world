@@ -206,9 +206,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   approval, uncommitted edits, walking, capture, cancellation and takeover.
   Nine SDK tests; two MCP protocol versions and aw text/handle execution
   with a local fixture. No release, hosted or model-vision claim.
-- [x] [Browser workbench](docs/PREVIEW.md#open-a-regional-folder), dev.123:
-  locally built single page; Singapore and San Francisco folder builds and
-  per-area comparisons matched CLI outputs in Chromium. No hosted city play.
+- [x] [Browser workbench](docs/PREVIEW.md#open-a-regional-folder), dev.124:
+  country and city shortcuts, local forks, manifests, loose layouts and
+  single-file trials. Singapore and San Francisco changes matched CLI bytes
+  in offline Chromium. No hosted city play.
 - [ ] Qualify the dedicated HTTPS entry and isolated in-city previews against
   pinned geography. Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

@@ -3,6 +3,8 @@ function assert(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
 }
 
+export const sourceLimit = 64 * 1024;
+
 export interface SourceRegion {
   id: string;
   name: string;

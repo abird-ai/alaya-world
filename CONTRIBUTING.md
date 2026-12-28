@@ -32,8 +32,10 @@ permission to copy photographs, scans or models.
 
 ## Preview before a PR
 
-[Open a regional folder](docs/PREVIEW.md#open-a-regional-folder) to build
-an independent example or compare an existing city before and after an edit.
+[Choose a place](docs/PREVIEW.md#open-a-regional-folder) to find its repository
+or start a public proposal. Open your own local folder or files to build an
+independent example. For an existing city, build the original and try a
+replacement file without modifying the checkout.
 Propose new areas and shared boundaries with the regional owner first.
 Submit a source PR there. If you lack access, [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
 without attaching private source.
