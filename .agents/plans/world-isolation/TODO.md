@@ -122,6 +122,12 @@ orders, a changed disk file, unused-input refusal and undo. The public
 dev.122 CLI rebuilt each package from the two saved inputs and its own
 region. The same Solo reviewer accepted both. Public Build stays dev.125.
 
+World dev.130: [compare and undo one file](../../../docs/PREVIEW.md#walk-a-city-edit).
+Offline Chromium: both city totals matched the reader. Keyboard undo
+kept the other edit. Removing a referenced stop failed without losing
+the three saved inputs. Same Solo reviewer and combined packages.
+World checks and 75 tests passed. No SDK, hosting or selection change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

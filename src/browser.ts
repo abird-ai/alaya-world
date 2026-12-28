@@ -25,8 +25,8 @@ export async function buildDraft(read: (path: string) => Uint8Array, district: s
   const compiled = estate && await walk(estate.walk);
   const city = buildCity(region, district, input.source, entries, layout, estate && compiled &&
     {...estate, walk: compiled, payloadRoot: compiled.summary.root});
-  const areas = new Map<string, string>();
-  for (const [key, part] of cityAreas(city)) areas.set(key, await sha256(part));
+  const areas = new Map<string, {sha256: string; bytes: number}>();
+  for (const [key, part] of cityAreas(city)) areas.set(key, {sha256: await sha256(part), bytes: part.length});
   const data = cityPackage(city);
   return {kind, region: city.region, destination: city.id, root: await sha256(data), data,
     places: city.places.map(p => p.name), areas};

@@ -221,6 +221,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.129: combine edits across city files in the local workbench.
   Save only those inputs the compiler used. Both Singapore and San
   Francisco builds matched independent offline rebuilds.
+- [x] Dev.130: compare the whole draft with the original city. Rebuild
+  without one edited file, keeping the last good result if another edit
+  still needs it.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

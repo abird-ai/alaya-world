@@ -23,18 +23,21 @@ const result = document.querySelector<HTMLElement>('#result')!;
 const download = document.querySelector<HTMLAnchorElement>('#download')!;
 const cityPreview = document.querySelector<HTMLAnchorElement>('#cityPreview')!;
 const undo = document.querySelector<HTMLButtonElement>('#undo')!;
+const undoFile = document.querySelector<HTMLButtonElement>('#undoFile')!;
 const submit = document.querySelector<HTMLDetailsElement>('#submit')!;
 const sourceFiles = document.querySelector<HTMLElement>('#sourceFiles')!;
 const combineLabel = document.querySelector<HTMLLabelElement>('#combineLabel')!;
 const combine = document.querySelector<HTMLInputElement>('#combine')!;
 const compare = document.querySelector<HTMLAnchorElement>('#compare')!;
 const editor = sourceEditor(compile, message => { status.textContent = message; });
-const controls = [build, patch, part, undo, combine, ...editor.controls];
+const controls = [build, patch, part, undoFile, undo, combine, ...editor.controls];
 if (__CITY_PREVIEW__) cityPreview.href = __CITY_PREVIEW__ + '/?solo=1';
 let snapshot: Snapshot | undefined;
 let edits = new Map<string, File>();
 let generation = 0;
-let previous: Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'> | undefined;
+type City = Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'>;
+let previous: City | undefined;
+let original: City['areas'] | undefined;
 let active: Worker | undefined;
 let timer: number;
 let workerURL = '';
@@ -70,6 +73,10 @@ function reset() {
   releaseDownloads();
   for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
 }
+function changedParts(before: City['areas'], after: City['areas']) {
+  const keys = new Set([...before.keys(), ...after.keys()]);
+  return [...keys].filter(key => before.get(key)?.sha256 !== after.get(key)?.sha256);
+}
 function show(draft: Draft) {
   releaseDownloads();
   const region = snapshot!.region;
@@ -92,13 +99,21 @@ function show(draft: Draft) {
   document.querySelector('#root')!.textContent = draft.root;
   document.querySelector('#details')!.textContent = draft.data.length.toLocaleString() + ' bytes · ' +
     (draft.kind === 'city' ? draft.places.length + ' places · ' + draft.areas.size + ' parts' : 'Court reader ' + draft.reader);
-  const change = document.querySelector('#change')!;
-  change.textContent = '';
+  const impact = document.querySelector('#impact')!, change = document.querySelector('#change')!;
+  impact.textContent = change.textContent = '';
   if (draft.kind === 'city') {
     const {region, destination, areas} = draft;
-    if (previous?.region === region && previous.destination === destination) {
-      const before = previous.areas, keys = new Set([...before.keys(), ...areas.keys()]);
-      const changed = [...keys].filter(key => before.get(key) !== areas.get(key));
+    if (!edits.size) original = areas;
+    else if (original) {
+      const changed = changedParts(original, areas);
+      const bytes = changed.reduce((sum, key) => sum + (areas.get(key)?.bytes ?? 0), 0);
+      const names = changed.map(key => areas.has(key) ? key : key + ' (removed)');
+      impact.textContent = changed.length ?
+        'Changed from original: ' + names.join(', ') + ' · ' + bytes.toLocaleString() + ' bytes in new or updated parts.' :
+        'No city parts changed from the original.';
+    }
+    if (previous?.region === region && previous.destination === destination && previous.areas !== original) {
+      const changed = changedParts(previous.areas, areas);
       change.textContent = changed.length ? 'Changed since last build: ' + changed.join(', ') : 'No parts changed since last build.';
     }
     previous = {region, destination, areas};
@@ -167,9 +182,11 @@ function refreshLinks() {
 function clearReplacement() {
   editor.close();
   edits.clear();
+  original = undefined;
   combine.checked = false;
   combineLabel.hidden = undo.hidden = true;
   part.replaceChildren();
+  refreshUndo();
   replace.open = false;
   replace.hidden = true;
 }
@@ -217,15 +234,21 @@ async function loadSource(source: Promise<Snapshot>, trySample = false) {
     if (current === generation) fail(error instanceof Error ? error.message : 'Choose a local source.');
   }
 }
-function compile(file?: File) {
+function refreshUndo() {
+  undoFile.hidden = edits.size < 2 || !edits.has(part.value);
+  undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
+}
+function compile(action?: File | 'undo-file') {
   const entry = snapshot?.districts.find(item => item.kind + '/' + item.district === selection.value);
   if (!snapshot || !entry || active) return;
   try {
     for (const control of controls) control.disabled = true;
-    // Build draft and Undo always read the original snapshot. Only a
-    // successful, explicitly combined edit carries other files forward.
-    const next = new Map(file && combine.checked ? edits : undefined);
-    if (file) next.set(part.value, file);
+    // Change only a proposed copy. A failed undo can still leave a valid
+    // pair of edits that must stay available together.
+    const restore = action === 'undo-file';
+    const next = new Map(restore || (action && combine.checked) ? edits : undefined);
+    if (restore) next.delete(part.value);
+    else if (action) next.set(part.value, action);
     status.textContent = 'Checking ' + entry.district + '…';
     workerURL = URL.createObjectURL(new Blob([__WORKER__], {type: 'text/javascript'}));
     const worker = active = new Worker(workerURL);
@@ -243,12 +266,16 @@ function compile(file?: File) {
         } finally { ports[0]?.close(); }
         return;
       }
-      if ('error' in data) return fail(data.error);
+      if ('error' in data) {
+        fail(restore ? 'Could not undo this file alone. ' + data.error : data.error);
+        if (restore && document.activeElement === document.body) undoFile.focus();
+        return;
+      }
       stop();
       edits = data.sources;
-      if (!file) {
+      if (!action || restore) editor.close();
+      if (!action) {
         combine.checked = false;
-        editor.close();
         part.replaceChildren(...data.inputs.map(path => new Option(path, path)));
         const primary = 'districts/' + entry.district + '/' + entry.kind + '.json';
         if (data.inputs.includes(primary)) part.value = primary;
@@ -260,11 +287,12 @@ function compile(file?: File) {
         const label = path.startsWith(dir) ? './' + path.slice(dir.length) : path;
         option.text = label + (edits.has(path) ? ' · edited' : '');
       }
+      refreshUndo();
       undo.hidden = !edits.size;
       undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
       combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
       show(data.draft);
-      if (!file && replace.open) part.focus();
+      if ((!action || restore) && replace.open && document.activeElement === document.body) part.focus();
     };
     worker.onerror = () => { if (worker === active) fail('Could not start the compiler. Try the CLI instead.'); };
     timer = window.setTimeout(() => fail('Build timed out. Check the source or use the CLI.'), 30000);
@@ -304,7 +332,8 @@ sample.onclick = () => {
   void loadSource(looseFiles([new File([json(example(starter()))], 'court.json')]), true);
 };
 build.onclick = () => compile();
-part.onchange = editor.close;
+part.onchange = () => { editor.close(); refreshUndo(); };
+undoFile.onclick = () => compile('undo-file');
 editor.edit.onclick = () => {
   const file = edits.get(part.value) ?? snapshot?.index.get(part.value);
   if (file) void editor.open(part.value, file);

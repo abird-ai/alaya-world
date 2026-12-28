@@ -937,7 +937,12 @@ test('assembly and sector rejoin require the complete pinned local inputs', asyn
     const {buildDraft} = await import('../src/browser.ts');
     const draft = await buildDraft(path => readFileSync(join(root, path)), 'sample', 'city');
     expect(readFileSync(join(output, 'city.json')).equals(draft.data)).toBe(true);
-    expect(draft.data).toEqual(cityPackage(run.city('sample')));
+    const city = run.city('sample');
+    expect(draft.data).toEqual(cityPackage(city));
+    if (draft.kind !== 'city') throw Error('Expected a city draft');
+    for (const [key, part] of areaParts(city)) {
+      expect(draft.areas.get(key)).toEqual({sha256:createHash('sha256').update(part).digest('hex'), bytes:part.length});
+    }
     expect(() => run.assemble('sample', root, output)).toThrow(/fresh/);
     const candidate = join(root,'candidate'), copy = join(root,'copy');
     run.sectors('sample',root,candidate);

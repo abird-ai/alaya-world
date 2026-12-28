@@ -11,7 +11,7 @@ country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
 The public page runs dev.125. For a portable editor use a trusted World
-dev.129 checkout with frozen dependencies and Bun 1.4.5. Build outside
+dev.130 checkout with frozen dependencies and Bun 1.4.5. Build outside
 your regional source:
 
 ```sh
@@ -72,7 +72,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Walk a city edit
 
-Use a trusted dev.129 workbench paired with a separate Solo city preview.
+Use a trusted dev.130 workbench paired with a separate Solo city preview.
 For example, if the matching preview is already running locally on 4291:
 
 ```sh
@@ -98,6 +98,13 @@ or transfer data. Without it, you can still edit, build and save source.
    files and opens their last successful version. `./` means the selected
    district. Without the check, only the file being built changes. The
    workbench refuses a combined build that drops a previously edited input.
+
+   **Changed from original** covers the whole draft, not just the latest
+   edit. Bytes count the new or updated, uncompressed city parts, not
+   the package download or network traffic. A formatting change can leave
+   every part unchanged. To keep the repaint but drop the drawing, select
+   the edited `art/details.json` → **Undo this file only**. If another
+   edit needs that file, the failed undo leaves all downloads intact.
 2. **Save city package** → **Open Solo city preview**. Choose that `.bin`
    there. Check the city, changed parts and SHA-256 against the result.
    The matching preview accepts palette colours and existing Detail drawings

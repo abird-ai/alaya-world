@@ -118,6 +118,7 @@ pre{font-size:.77rem}
       <button type="button" id="edit" class="secondary">Edit here</button>
       <input type="file" id="patch" accept=".json,.geojson" aria-describedby="temporary">
       <label class="action secondary" for="patch">Use a replacement file</label>
+      <button type="button" id="undoFile" class="secondary" hidden>Undo this file only</button>
       <p id="temporary">Edits leave your files untouched. Build draft restores the originals.</p>
       <div id="editor" hidden>
         <label id="swatch" hidden><input type="color" id="colour"><span></span></label>
@@ -140,6 +141,7 @@ pre{font-size:.77rem}
     <strong id="identity" data-value></strong>
     <p id="details" data-value></p>
     <code id="root" data-value></code>
+    <p id="impact" data-value></p>
     <p id="change" data-value></p>
     <details id="places"><summary>Places in this city</summary><p data-value></p></details>
     <a id="download" class="action" download></a>
