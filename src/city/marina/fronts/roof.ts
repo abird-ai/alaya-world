@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {color,point,size} from '../../shapes.ts';
+import {planarLength,color,point,size} from '../../shapes.ts';
 import type {Frontage} from '../../../../packages/sdk/src/index.ts';
 
 const steps = z.int().min(3).max(32);
@@ -24,7 +24,7 @@ type Skin<K extends string> = Extract<Frontage['skin'],{kind:K}>;
 // of the rise, and the frame can flare beyond the skin on either side.
 export function sweep(r:P[],s:Skin<'glasshouse'>,f:z.output<typeof frame>) {
   const {cut,bow,fan,sections,sill,glass,rib}=s;
-  const dx=r[cut].x-r[0].x,dz=r[cut].z-r[0].z,length=Math.hypot(dx,dz);
+  const dx=r[cut].x-r[0].x,dz=r[cut].z-r[0].z,length=planarLength(dx,dz);
   function profile(n:number,rows:number) {
     const samples=Array.from({length:n+1},(_,i)=>{
       const v=i*Math.PI/n,h=Math.sin(v);

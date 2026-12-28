@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {elevation,frontage,type Elevation,type Structure} from '../../../../packages/sdk/src/index.ts';
 import {CourtError} from '../../../compiler.ts';
-import {footprint,offsetsCm,point} from '../../shapes.ts';
+import {planarLength,footprint,offsetsCm,point} from '../../shapes.ts';
 import {checkPaint,compact,members} from '../../structures.ts';
 import type {barrelProfile,sweep,folds} from './roof.ts';
 
@@ -44,7 +44,7 @@ export type Fronts = ReturnType<typeof fronts>;
 
 // Use the directed edge (or the chord across a door) as the local X axis.
 export function frontageFrame(a:P,b:P,origin=a) {
-  const length = Math.hypot(b.x-a.x,b.z-a.z),x = (b.x-a.x)/length,z = (b.z-a.z)/length;
+  const length = planarLength(b.x-a.x,b.z-a.z),x = (b.x-a.x)/length,z = (b.z-a.z)/length;
   const offset = (q:P,d:number) => ({x:q.x-z*d,z:q.z+x*d});
   const point = (u:number,v=0) => offset({x:origin.x+x*u,z:origin.z+z*u},v);
   function ledge(m:ReturnType<typeof members>,a:P,b:P,y:number,reach:number,depth:number,color:string) {

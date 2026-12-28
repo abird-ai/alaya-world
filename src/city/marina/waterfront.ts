@@ -2,7 +2,7 @@ import {checkRadial,indexStructure} from '../../../packages/sdk/src/index.ts';
 import {banks,quayModel} from './quay/layout.ts';
 import {z} from 'zod';
 import {CourtError,slug} from '../../compiler.ts';
-import {color,footprint,offsetsCm,point,size,visibility} from '../shapes.ts';
+import {planarLength,color,footprint,offsetsCm,point,size,visibility} from '../shapes.ts';
 import {along,at,checkPaint,circle,members} from '../structures.ts';
 import {waterfrontSurvey,type marina} from './layout.ts';
 import {grove} from './grove.ts';
@@ -36,7 +36,7 @@ const promenade = z.strictObject({
 export const waterfrontArt = z.strictObject({survey:waterfrontSurvey,bay,pavilions,grove,barrage,suspension,arena,hall,promenade,residence});
 type Art = z.output<typeof waterfrontArt>;
 const outline = {scale:1};
-const distance = (a:P,b:P) => Math.hypot(b.x-a.x,b.z-a.z);
+const distance = (a:P,b:P) => planarLength(b.x-a.x,b.z-a.z);
 
 function hoists([ring,...rest]:P[][],b:Art['barrage']) {
   // Only mapped contours, scaled around each outline's own centre.

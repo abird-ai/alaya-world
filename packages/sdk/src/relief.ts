@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {angle,bounds,coordinate,point,size} from './shapes.ts';
+import {planarLength,angle,bounds,coordinate,point,size} from './shapes.ts';
 
 // A planar grid with a single half-turn stair. Paving cuts, terrain
 // triangles and the continuous walking surface share one level cell.
@@ -47,13 +47,13 @@ export const embankment = z.strictObject({
   half: size.min(3), bank: size, wet: size, lip: size.min(2.6),
   spillway: size, benches: z.array(size).max(32), clearance: size,
 }).refine(d => {
-  const length = Math.hypot(d.end.x-d.start.x,d.end.z-d.start.z);
+  const length = planarLength(d.end.x-d.start.x,d.end.z-d.start.z);
   return d.leadIn+d.leadOut+2*d.ramp < length && length <= 500 &&
     d.lip < d.wet && d.half < d.bank && d.bank < d.clearance &&
     d.spillway > 8 && d.spillway < length-8 &&
     d.benches.every((s,i) => s > 8 && s < length-14 && (!i || s > d.benches[i-1]!+2));
 }, 'Invalid dam profile or fixtures').transform(d => {
-  const length=Math.hypot(d.end.x-d.start.x,d.end.z-d.start.z), last=length-d.leadOut;
+  const length=planarLength(d.end.x-d.start.x,d.end.z-d.start.z), last=length-d.leadOut;
   return {schema:1 as const,...d,length,cuts:[0,d.leadIn,d.leadIn+d.ramp,last-d.ramp,last,length]};
 });
 export type Embankment = z.output<typeof embankment>;

@@ -1,5 +1,12 @@
 import {expect,test} from 'bun:test';
-import {baselineFrame,metricGrid,ReferenceFrame,RigidPose} from '../src/index.ts';
+import {baselineFrame,metricGrid,planarLength,ReferenceFrame,RigidPose} from '../src/index.ts';
+
+test('serialized planar lengths preserve the last bit across browser and Bun calculations', () => {
+  const x = 253.88 - 47.36, z = 1822.02 - 1957.03;
+  expect(planarLength(x,z)).toBe(246.73510188053905);
+  expect(planarLength(z,-x)).toBe(planarLength(x,z));
+  expect(planarLength(0,0)).toBe(0);
+});
 
 test('moving siblings resolve at one instant without sampling their distant parent',()=>{
   const system=ReferenceFrame.root();

@@ -4,6 +4,11 @@ Private source package, not a published dependency. Import from
 `src/index.ts`. With the root's locked dependencies installed, run
 `bun test` and `bun run build` here. No atlas, host or renderer required.
 
+For serialized planar measurements, [`planarLength(dx, dz)`](src/shapes.ts)
+uses a compensated norm. Dev.28 keeps curved path stations, tangent axes
+and embankment lengths consistent across the checked Bun and Chromium builds.
+This is not a change of units, quantization or a new wire format.
+
 ### Local frames and grids
 
 ```ts

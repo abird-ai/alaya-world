@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {point,size} from './shapes.ts';
+import {planarLength,point,size} from './shapes.ts';
 
 // Path distance, not the grade axis. A side platform meets the tangent at
 // one interior joint. The rail and walking surface use the same mouth.
@@ -13,7 +13,7 @@ export const sweep = z.strictObject({
   const {halfWidth,inset,radius,side,arms} = platform;
   const chain = [0];
   for (let i=1;i<spine.length;i++) {
-    const a = spine[i-1],b = spine[i],d = Math.hypot(b.x-a.x,b.z-a.z);
+    const a = spine[i-1],b = spine[i],d = planarLength(b.x-a.x,b.z-a.z);
     if (d<.01 || chain[i-1]+d>500) {
       ctx.addIssue({code:'custom',path:['spine',i],message:'Invalid sweep segment or length'});
       return z.NEVER;
@@ -27,7 +27,7 @@ export const sweep = z.strictObject({
   }
   const tangents = spine.map((_,i) => {
     const a = spine[Math.max(0,i-1)],b = spine[Math.min(i+1,spine.length-1)];
-    const x = b.x-a.x,z = b.z-a.z,d = Math.hypot(x,z);
+    const x = b.x-a.x,z = b.z-a.z,d = planarLength(x,z);
     if (d<.01) ctx.addIssue({code:'custom',path:['spine',i],message:'Degenerate tangent'});
     return {x:x/d,z:z/d};
   });

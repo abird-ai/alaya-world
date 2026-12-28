@@ -1,9 +1,9 @@
 import {z} from 'zod';
-import {color,coordinate,footprint,index,label,offsetsCm,point,size,survey,visibility} from '../../shapes.ts';
+import {planarLength,color,coordinate,footprint,index,label,offsetsCm,point,size,survey,visibility} from '../../shapes.ts';
 import {along,at,checkPaint,circle,compact,members} from '../../structures.ts';
 
 type P=z.output<typeof point>;
-const length=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
+const length=(a:P,b:P)=>planarLength(a.x-b.x,a.z-b.z);
 const pair=z.tuple([coordinate,coordinate]),count=z.int().min(1).max(64);
 const tube=size.max(.5),unit=size.lt(1);
 const fold = z.tuple([coordinate,coordinate,size,size,coordinate,coordinate]);
