@@ -252,7 +252,11 @@ manual JSON remains available for custom drawings.
   build with your draft without changing the edits. Branch and PR links
   call that first build **Show pinned commit** or **Show PR head**.
 - **Undo** and **Redo** rebuild prior or later drafts (up to 12 steps),
-  not individual keystrokes. A new successful edit clears redo history.
+  not individual keystrokes. They keep your current **Keep edits to other
+  files in the next build** choice, even when you pass through the original.
+  Returning to the original with **Undo edit** or **Undo all edits**
+  clears that choice, as does switching projects. A new successful edit
+  clears redo history.
 - If you see **Change not shown**, the walk kept its previous appearance.
   Close any dialog, stand still and choose **Retry preview**. This reuses
   the last successful build without changing your patch or undo history.

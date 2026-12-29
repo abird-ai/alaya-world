@@ -372,6 +372,13 @@ Changing one motif and leaving one pole bare updated only downtown.
 Installed private Solo edit and rollback reopened offline. No new
 geography, access or publication.
 
+World dev.163: [combined draft history](../../../docs/PREVIEW.md#compare-or-retry-a-change).
+Undo through the original no longer clears the choice to keep other
+edits. Chromium: a reviewed repaint after Redo kept the 107 cm crown,
+both patch files and the same walk. Opt-out, selective undo, reset,
+failed edits and project switches passed. Both strict checks, 13
+registrations, 147 tests, four editor profiles and 375 px touch passed.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

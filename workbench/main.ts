@@ -570,7 +570,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   if (apply) editor.accept(mounted);
   else editor.close();
   if (!next.size) {
-    combine.checked = false;
+    if (!step) combine.checked = false;
     originals = data.inputs;
     if (workspace) for (const [path, text] of originals) {
       // An OS-backed File may become unreadable after the author saves it.
