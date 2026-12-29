@@ -4,11 +4,12 @@ import {directorySupported, pickDirectory, type LocalProject} from './directory.
 import {folderSaves} from './folder-saves.ts';
 import {openGitHub} from './github.ts';
 import {reviewChanges} from './review.ts';
+import type {BuiltProject} from './replay.ts';
 import {soloViewer} from './viewer.ts';
 import type {Snapshot} from './sources.ts';
 
 declare const __ASSIST__: string;
-interface Project {snapshot: Snapshot; repository?: string; revision?: string}
+interface Project {snapshot: Snapshot; repository?: string; revision?: string; tree?: string}
 
 export function projects(viewer: string, walks: {link: string; city: string}[], actions: {
   open: (snapshot: Snapshot, connect: () => void, recover?: string) => void;
@@ -210,8 +211,8 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     preview.comparison();
     preview.stop();
   }
-  function show(context: {region: string; district: string; root: string; paths: string[]; upstream: string; branch: string},
-    patch: Blob, originals: Map<string, string>, edits: Map<string, File>, bundle?: Blob, mounted = false) {
+  function show(context: BuiltProject,
+    patch: Blob, originals: Map<string, string>, edits: Map<string, File>, used: Set<string>, bundle?: Blob, mounted = false) {
     const {region, district, root} = context;
     if (bundle) {
       play.hidden = false;
@@ -259,9 +260,11 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     if (!patch.size) return;
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
     const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
+    const inputs = new Map<string, File>();
+    if (project?.tree) for (const path of used) inputs.set(path, project.snapshot.index.get(path)!);
     checking = new AbortController();
-    review.append(reviewChanges({...context, changes, patch, signal: checking.signal,
-      repository: project?.repository, revision: project?.revision}));
+    review.append(reviewChanges({...context, inputs, changes, patch, signal: checking.signal,
+      repository: project?.repository, revision: project?.revision, tree: project?.tree}));
   }
   return {clear, stop, retire, show, preview, sync, get saving() { return writes.saving; }};
 }

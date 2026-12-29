@@ -1,6 +1,5 @@
 import {example, json, looseFiles, manifest, placeName, regions, repository, targets, type Snapshot} from './sources.ts';
-import type {buildDraft} from '../src/browser.ts';
-import type {Selection} from './worker.ts';
+import {BuildSourceError, runBuild, type BuildResult, type Draft} from './compile.ts';
 import {sourceEditor} from './editor.ts';
 import {projects} from './projects.ts';
 
@@ -9,9 +8,7 @@ if (__WORKSPACE__ && (!isSecureContext || self !== top || window.opener || navig
     self.origin !== __WORKSPACE__.editor || window.location.origin !== __WORKSPACE__.editor))
   throw Error('Open the paired editor directly in its dedicated tab.');
 
-declare const __WORKER__: string;
 declare const __CITY_PREVIEW__: string;
-type Draft = Awaited<ReturnType<typeof buildDraft>>;
 const country = document.querySelector<HTMLSelectElement>('#country')!;
 const location = document.querySelector<HTMLSelectElement>('#location')!;
 const folder = document.querySelector<HTMLInputElement>('#folder')!;
@@ -45,7 +42,8 @@ const forward = document.querySelector<HTMLButtonElement>('#forwardStep')!;
 const compareView = document.querySelector<HTMLButtonElement>('#originalView')!;
 const history = document.querySelector<HTMLElement>('#history')!;
 const controls = [build, patch, part, undoFile, undo, combine, back, forward, compareView, ...editor.controls];
-if (__WORKSPACE__) controls.push(document.querySelector<HTMLButtonElement>('#editPaint')!, document.querySelector<HTMLButtonElement>('#editShape')!);
+if (__WORKSPACE__) controls.push(...document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+  '#editPaint, #editShape, #github, #openGithub, #openDirectory, #playOrchard'));
 let mounted = false;
 const walks = [
   {region: 'earth/sg', city: 'singapore', link: '#playSG', path: '/sg/marina-bay/promontory?solo=1'},
@@ -73,9 +71,7 @@ let loading: Promise<Snapshot> | undefined;
 type City = Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'>;
 let previous: City | undefined;
 let original: City['areas'] | undefined;
-let active: Worker | undefined;
-let timer: number;
-let workerURL = '';
+let active: AbortController | undefined;
 function discardable(sourceOnly = false) {
   if (!__WORKSPACE__) return true;
   if (workspace?.saving) return false;
@@ -157,11 +153,8 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
 
 function stop() {
   loading = undefined;
-  active?.terminate();
+  active?.abort();
   active = undefined;
-  window.clearTimeout(timer);
-  if (workerURL) URL.revokeObjectURL(workerURL);
-  workerURL = '';
   for (const control of controls) control.disabled = false;
   workspace?.preview.compiling(false);
   back.disabled = !past.length;
@@ -197,7 +190,7 @@ function changedParts(before: City['areas'], after: City['areas']) {
   const keys = new Set([...before.keys(), ...after.keys()]);
   return [...keys].filter(key => before.get(key)?.sha256 !== after.get(key)?.sha256);
 }
-function show(draft: Draft, changes: Blob, paths: string[], district: string) {
+function show({draft, patch: changes, paths, used}: BuildResult, district: string) {
   releaseDownloads();
   if (changes.size) {
     sourcePatch.href = URL.createObjectURL(changes);
@@ -269,8 +262,9 @@ function show(draft: Draft, changes: Blob, paths: string[], district: string) {
     next.textContent = 'Play opens the original. To try colour or drawing edits, save the .bin file, choose it in the new Solo tab, then select Walk draft. More → Undo draft restores the original.';
   }
   const playable = orchard || draft.kind === 'city' && cityWalk(draft.region, draft.destination);
-  workspace?.show({region: draft.region, root: draft.root, district, paths, upstream: region.repository, branch: region.branch},
-    changes, originals, edits, playable ? bundle : undefined, mounted);
+  workspace?.show({region: draft.region, root: draft.root, district, paths, upstream: region.repository, branch: region.branch,
+    kind: draft.kind, destination: draft.destination, package: bundle},
+    changes, originals, edits, used, playable ? bundle : undefined, mounted);
   if (workspace && playable) {
     const candidate = {city: district, root: draft.root, file: bundle};
     if (!edits.size) baseline = candidate;
@@ -442,7 +436,7 @@ function refreshUndo() {
   undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
 }
 type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void; play?: boolean; recover?: string};
-function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Opening, replacement = false) {
+async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Opening, replacement = false) {
   const source = opening?.source ?? snapshot;
   const entry = opening?.entry ?? source?.districts.find(item => item.kind + '/' + item.district === selection.value);
   if (!source || !entry || active || workspace?.saving) return;
@@ -464,105 +458,95 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
   const preferred = {palette: document.querySelector<HTMLSelectElement>('#palette')!.value,
     slot: document.querySelector<HTMLSelectElement>('#slot')!.value};
   const priorPath = part.value;
+  const focus = document.activeElement;
+  const restore = action === 'undo-file';
+  const next = new Map(step ? step.at(-1) : restore || (action && combine.checked) ? edits : undefined);
+  if (restore) next.delete(part.value);
+  else if (action instanceof File) next.set(part.value, action);
+  const orchard = workspace && source.orchard;
+  const request = active = new AbortController();
+  let data: BuildResult;
   try {
     for (const control of controls) control.disabled = true;
     workspace?.preview.compiling(true);
-    // Change only a proposed copy. A failed undo can still leave a valid
-    // pair of edits that must stay available together.
-    const restore = action === 'undo-file';
-    const next = new Map(step ? step.at(-1) : restore || (action && combine.checked) ? edits : undefined);
-    if (restore) next.delete(part.value);
-    else if (action instanceof File) next.set(part.value, action);
     status.textContent = 'Checking ' + entry.district + '…';
-    workerURL = URL.createObjectURL(new Blob([__WORKER__], {type: 'text/javascript'}));
-    const worker = active = new Worker(workerURL);
-    worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
-    worker.onmessage = async ({data, ports}: MessageEvent<
-      {draft: Draft; inputs: Map<string, string>; sources: Map<string, File>; patch: Blob; paths: string[]; mounted: boolean} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
-    >) => {
-      if (worker !== active) return;
-      if ('digest' in data) {
-        try {
-          const hash = await crypto.subtle.digest('SHA-256', data.digest);
-          if (worker === active) ports[0].postMessage(hash);
-        } catch {
-          if (worker === active) fail('Cannot verify this build. Try the CLI instead.');
-        } finally { ports[0]?.close(); }
-        return;
-      }
-      if ('error' in data) {
-        fail(restore ? 'Could not undo this file alone. ' + data.error : data.error);
-        if (restore && document.activeElement === document.body) undoFile.focus();
-        return;
-      }
-      if (opening?.recover && !data.inputs.has(opening.recover))
-        return fail('The reopened project no longer uses this file. Your draft is unchanged.');
-      const orchard = workspace && source.orchard;
-      if (orchard && (data.draft.kind !== 'court' || data.draft.reader !== 1 || data.draft.region !== 'earth/us' ||
-          data.draft.destination !== 'us-orchard' || data.draft.frame !== 'orchard-v1'))
-        return fail('Keep the Orchard Court destination and local frame to play this draft.');
-      stop();
-      if (opening?.play && workspace && (orchard || !result.hidden)) {
-        // Keep the previous project, including its save target, until Solo accepts the new one.
-        const main = document.querySelector('main')!;
-        main.inert = true;
-        try {
-          const file = new Blob([data.draft.data]);
-          if (!await workspace.preview.admit(entry.district, data.draft.root, file))
-            return fail('Project not switched.');
-        } finally { main.inert = false; }
-      }
-      opening?.commit();
-      if (workspace && !opening && !result.hidden && (orchard || data.draft.kind === 'city') && (step || edits.size || next.size)) {
-        if (step) step.pop(); else future.length = 0;
-        const stack = step === past ? future : past;
-        stack.push(edits);
-        if (stack.length > 12) stack.shift();
-      }
-      edits = data.sources;
-      mounted = data.mounted;
-      if (apply) editor.accept();
-      else editor.close();
-      if (!next.size) {
-        combine.checked = false;
-        originals = data.inputs;
-        if (workspace) for (const [path, text] of originals) {
-          // An OS-backed File may become unreadable after the author saves it.
-          source.index.set(path, new File([text], source.index.get(path)!.name));
-        }
-        part.replaceChildren(...[...originals.keys()].sort().map(path => new Option(path, path)));
-        const primary = 'districts/' + entry.district + '/' + entry.kind + '.json';
-        if (originals.has(primary)) part.value = primary;
-        replace.hidden = false;
-      }
-      const dir = 'districts/' + entry.district + '/';
-      for (const option of part.options) {
-        const path = option.value;
-        const label = path.startsWith(dir) ? './' + path.slice(dir.length) : path;
-        option.text = label + (edits.has(path) ? ' · edited' : '');
-      }
-      refreshUndo();
-      undo.hidden = !edits.size;
-      undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
-      combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
-      show(data.draft, data.patch, data.paths, entry.district);
-      if (opening?.play) document.querySelector<HTMLButtonElement>('#playDraft')!.click();
-      else if (workspace && inView && data.draft.kind === 'city') {
-        workspace.preview.update({city: entry.district, root: data.draft.root, file: new Blob([data.draft.data])});
-      }
-      if ((keepEditor || orchard && apply && inView) && originals.has(priorPath)) {
-        if (apply) editor.close();
-        part.value = priorPath;
-        refreshUndo();
-        void openEditor(preferred);
-      } else if ((!action || restore) && replace.open && document.activeElement === document.body) part.focus();
-    };
-    worker.onerror = () => { if (worker === active) fail('Could not start the compiler. Try the CLI instead.'); };
-    timer = window.setTimeout(() => fail('Build timed out. Check the source or use the CLI.'), 30000);
     // Loose inputs have inferred names, not paths in a repository.
     const before = source.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
-    worker.postMessage({...entry, files: source.index, edits: next, before} satisfies Selection);
-  } catch { fail('Cannot open this snapshot. Try the CLI instead.'); }
+    data = await runBuild({...entry, files: source.index, edits: next, before}, request.signal);
+    if (request !== active) return;
+    if (opening?.recover && !data.inputs.has(opening.recover))
+      throw Error('The reopened project no longer uses this file. Your draft is unchanged.');
+    if (orchard && (data.draft.kind !== 'court' || data.draft.reader !== 1 || data.draft.region !== 'earth/us' ||
+        data.draft.destination !== 'us-orchard' || data.draft.frame !== 'orchard-v1'))
+      throw Error('Keep the Orchard Court destination and local frame to play this draft.');
+    if (opening?.play && workspace && (orchard || !result.hidden)) {
+      // Keep the request and previous project until Solo accepts the new one.
+      workspace.preview.compiling(false);
+      const main = document.querySelector('main')!;
+      main.inert = true;
+      try {
+        const file = new Blob([data.draft.data]);
+        const accepted = await workspace.preview.admit(entry.district, data.draft.root, file);
+        if (request !== active) return;
+        if (!accepted) throw Error('Project not switched.');
+      } finally { main.inert = false; }
+    }
+  } catch (error) {
+    if (request !== active) return;
+    const undoFailed = restore && error instanceof BuildSourceError;
+    const message = error instanceof Error ? error.message : 'Cannot open this snapshot. Try the CLI instead.';
+    fail(undoFailed ? 'Could not undo this file alone. ' + message : message);
+    if (document.activeElement === document.body) {
+      if (undoFailed) undoFile.focus();
+      else if (focus instanceof HTMLElement) focus.focus({preventScroll: true});
+    }
+    return;
+  }
+  stop();
+  opening?.commit();
+  if (workspace && !opening && !result.hidden && (orchard || data.draft.kind === 'city') && (step || edits.size || next.size)) {
+    if (step) step.pop(); else future.length = 0;
+    const stack = step === past ? future : past;
+    stack.push(edits);
+    if (stack.length > 12) stack.shift();
+  }
+  edits = data.sources;
+  mounted = data.mounted;
+  if (apply) editor.accept();
+  else editor.close();
+  if (!next.size) {
+    combine.checked = false;
+    originals = data.inputs;
+    if (workspace) for (const [path, text] of originals) {
+      // An OS-backed File may become unreadable after the author saves it.
+      source.index.set(path, new File([text], source.index.get(path)!.name));
+    }
+    part.replaceChildren(...[...originals.keys()].sort().map(path => new Option(path, path)));
+    const primary = 'districts/' + entry.district + '/' + entry.kind + '.json';
+    if (originals.has(primary)) part.value = primary;
+    replace.hidden = false;
+  }
+  const dir = 'districts/' + entry.district + '/';
+  for (const option of part.options) {
+    const path = option.value;
+    const label = path.startsWith(dir) ? './' + path.slice(dir.length) : path;
+    option.text = label + (edits.has(path) ? ' · edited' : '');
+  }
+  refreshUndo();
+  undo.hidden = !edits.size;
+  undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
+  combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
+  show(data, entry.district);
+  if (opening?.play) document.querySelector<HTMLButtonElement>('#playDraft')!.click();
+  else if (workspace && inView && data.draft.kind === 'city') {
+    workspace.preview.update({city: entry.district, root: data.draft.root, file: new Blob([data.draft.data])});
+  }
+  if ((keepEditor || orchard && apply && inView) && originals.has(priorPath)) {
+    if (apply) editor.close();
+    part.value = priorPath;
+    refreshUndo();
+    void openEditor(preferred);
+  } else if ((!action || restore) && replace.open && document.activeElement === document.body) part.focus();
 }
 for (const region of regions) country.add(new Option(region.name, region.id));
 function changeSelection() {

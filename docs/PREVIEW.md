@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.139 checkout,
+**Local only, not public Build.** Use a trusted World dev.140 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -286,7 +286,22 @@ suggestions and make the edit yourself.
 After a folder or GitHub edit builds, open **Submit for review**.
 **View exact source patch** shows the [downloadable diff](#save-a-source-patch).
 
-For a GitHub project in dev.134, choose **Check for updates** to compare
+For a [public GitHub project](#public-github-source), choose **Rebuild
+from clean sources** (dev.140). Build reads the original commit and tree
+again, including the manifest and only the inputs used by the successful
+draft. For a fork it reads the fork, not upstream. A fresh local compiler
+worker applies the reviewed files, not pending edits. **Reproduced** means
+the input bytes matched and the worker produced the same edited files,
+patch, destination, package and root. It doesn't mean the branch is current
+or anyone approved the change.
+
+The check supports 1–32 changed files and 4 MiB of original and changed
+file pairs. It doesn't upload edits, apply a Git patch to disk or replace
+your walk. Cancel or retry without losing your PR text. If a file differs,
+keep your draft and inspect the base before sharing it. For local folders,
+[check the patch on a clean checkout](#save-a-source-patch).
+
+Separately, **Check for updates** (dev.134) lets you compare
 the pinned commit with the registered upstream's `main` and, for a distinct
 fork, its default branch. This metadata check doesn't refetch files, change
 the draft or write to GitHub. Retry `unknown`. For `different`, compare the
@@ -295,7 +310,7 @@ changes before sharing; a different commit alone doesn't mean a conflict.
 **Prepare a pull request description** lists the build root, paths and
 GitHub repository and commit when known. Edit the description (and in
 dev.134, the title too). Confirm the base, add credits, licence and checks,
-then copy the text before rebuilding or clearing. **Compare your branch on
+then copy the text before replacing or clearing the draft. **Compare your branch on
 GitHub** opens the upstream compare page. The workspace doesn't send the
 patch, post the text or open a PR for you.
 

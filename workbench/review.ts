@@ -1,4 +1,5 @@
 import {githubHead, verifyBranch} from './github.ts';
+import {reproduce, type BuiltProject} from './replay.ts';
 
 let nextReview = 0;
 
@@ -23,10 +24,72 @@ function field(panel: HTMLElement, hint: HTMLElement, name: string, control: HTM
   panel.append(label, wrapper);
 }
 
-interface Review {
-  region: string; district: string; root: string; paths: string[]; patch: Blob;
+interface Review extends BuiltProject {
+  patch: Blob;
+  inputs: ReadonlyMap<string, File>;
   changes: ReadonlyMap<string, {before: string; after: File}>;
-  repository?: string; revision?: string; upstream: string; branch: string; signal: AbortSignal;
+  repository?: string; revision?: string; tree?: string; signal: AbortSignal;
+}
+
+function rebuildCheck(input: Review, id: string) {
+  const {repository, revision, tree, root, paths, signal} = input;
+  if (!repository?.startsWith('https://github.com/') || !revision || !tree) return [];
+
+  const help = document.createElement('p');
+  help.id = id + '-rebuild';
+  help.textContent = 'Read the pinned revision from GitHub again. Check the last successful build locally, not pending edits. ' +
+    'Up to 32 changed files. No edits are sent.';
+  const buttons = document.createElement('div');
+  buttons.className = 'pickers';
+  const rebuild = document.createElement('button'), cancel = document.createElement('button');
+  rebuild.id = 'rebuildReview';
+  rebuild.textContent = 'Rebuild from clean sources';
+  rebuild.setAttribute('aria-describedby', help.id);
+  cancel.id = 'cancelRebuild';
+  cancel.textContent = 'Cancel rebuild';
+  cancel.hidden = true;
+  rebuild.type = cancel.type = 'button';
+  rebuild.className = cancel.className = 'secondary';
+  buttons.append(rebuild, cancel);
+  const status = document.createElement('p');
+  status.id = 'rebuildStatus';
+  status.setAttribute('role', 'status');
+  status.setAttribute('data-value', '');
+
+  let active: AbortController | undefined;
+  function finish(message: string) {
+    active = undefined;
+    rebuild.removeAttribute('aria-disabled');
+    if (!signal.aborted && document.activeElement === cancel) rebuild.focus();
+    cancel.hidden = true;
+    status.textContent = message;
+  }
+  function stop() {
+    if (!active) return;
+    active.abort();
+    finish(signal.aborted ? '' : 'Rebuild cancelled.');
+  }
+  signal.addEventListener('abort', stop, {once: true});
+  cancel.addEventListener('click', stop, {signal});
+  rebuild.addEventListener('click', async () => {
+    if (active || !rebuild.isConnected) return;
+    const request = active = new AbortController();
+    rebuild.setAttribute('aria-disabled', 'true');
+    cancel.hidden = false;
+    status.textContent = 'Rebuilding locally from the pinned GitHub revision…';
+    let message: string;
+    try {
+      await reproduce({...input, repository, revision, tree}, request.signal);
+      message = 'Reproduced the last successful build. Patch and package match byte for byte.\n' +
+        `Pinned revision: ${revision}\nCompiled root: ${root}\nChanged paths: ${paths.join(', ')}\n` +
+        'Not a freshness check. Nothing was submitted or approved.';
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Could not reproduce the build.';
+      message = reason + ' Choose Rebuild from clean sources to retry.';
+    }
+    if (active === request && rebuild.isConnected) finish(message);
+  }, {signal});
+  return [help, buttons, status];
 }
 
 function updateCheck({repository, revision, upstream, branch, signal}: Review, id: string, invalidate?: () => void) {
@@ -236,7 +299,7 @@ export function reviewChanges(input: Review): HTMLElement {
   const prepare = disclosure('Prepare a pull request description');
   const hint = document.createElement('p');
   hint.id = id + '-hint';
-  hint.textContent = 'Edit and copy the title and description before rebuilding or clearing the draft. Nothing is posted here.';
+  hint.textContent = 'Edit and copy the title and description before replacing or clearing the draft. Nothing is posted here.';
   prepare.append(hint);
   const title = document.createElement('input');
   title.type = 'text';
@@ -262,7 +325,7 @@ Source files:
   field(prepare, hint, 'Pull request title', title);
   field(prepare, hint, 'Pull request description', draft);
   const pushed = branchCheck(input, id);
-  panel.append(warning, view, origin, ...updateCheck(input, id, pushed?.invalidate), prepare);
+  panel.append(warning, view, origin, ...rebuildCheck(input, id), ...updateCheck(input, id, pushed?.invalidate), prepare);
   if (pushed) panel.append(pushed.panel);
   return panel;
 }

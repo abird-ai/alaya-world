@@ -196,6 +196,15 @@ intent change ignored. Camera and hidden-frame changes revoked the image
 without losing the prompt. SG touch review and the text-only MCP client
 passed. No model, upload or public activation.
 
+World dev.140: [rebuild from clean sources](../../../docs/PREVIEW.md#check-the-base-and-prepare-a-pr).
+Both type checks, 13 registrations and 106 tests passed. Chromium: the
+pinned Singapore court, map and manifest reproduced the 454-byte paving
+patch and package. The existing public branch matched. Simulated fork:
+refused same-size source drift and a changed output byte; Cancel and Undo
+ignored late replies. Preserved the active walk, PR text and downloads.
+Opaque portable and separate-tab editors compiled Zürich offline. No PR,
+independent review, publication or hosted editor change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

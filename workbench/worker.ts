@@ -32,6 +32,8 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     // Bound total decoded inputs, including repeated references.
     let remaining = 4 * 1024 * 1024;
     const inputs = new Map<string, string>(), sources = new Map<string, File>(), changes = new Map<string, string>();
+    // An edited layout may switch to a different, already available library file.
+    const used = new Set<string>();
     const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
@@ -44,6 +46,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
       const bytes = new Uint8Array(reader.readAsArrayBuffer(file));
       if (bytes.length !== file.size) throw new CourtError('File changed. Choose the source again.');
       if (__WORKSPACE__) {
+        if (data.before) used.add(path);
         if (path === folder + 'city.json') citySource = bytes;
         if (path === folder + 'art/details.json') library = bytes;
       }
@@ -70,7 +73,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const mounted = __WORKSPACE__ && !!citySource && !!library &&
       JSON.parse(new TextDecoder().decode(citySource)).art?.details === 'art/details.json' &&
       !!shapePreset(folder + 'art/details.json', utf8.decode(library));
-    self.postMessage({draft, inputs, sources, patch, paths, mounted}, {transfer: [draft.data.buffer]});
+    self.postMessage({draft, inputs, sources, patch, paths, mounted, used}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
       'Could not read this selection. Check permissions and choose the source again.'});

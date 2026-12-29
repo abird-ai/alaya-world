@@ -5,7 +5,7 @@ import {boundedBytes} from './response.ts';
 import {repository, type Snapshot} from './sources.ts';
 
 const site = 'https://github.com/', api = 'https://api.github.com/repos/';
-const sourceBudget = 4 * 1024 * 1024;
+const sourceBudget = 4 * 1024 * 1024, treeLimit = 20000;
 const sha = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 
 function project(input: string) {
@@ -65,7 +65,7 @@ async function tree(name: string, root: string, signal: AbortSignal) {
   const data = await metadata(api + name + '/git/trees/' + root + '?recursive=1', 8 * 1024 * 1024, signal);
   if (!record(data) || data.sha !== root || data.truncated !== false || !Array.isArray(data.tree))
     throw Error('GitHub returned a truncated or invalid tree. Open a local folder instead.');
-  if (data.tree.length > 20000) throw Error('GitHub tree exceeds 20,000 entries. Open a smaller repository.');
+  if (data.tree.length > treeLimit) throw Error('GitHub tree exceeds 20,000 entries. Open a smaller repository.');
   const entries = new Map<string, TreeEntry>();
   for (const item of data.tree) {
     if (typeof item?.path !== 'string' || !item.path || !sha(item.sha)) throw Error('Invalid GitHub tree entry.');
@@ -101,8 +101,9 @@ function file(path: string, bytes: Uint8Array<ArrayBuffer>) {
   return source as File & {webkitRelativePath: string};
 }
 
-async function open(name: string, pin: string | undefined, signal: AbortSignal) {
+async function openSource(name: string, pin: string | undefined, signal: AbortSignal, expectedTree?: string) {
   const {revision, root} = await commit(name, pin, signal);
+  if (expectedTree !== undefined && root !== expectedTree) throw Error('The GitHub source tree differs from the one originally opened.');
   const files: {webkitRelativePath: string; size: number}[] = [];
   for (const [path, entry] of await tree(name, root, signal)) {
     if (entry.type === 'blob' && regional(path)) files.push({webkitRelativePath: 'root/' + path, size: entry.size});
@@ -127,13 +128,19 @@ async function open(name: string, pin: string | undefined, signal: AbortSignal) 
   await load(['region.json']);
   const snapshot = await repository([file('region.json', inputs.get('region.json')!)]);
   signal.throwIfAborted();
+  snapshot.districts = districts;
+  return {snapshot, revision, root, inputs, load};
+}
+
+async function open(name: string, pin: string | undefined, signal: AbortSignal) {
+  const {snapshot, revision, root, inputs, load} = await openSource(name, pin, signal);
   // Disable Zod's eval probe before initializing the bundled resolver's schemas.
   if ('document' in globalThis) z.config({jitless: true});
   const {regionalSource} = await import('../src/regional.ts');
   // The resolver constructs every path. Collect missing inputs with empty
   // records, then replay with real bytes before accepting a district.
   const empty = new TextEncoder().encode('{}');
-  let unresolved = districts;
+  let unresolved = snapshot.districts;
   while (unresolved.length) {
     signal.throwIfAborted();
     const pending = new Set<string>();
@@ -159,10 +166,9 @@ async function open(name: string, pin: string | undefined, signal: AbortSignal) 
     });
     await load(pending);
   }
-  snapshot.districts = districts;
   for (const [path, bytes] of inputs) if (path !== 'region.json') snapshot.index.set(path, file(path, bytes));
   signal.throwIfAborted();
-  return {snapshot, revision, repository: site + name};
+  return {snapshot, revision, tree: root, repository: site + name};
 }
 
 async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) => Promise<T>) {
@@ -179,7 +185,7 @@ async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) =
 }
 
 export async function openGitHub(input: string, signal: AbortSignal): Promise<{
-  snapshot: Snapshot; revision: string; repository: string;
+  snapshot: Snapshot; revision: string; tree: string; repository: string;
 }> {
   signal.throwIfAborted();
   const {name, pin} = project(input);
@@ -239,6 +245,52 @@ function reviewFiles(changes: ReadonlyMap<string, Change>) {
 
 function equal(a: Uint8Array, b: Uint8Array) {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+export interface ReviewSource {
+  repository: string; revision: string; tree: string; upstream: string; region: string; kind: 'court' | 'city'; district: string;
+  inputs: ReadonlyMap<string, File>; changes: ReadonlyMap<string, Change>;
+}
+
+export async function reopenReview(input: ReviewSource, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const {revision, tree, upstream, region, kind, district} = input, name = unpinned(input.repository);
+  if (!sha(revision) || !sha(tree)) throw Error('Expected the full GitHub commit and source tree IDs.');
+  const originals = input.inputs, changes = reviewFiles(input.changes);
+  if (originals.size > treeLimit || !originals.has('region.json') || !originals.has(`districts/${district}/${kind}.json`))
+    throw Error('Expected the original inputs for the selected district.');
+  for (const path of changes.keys()) {
+    if (!originals.has(path)) throw Error('The reviewed edit is not a build input: ' + path);
+  }
+  return withDeadline(signal, async active => {
+    const {snapshot, inputs, load} = await openSource(name, revision, active, tree);
+    if (snapshot.region.id !== region || snapshot.region.repository !== upstream)
+      throw Error('The GitHub region or registered upstream differs from the reviewed project.');
+    if (!snapshot.districts.some(entry => entry.district === district && entry.kind === kind))
+      throw Error('The selected district is missing from the GitHub tree.');
+
+    // The successful build, not the unedited district, defines the read set.
+    // Use the frozen originals for comparison only, never as compiler inputs.
+    await load([...originals.keys()].filter(path => path !== 'region.json'));
+    const edits = new Map<string, File>(), before = new Map<string, string>();
+    const encoder = new TextEncoder();
+    for (const [path, source] of originals) {
+      active.throwIfAborted();
+      const bytes = inputs.get(path)!;
+      if (source.size !== bytes.length || !equal(bytes, new Uint8Array(await source.arrayBuffer())))
+        throw Error('The GitHub source differs from the original input: ' + path);
+      if (path !== 'region.json') snapshot.index.set(path, file(path, bytes));
+      const change = changes.get(path);
+      if (!change) continue;
+      if (!equal(bytes, encoder.encode(change.before))) throw Error('The edit differs from the original input: ' + path);
+      const edited = new Uint8Array(await change.after.arrayBuffer());
+      if (edited.length !== change.after.size || equal(bytes, edited)) throw Error('Expected a changed source file: ' + path);
+      edits.set(path, change.after);
+      before.set(path, change.before);
+    }
+    active.throwIfAborted();
+    return {files: snapshot.index, edits, before, district, kind};
+  });
 }
 
 export async function verifyBranch(input: {

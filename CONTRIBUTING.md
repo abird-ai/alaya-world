@@ -55,9 +55,11 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    **Open folder**, you can instead choose **Save to folder** for each file.
    Undo doesn't reverse a save. If a file changes on disk,
    [back up your draft](docs/PREVIEW.md#recover-a-folder-edit) before reopening.
-5. Inspect the exact patch. With public GitHub projects, **Check for updates**
-   compares commit IDs, not mergeability. Copy the PR title and description
-   before rebuilding. Nothing is posted. Check the diff on disk and rebuild.
+5. Inspect the exact patch. For public GitHub projects, [rebuild from
+   clean sources](docs/PREVIEW.md#check-the-base-and-prepare-a-pr) at the
+   pinned revision. **Check for updates** compares commit IDs, not
+   mergeability. Copy the PR title and description before replacing the
+   draft. Nothing is posted. Check the diff on disk and rebuild.
    Commit source, not the compiled download. If you push a public topic
    branch, [check it against your patch](docs/PREVIEW.md#check-a-pushed-branch).
    Compare with regional `main` and open the PR yourself. If you lack access,

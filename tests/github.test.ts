@@ -1,6 +1,6 @@
 import {expect, spyOn, test} from 'bun:test';
 import {buildDraft} from '../src/browser.ts';
-import {githubHead, openGitHub} from '../workbench/github.ts';
+import {githubHead, openGitHub, reopenReview} from '../workbench/github.ts';
 import {example, json, manifest, regions} from '../workbench/sources.ts';
 
 const fork = 'someone/world-fork', url = 'https://github.com/' + fork;
@@ -64,6 +64,18 @@ test('head checks refuse private access and propagate cancellation without retry
   expect(requests).toHaveBeenCalledTimes(2);
 });
 
+function publicFork(files: ReadonlyMap<string, string>, pin?: string, extra: ReturnType<typeof entry>[] = []) {
+  const entries = Array.from(files, ([path, text]) => entry(path, Buffer.byteLength(text)));
+  entries.push(...extra);
+  return offline().mockImplementation(async address => {
+    if (address === api + '/commits?per_page=1' + (pin ? '&sha=' + pin : '')) return head();
+    if (address === api + '/git/trees/' + root + '?recursive=1') return tree(entries);
+    const body = address.startsWith(raw) && files.get(address.slice(raw.length));
+    if (!body) throw Error('Unexpected read: ' + address);
+    return new Response(body);
+  });
+}
+
 test('a public fork uses its own pinned bytes, the registered upstream and only resolver dependencies', async () => {
   const files = new Map(Object.entries({
     'region.json': region,
@@ -82,20 +94,13 @@ test('a public fork uses its own pinned bytes, the registered upstream and only 
     'library/house/family.json': '{}',
     'library/house/exterior.json': '{}',
   }));
-  const entries = Array.from(files, ([path, text]) => entry(path, Buffer.byteLength(text)));
-  entries.push(entry('districts/city/study/places.json', 90000), entry('districts/other/study/city.json', 30),
-    entry('library/unused/model.json', 20), entry('districts/city/../court.json', 10), entry('build.js', 5));
-  using requests = offline();
-  requests.mockImplementation(async address => {
-    if (address === api + '/commits?per_page=1') return head();
-    if (address === api + '/git/trees/' + root + '?recursive=1') return tree(entries);
-    const body = address.startsWith(raw) && files.get(address.slice(raw.length));
-    if (!body) throw Error('Unexpected read: ' + address);
-    return new Response(body);
-  });
+  using requests = publicFork(files, undefined, [entry('districts/city/study/places.json', 90000),
+    entry('districts/other/study/city.json', 30), entry('library/unused/model.json', 20),
+    entry('districts/city/../court.json', 10), entry('build.js', 5)]);
   const result = await open(url + '.git/');
   expect(result.repository).toBe(url);
   expect(result.revision).toBe(revision);
+  expect(result.tree).toBe(root);
   const {snapshot} = result;
   expect(snapshot.region.repository).toBe(sg.repository);
   expect(snapshot.folder).toBe(true);
@@ -105,6 +110,47 @@ test('a public fork uses its own pinned bytes, the registered upstream and only 
   for (const [, options] of requests.mock.calls) expectAnonymous(options);
   const bytes = new Map(await Promise.all([...snapshot.index].map(async ([path, file]) => [path, await file.bytes()] as const)));
   expect((await buildDraft(path => bytes.get(path)!, 'orchard', 'court')).destination).toBe('sg-orchard');
+});
+
+const city = 'districts/city/city.json', places = 'districts/city/places.json';
+const before = '\uFEFF{"colour":"blue"}\r\n', after = '\uFEFF{"colour":"gold"}';
+const sources = new Map([['region.json', region], [city, before], [places, '[1]\n'], ['library/row/trim.json', '{}']]);
+const review = {repository: url, revision, tree: root, upstream: sg.repository, region: sg.id, kind: 'city' as const,
+  district: 'city', inputs: new Map([...sources].map(([path, text]) => [path, new File([text], path)])),
+  changes: new Map([[city, {before, after: new File([after], 'city.json')}]])};
+
+test('reopen only the pinned fork inputs and overlay the exact reviewed hunks', async () => {
+  using requests = publicFork(sources, revision, [entry('districts/other/court.json', 2)]);
+  const selection = await reopenReview(review, new AbortController().signal);
+  expect(selection).toMatchObject({district: 'city', kind: 'city'});
+  expect([...selection.files.keys()]).toEqual([...sources.keys()]);
+  expect([...selection.edits.keys()]).toEqual([city]);
+  expect([...selection.before]).toEqual([[city, before]]);
+  const encoder = new TextEncoder();
+  expect(await selection.files.get(city)!.bytes()).toEqual(encoder.encode(before));
+  expect(await selection.edits.get(city)!.bytes()).toEqual(encoder.encode(after));
+  expect(requests).toHaveBeenCalledTimes(sources.size + 2);
+  for (const [, options] of requests.mock.calls) expectAnonymous(options);
+});
+
+test('refuse mismatched review identity, stale before text and same-size drift in an unedited input', async () => {
+  const files = new Map(sources), signal = new AbortController().signal;
+  using requests = publicFork(files, revision);
+  await expect(reopenReview({...review, revision: 'main'}, signal)).rejects.toThrow(/commit/);
+  expect(requests).not.toHaveBeenCalled();
+  const stale = new Map([[city, {before: before.replace('blue', 'grey'), after: new File([after], 'city.json')}]]);
+  await expect(reopenReview({...review, changes: stale}, signal)).rejects.toThrow(/edit/);
+  await expect(reopenReview({...review, tree: 'd'.repeat(40)}, signal)).rejects.toThrow(/tree/);
+  await expect(reopenReview({...review, upstream: url}, signal)).rejects.toThrow(/upstream/);
+  await expect(reopenReview({...review, region: 'earth/us'}, signal)).rejects.toThrow(/region/);
+  await expect(reopenReview({...review, kind: 'court'}, signal)).rejects.toThrow(/district/);
+  const unchanged = new Map([[city, {before, after: new File([before], 'city.json')}]]);
+  await expect(reopenReview({...review, changes: unchanged}, signal)).rejects.toThrow(/changed source/);
+  files.set('region.json', region.trimEnd() + ' ');
+  await expect(reopenReview(review, signal)).rejects.toThrow(/region\.json/);
+  files.set('region.json', region);
+  files.set(places, '[2]\n');
+  await expect(reopenReview(review, signal)).rejects.toThrow(/places\.json/);
 });
 
 test('only plain public names and full immutable revisions get through', async () => {
