@@ -45,43 +45,53 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   });
   const palette = el<HTMLSelectElement>('palette'), slot = el<HTMLSelectElement>('slot');
   const colour = el<HTMLInputElement>('colour'), title = el('paintTitle'), help = el('paintHelp');
+  const tools = el('tools'), paintButton = el<HTMLButtonElement>('editPaint'), shapeButton = el<HTMLButtonElement>('editShape');
   const source = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = 'Edit JSON';
   el('sourceText').before(source);
-  source.append(summary, el('sourceText'));
+  source.append(summary, el('drawings'), el('sourceText'));
   const replace = el('replace');
   replace.querySelector('summary')!.textContent = 'Edit project';
-  replace.querySelector('summary')!.after(el('editor'), el('history'));
+  replace.querySelector('summary')!.after(el('combineLabel'), el('editor'), el('history'));
+  el('combineLabel').lastChild!.textContent = 'Keep edits to other files in the next build';
   // Keep the selected object ahead of the advanced file controls.
   const advanced = document.createElement('details');
   const more = document.createElement('summary');
   more.textContent = 'Other files and replacement options';
   const input = el('patch'), replacementLabel = input.nextElementSibling!;
-  advanced.append(more, el('combineLabel'), el('part').previousElementSibling!, el('part'), el('edit'),
+  advanced.append(more, el('part').previousElementSibling!, el('part'), el('edit'),
     input, replacementLabel, el('undoFile'), el('temporary'));
   replace.append(advanced);
   el('choices').parentElement!.prepend(el('choices'), status, saves, play, el('result'));
   const sync = () => {
     const paint = !el('paints').hidden;
     const lake = !el('lakeControls').hidden;
-    if (!paint && !lake) source.open = true;
-    title.hidden = help.hidden = !paint;
+    const shape = !el('shapeControls').hidden;
     const bay = palette.value === 'promontoryWalk', plaza = palette.value === 'gatePlaza';
+    paintButton.ariaPressed = String(paint && (bay || plaza));
+    shapeButton.ariaPressed = String(shape);
+    const visit = el<HTMLButtonElement>('visitFeature');
+    visit.hidden = !(paint && bay || shape && el<HTMLSelectElement>('drawing').value === 'crest-lamp');
+    visit.value = shape ? 'marina-barrage' : 'promontory';
+    visit.textContent = shape ? 'Visit Marina Barrage' : 'Visit the Promontory';
+    if (!paint && !lake && !shape) source.open = true;
+    title.hidden = help.hidden = !paint;
     title.textContent = bay ? slot.value === 'tile' ? 'Promontory paving' : ['teak', 'cedar', 'back'].includes(slot.value) ?
       'Promontory benches' : 'Promontory walk' : plaza ? 'Golden Gate toll plaza' : 'Shared paint';
     help.textContent = (bay && slot.value === 'teak' ? 'Two alternating seat slats on every Promontory bench.' :
       bay ? 'All matching finishes on the waterfront.' : plaza && slot.value === 'red' ?
       'Also changes booths, columns, guardrails, landing posts and Round House trim. Not the suspension cables.' :
       'Changes every use of this paint.') + (bay || plaza ? ' Choose a colour and apply it to see the change.' : ' Open a new preview for this colour.');
-    el('apply').textContent = paint || lake ? 'Apply colour' : 'Build edit';
+    el('apply').textContent = paint || lake ? 'Apply colour' : shape ? 'Apply shape' : 'Build edit';
   };
   palette.addEventListener('change', sync);
   slot.addEventListener('change', sync);
+  el('drawing').addEventListener('change', sync);
   el('source').addEventListener('input', sync);
   new MutationObserver(() => {
     if (el('editor').hidden) { source.open = false; advanced.open = true; }
-    else { advanced.open = false; sync(); }
+    else { advanced.open = source.open = false; sync(); }
   }).observe(el('editor'), {attributes: true, attributeFilter: ['hidden']});
   advanced.open = true;
   document.body.classList.add('workspace');
@@ -162,17 +172,31 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     brief?.panel.remove();
     brief = undefined;
     play.hidden = true;
-    play.onclick = null;
+    play.onclick = paintButton.onclick = shapeButton.onclick = null;
+    tools.hidden = true;
     preview.comparison();
     preview.stop();
   }
   function show(context: {region: string; district: string; root: string; paths: string[]; upstream: string; branch: string},
-    patch: Blob, originals: Map<string, string>, edits: Map<string, File>, city?: Blob) {
+    patch: Blob, originals: Map<string, string>, edits: Map<string, File>, city?: Blob, mounted = false) {
     const {region, district, root} = context;
     if (city) {
       play.hidden = false;
       play.onclick = () => preview.open(district, root, city);
       el('next').textContent = 'Play this draft without saving a package. Other paints and drawings need a new visit.';
+      if (mounted && originals.has('districts/' + district + '/art/details.json')) {
+        const bay = district === 'singapore';
+        tools.hidden = false;
+        paintButton.textContent = bay ? 'Promontory paint' : 'Plaza paint';
+        shapeButton.textContent = bay ? 'Barrage lamps' : 'Canopy crown';
+        const edit = (key: string) => {
+          if (actions.busy()) return;
+          brief?.clear();
+          actions.edit(district, key);
+        };
+        paintButton.onclick = () => edit(bay ? 'tile' : 'red');
+        shapeButton.onclick = () => edit(bay ? 'crest-lamp' : 'toll-canopy');
+      }
     }
     brief = agentBrief(() => {
       const path = el<HTMLSelectElement>('part').value;

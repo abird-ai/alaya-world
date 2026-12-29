@@ -83,6 +83,12 @@ body.editing{display:grid;width:100%;height:100dvh;grid-template-columns:minmax(
 .editing #choices:has(#editor:not([hidden]))>label,.editing #choices:has(#editor:not([hidden]))>:is(#build,#selection){display:none}
 .editing .panel:has(#result[hidden]) #projects{order:-1;margin:0 0 1em;padding:0;border:0}
 .editing #paintHelp{font-size:1rem}
+#tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.9rem}
+#tools button{margin:0;flex:1;min-height:44px;padding:.55rem}
+#tools [aria-pressed=true]{background:var(--ink);color:white;text-decoration:underline;text-underline-offset:.25em}
+body:not(.editing) #visitFeature,#visitFeature:disabled:not([data-ready]){display:none}
+#visitFeature{display:block}
+#shapeControls select{font-size:1rem}
 #history{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:.6rem}
 #history button{padding:.65rem .75rem;min-height:44px}
 .workspace #editor label{font-size:1rem}
@@ -117,7 +123,7 @@ summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
 footer{padding:1.6rem 0 3rem;font-size:.86rem;color:var(--soft)}
 pre{font-size:.77rem}
 @media(max-width:48rem){.workspace .heading{position:static}.workspace .hero{padding:1.25rem 0;gap:1rem}.workspace h1{font-size:2.1rem}.workspace header{padding:.8rem 0}.hero,.guide{grid-template-columns:minmax(0,1fr);gap:1.6rem}#garden{display:none}header{font-size:.9rem}header strong{font-size:1.4rem}}
-@media(forced-colors:active){.action,button{border:1px solid ButtonText}}
+@media(forced-colors:active){.action,button{border:1px solid ButtonText}#tools [aria-pressed=true]{outline:2px solid Highlight}}
 </style>
 </head>
 <body>
@@ -186,7 +192,7 @@ pre{font-size:.77rem}
     <button type="button" id="build">Build draft</button>
     <details id="replace" hidden>
       <summary>Edit a source file</summary>
-      <div id="history" hidden><button type="button" class="secondary" id="backStep">Undo</button><button type="button" class="secondary" id="forwardStep">Redo</button><button type="button" class="secondary" id="originalView">Show original</button></div>
+      <div id="history" hidden><button type="button" class="secondary" id="backStep">Undo</button><button type="button" class="secondary" id="forwardStep">Redo</button><button type="button" id="retryView" hidden>Retry preview</button><button type="button" class="secondary" id="originalView">Show original</button></div>
       <label id="combineLabel" hidden><input type="checkbox" id="combine" autocomplete="off">Include other edits from the last build</label>
       <label for="part">File for the next build</label>
       <select id="part"></select>
@@ -196,6 +202,10 @@ pre{font-size:.77rem}
       <button type="button" id="undoFile" class="secondary" hidden>Undo this file only</button>
       <p id="temporary">Edits leave your files untouched. Save them before changing source or district. Build draft restores the originals.</p>
       <div id="editor" hidden>
+        <div id="tools" role="group" aria-label="Edit a shared feature" hidden>
+          <button type="button" class="secondary" id="editPaint">Paint</button>
+          <button type="button" class="secondary" id="editShape">Shape</button>
+        </div>
         <h2 id="paintTitle" hidden></h2>
         <p id="paintHelp" hidden></p>
         <div id="paints" class="pickers" hidden>
@@ -203,6 +213,12 @@ pre{font-size:.77rem}
           <div><label for="slot">Paint</label><select id="slot"></select></div>
         </div>
         <label id="swatch" for="colour" hidden><input type="color" id="colour"><span></span></label>
+        <div id="shapeControls" hidden>
+          <label id="shapeLabel" for="shape"></label>
+          <select id="shape" aria-describedby="shapeHelp"></select>
+          <p id="shapeHelp"></p>
+        </div>
+        <button type="button" class="secondary" id="visitFeature" hidden></button>
         <div id="drawings" hidden>
           <label for="drawing">Drawing by place</label>
           <select id="drawing"></select>

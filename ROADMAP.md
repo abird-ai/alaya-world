@@ -244,6 +244,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [~] [Exact branch handoff](docs/PREVIEW.md#check-a-pushed-branch):
   match a single public topic commit to the successful source patch before
   opening GitHub. Real PR, amendment and independent replay still open.
+- [x] Dev.136: [change mounted drawings in place](docs/PREVIEW.md#change-a-shape-in-the-same-visit).
+  Compare the Marina Barrage lamp band and Golden Gate canopy crown with
+  their originals, combine with paint and retry a refused visual update.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

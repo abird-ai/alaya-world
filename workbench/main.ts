@@ -43,6 +43,8 @@ const forward = document.querySelector<HTMLButtonElement>('#forwardStep')!;
 const compareView = document.querySelector<HTMLButtonElement>('#originalView')!;
 const history = document.querySelector<HTMLElement>('#history')!;
 const controls = [build, patch, part, undoFile, undo, combine, back, forward, compareView, ...editor.controls];
+if (__WORKSPACE__) controls.push(document.querySelector<HTMLButtonElement>('#editPaint')!, document.querySelector<HTMLButtonElement>('#editShape')!);
+let mounted = false;
 const walks = [
   {region: 'earth/sg', city: 'singapore', link: '#playSG', path: '/sg/marina-bay/promontory?solo=1'},
   {region: 'earth/us', city: 'san-francisco', link: '#playSF', path: '/sf/golden-gate-bridge?solo=1'},
@@ -107,13 +109,27 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
     replace.open = true;
     if (city === 'zurich' && !editor.edit.hidden && !editor.dirty() && originals.has('districts/zurich/townscape.json'))
       part.value = 'districts/zurich/townscape.json';
-    const palette = city === 'singapore' ? 'promontoryWalk' : 'gatePlaza';
-    if (slot && (part.value !== 'districts/' + city + '/city.json' || !editor.selectPaint(palette, slot))) {
-      if (editor.dirty()) { status.textContent = 'Build your current edit before selecting another file.'; return true; }
-      part.value = 'districts/' + city + '/city.json';
-      editor.close();
+    const bay = city === 'singapore', palette = bay ? 'promontoryWalk' : 'gatePlaza';
+    const shape = slot === (bay ? 'crest-lamp' : 'toll-canopy');
+    if (slot) {
+      const path = 'districts/' + city + (shape ? '/art/details.json' : '/city.json');
+      if (!originals.has(path) || (shape && !mounted)) {
+        status.textContent = 'This project doesn’t include the matching source. Choose a different feature.';
+        return true;
+      }
+      if (part.value !== path) {
+        if (editor.dirty()) { status.textContent = 'Apply your current edit before switching features.'; return true; }
+        part.value = path;
+        editor.close();
+      } else if (editor.edit.hidden) {
+        if (shape ? !editor.selectDrawing(slot) : !editor.selectPaint(palette, slot)) {
+          if (editor.dirty()) { status.textContent = 'Apply your current edit before switching features.'; return true; }
+          // A successful manual edit invalidated the old literal offsets.
+          editor.close();
+        }
+      }
     }
-    if (!editor.edit.hidden) void openEditor(slot ? {palette, slot} : undefined);
+    if (!editor.edit.hidden) void openEditor(slot && !shape ? {palette, slot} : undefined);
     else { workspace?.sync(); if (!slot) document.querySelector<HTMLElement>('#editor')!.scrollIntoView(); }
     return true;
   },
@@ -127,6 +143,7 @@ function stop() {
   if (workerURL) URL.revokeObjectURL(workerURL);
   workerURL = '';
   for (const control of controls) control.disabled = false;
+  workspace?.preview.compiling(false);
   back.disabled = !past.length;
   forward.disabled = !future.length;
 }
@@ -225,7 +242,7 @@ function show(draft: Draft, changes: Blob, paths: string[], district: string) {
   }
   const playable = draft.kind === 'city' && cityWalk(draft.region, draft.destination);
   workspace?.show({region: draft.region, root: draft.root, district, paths, upstream: region.repository, branch: region.branch},
-    changes, originals, edits, playable ? bundle : undefined);
+    changes, originals, edits, playable ? bundle : undefined, mounted);
   if (workspace && playable) {
     const candidate = {city: district, root: draft.root, file: bundle};
     if (!edits.size) baseline = candidate;
@@ -302,6 +319,7 @@ function clearReplacement(keepCity?: string) {
   workspace?.stop();
   if (!keepCity || workspace?.preview.city !== keepCity) workspace?.preview.close();
   history.hidden = true;
+  mounted = false;
   baseline = previous = selectedSource = undefined;
   past.length = future.length = 0;
   releaseDownloads();
@@ -399,12 +417,18 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
   loading = undefined;
   workspace?.stop();
   const inView = !opening && !result.hidden && workspace?.preview.city === entry.district;
+  // A display retry reuses the successful bytes. It is not another undo step.
+  if (inView && apply && !editor.dirty()) {
+    workspace.preview.retry();
+    return;
+  }
   const keepEditor = inView && editor.edit.hidden && (step || !action);
   const preferred = {palette: document.querySelector<HTMLSelectElement>('#palette')!.value,
     slot: document.querySelector<HTMLSelectElement>('#slot')!.value};
   const priorPath = part.value;
   try {
     for (const control of controls) control.disabled = true;
+    workspace?.preview.compiling(true);
     // Change only a proposed copy. A failed undo can still leave a valid
     // pair of edits that must stay available together.
     const restore = action === 'undo-file';
@@ -416,7 +440,7 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
     const worker = active = new Worker(workerURL);
     worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
     worker.onmessage = async ({data, ports}: MessageEvent<
-      {draft: Draft; inputs: Map<string, string>; sources: Map<string, File>; patch: Blob; paths: string[]} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
+      {draft: Draft; inputs: Map<string, string>; sources: Map<string, File>; patch: Blob; paths: string[]; mounted: boolean} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
     >) => {
       if (worker !== active) return;
       if ('digest' in data) {
@@ -452,6 +476,7 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
         if (stack.length > 12) stack.shift();
       }
       edits = data.sources;
+      mounted = data.mounted;
       if (apply) editor.accept();
       else editor.close();
       if (!next.size) {
@@ -549,7 +574,7 @@ async function openEditor(preferred?: {palette: string; slot: string}) {
   refreshUndo();
   const file = edits.get(part.value) ?? originals.get(part.value);
   if (file === undefined) return;
-  await editor.open(part.value, file);
+  await editor.open(part.value, file, mounted);
   if (preferred && editor.selectPaint(preferred.palette, preferred.slot)) workspace?.sync();
 }
 editor.edit.onclick = () => void openEditor();

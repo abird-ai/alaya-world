@@ -166,6 +166,14 @@ and same-size replacement refusal passed. Both type checks, 13 registrations
 and 98 tests passed. Comparison link inspected, not followed; no PR,
 independent decision or publication.
 
+World dev.136: [mounted drawing controls](../../../docs/PREVIEW.md#change-a-shape-in-the-same-visit).
+Both type checks, 13 registrations and 101 tests passed. Private Chromium:
+lamp and canopy changes, exact two-file patches with paint, comparison,
+undo/redo, synthetic upload refusal and retry after a refused undo.
+Retry preserved redo and reused the same package and patch. Manual spacing
+survived reselection. Portable and paired scripts excluded the controls.
+No regional write or public change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

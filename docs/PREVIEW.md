@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.135 checkout,
+**Local only, not public Build.** Use a trusted World dev.136 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -116,7 +116,7 @@ worker, not as a file or iframe. Without the private host, use the
 
 Choose **Edit** with the matching project open. In Singapore or San
 Francisco, select a marker when visible or use **Palette** → **Paint**.
-The marker selects a shared paint, not a single object.
+Check what the marker changes. One edit can affect several objects.
 
 - **Promontory bench slats** selects `promontoryWalk.teak`: alternating
   seat slats on every Promontory bench.
@@ -127,26 +127,47 @@ The marker selects a shared paint, not a single object.
   can change, not the river or shallows. Lighting and reflections still apply.
 
 Pick a swatch colour or water tint, stand still and choose **Apply colour**.
-Only changes within `promontoryWalk`, `gatePlaza` or Zürich's open water
-can update the same visit. Check the eight-character digest in the view
-against the start of the digest under **Last successful build**.
+These three finishes update in place. The eight-character code in the view
+should match the start of the digest under **Last successful build**.
+
+### Change a shape in the same visit
+
+Open a matching regional project, choose **Edit**, then try one of these:
+
+- **Singapore → Barrage lamps → Visit Marina Barrage**. You can also
+  select a **Barrage lamp** on the walk. Choose a 23 cm or 73 cm light
+  band. This moves one seam on all 20 lamps, not the top or base.
+  **Promontory paint → Visit the Promontory** takes you back.
+- **San Francisco → Canopy crown**. Choose 27 cm or 107 cm. Look to
+  either side of the Golden Gate Bridge sign. Only the crown moves;
+  the sign, posts and traffic lanes stay put.
+
+Choose **Apply shape** while standing still. Selecting a control never
+moves you. **Visit** is a separate trip within Singapore. Before changing
+a second file, check **Keep edits to other files in the next build** to
+combine paint and shape. Otherwise the next edit replaces the first.
+The inspector changes only supported numbers in an existing drawing;
+manual JSON remains available for custom drawings.
+
+### Compare or retry a change
 
 - Use **Show original** and **Show draft** to compare the project's initial
   build with your draft without changing the edits.
 - **Undo** and **Redo** rebuild prior or later drafts (up to 12 steps),
   not individual keystrokes. A new successful edit clears redo history.
-- If you see **Change not shown**, stand still and retry or choose
-  **Play this draft** for a new visit. Other Singapore and San Francisco
-  palettes and changes to existing Detail drawings need a new visit.
-  Solo still checks the edition and permitted changes. A refused draft
-  remains downloadable.
+- If you see **Change not shown**, the walk kept its previous appearance.
+  Close any dialog, stand still and choose **Retry preview**. This reuses
+  the last successful build without changing your patch or undo history.
+  For other palettes and drawing edits, choose **Play this draft** to
+  start a new visit. Solo still checks the edition and permitted changes.
+  A refused draft remains downloadable.
 
 ### Other edits and saves
 
 Under **Edit project**, use **Edit JSON** for the current file. Expand
 **Other files and replacement options** to choose **File for the next build**
 → **Edit here** or **Use a replacement file**. To keep changes to other
-files, check **Include other edits from the last build** first. For a
+files, check **Keep edits to other files in the next build** first. For a
 [drawing](#walk-a-city-edit), edit `model.parts` and choose **Build edit**.
 With several files edited, select one to **Undo this file only**.
 
@@ -229,7 +250,7 @@ patch, post the text or open a PR for you.
 
 ### Check a pushed branch
 
-In a dev.135 private workspace, start at the exact public upstream `main`
+In a dev.135 or later private workspace, start at the exact public upstream `main`
 commit. Edit, build and review the patch. If you want to share it, use
 your own Git tools to apply it to a clean copy, test it, then commit and
 push **one** topic commit to the public repository or a direct public

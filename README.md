@@ -19,9 +19,10 @@ visit are three different things.
   Separate observations from estimates. You don't need a 3D model or code.
 - **Have regional source?** [Build it locally](docs/PREVIEW.md#open-a-regional-folder).
   In the [private workspace](docs/PREVIEW.md#open-a-private-workspace),
-  repaint Singapore's Promontory benches or San Francisco's toll canopy.
+  repaint Singapore's Promontory benches, change the light band on
+  Marina Barrage lamps or raise the Golden Gate toll canopy's crown.
   The optional three-city edition also lets you tint Lake Zürich. Compare
-  colours in the same Solo visit, then review the diff and save a
+  edits in the same Solo visit, then review the diff and save a
   [Git patch](docs/PREVIEW.md#save-a-source-patch). You can also ask
   [your own local agent](docs/SDK_MCP.md#private-paint-companion) to suggest
   a colour. You decide whether to apply it.

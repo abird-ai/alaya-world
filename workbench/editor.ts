@@ -1,9 +1,60 @@
 import {sourceLimit} from '../src/source.ts';
 import {paintOffsets} from './paint.ts';
+import {shapePreset} from './shape.ts';
+
+declare const __WORKSPACE__: false | object;
 
 // Navigation only. A differently formatted library still opens as plain JSON.
 function drawings(text: string) {
   return text.matchAll(/"([a-z][a-z0-9-]{0,47})"\s*:\s*\{\s*"place"\s*:\s*"([a-z][a-z0-9-]{0,47})"/g);
+}
+
+function shapePicker(source: HTMLTextAreaElement, drawing: HTMLSelectElement) {
+  const controls = document.querySelector<HTMLElement>('#shapeControls')!;
+  const label = document.querySelector<HTMLLabelElement>('#shapeLabel')!;
+  const shape = document.querySelector<HTMLSelectElement>('#shape')!;
+  const help = document.querySelector<HTMLElement>('#shapeHelp')!;
+  let preset: ReturnType<typeof shapePreset>;
+  function show() {
+    const current = preset?.choices.find(choice => choice.source === source.value);
+    if (!preset || drawing.value !== preset.id || !current) {
+      controls.hidden = true;
+      shape.replaceChildren();
+      label.textContent = help.textContent = '';
+      return false;
+    }
+    label.textContent = preset.label;
+    help.textContent = preset.help;
+    shape.replaceChildren(...preset.choices.map(({label, value}) => new Option(label, value)));
+    shape.value = current.value;
+    controls.hidden = false;
+    return true;
+  }
+  function clear() {
+    if (!preset) return;
+    preset = undefined;
+    show();
+  }
+  function selectDrawing(id: string): boolean {
+    if (!preset || preset.id !== id) return false;
+    drawing.value = id;
+    if (!show()) return false;
+    shape.focus();
+    return true;
+  }
+  function open(path: string) {
+    const next = shapePreset(path, source.value);
+    if (!next || [...drawing.options].filter(option => option.value === next.id).length !== 1) return false;
+    preset = next;
+    return selectDrawing(next.id);
+  }
+  drawing.addEventListener('change', show);
+  shape.onchange = () => {
+    if (!preset || controls.hidden || drawing.value !== preset.id) return;
+    const choice = preset.choices.find(choice => choice.value === shape.value);
+    if (choice && preset.choices.some(choice => choice.source === source.value)) source.value = choice.source;
+  };
+  return {shape, open, clear, selectDrawing};
 }
 
 export function sourceEditor(build: (file: File) => void, report: (message: string) => void) {
@@ -14,6 +65,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   const finder = document.querySelector<HTMLElement>('#drawings')!;
   const drawing = document.querySelector<HTMLSelectElement>('#drawing')!;
   const find = document.querySelector<HTMLButtonElement>('#findDrawing')!;
+  const shapes = __WORKSPACE__ ? shapePicker(source, drawing) : undefined;
   const paints = document.querySelector<HTMLElement>('#paints')!;
   const palette = document.querySelector<HTMLSelectElement>('#palette')!;
   const slot = document.querySelector<HTMLSelectElement>('#slot')!;
@@ -27,7 +79,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   let endings: string[] = [];
   let groups = new Map<string, Map<string, number>>();
   let start = -1;
-  function clearPaints() {
+  function clearTools() {
     start = -1;
     groups.clear();
     palette.replaceChildren();
@@ -37,10 +89,11 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     tint.replaceChildren();
     swatch.querySelector('span')!.textContent = '';
     colour.value = '#000000';
+    shapes?.clear();
   }
   function close() {
     revision++;
-    clearPaints();
+    clearTools();
     panel.hidden = finder.hidden = true;
     drawing.replaceChildren();
     edit.hidden = false;
@@ -119,14 +172,16 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     tint.focus();
     return true;
   }
-  async function open(key: string, file: File | string) {
+  async function open(key: string, file: File | string, mounted = false) {
     const request = ++revision;
     try {
       const text = typeof file === 'string' ? file :
         new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(await file.arrayBuffer());
       if (request !== revision) return;
+      clearTools();
+      drawing.replaceChildren();
       path = key;
-      // The textarea normalizes line breaks. Don't turn a repaint into a file rewrite.
+      // The textarea normalizes line breaks. Don't turn an edit into a file rewrite.
       bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
       endings = text.match(/\r\n?|\n/g) ?? [];
       source.value = text.slice(bom.length);
@@ -145,6 +200,8 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
         }
       }
       finder.hidden = !drawing.length;
+      report('Editing ' + path + '. Apply your edit to check it.');
+      if (mounted && shapes?.open(path)) return;
       if (path.endsWith('/city.json')) {
         try { groups = paintOffsets(source.value); } catch { /* Keep malformed JSON editable. */ }
       }
@@ -159,7 +216,6 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
       } else if (paving) showColour(paving.index + paving[0].lastIndexOf(paving[1]));
       else if (path !== 'districts/zurich/townscape.json' || !document.body.classList.contains('workspace') || !lakeWater())
         (finder.hidden ? source : drawing).focus();
-      report('Editing ' + path + '. Apply your edit to check it.');
     } catch {
       if (request === revision) report('Could not open this file. Reselect the source.');
     }
@@ -168,6 +224,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     // Recompute offsets after any hand edits. Never rewrite the selected source.
     for (const match of drawings(source.value)) {
       if (match[1] !== drawing.value) continue;
+      if (__WORKSPACE__) source.closest('details')?.setAttribute('open', '');
       reveal(match.index + 1, drawing.value.length);
       return;
     }
@@ -178,8 +235,8 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     source.setRangeText(colour.value, start, start + 7, 'select');
     describeColour();
   };
-  // Fixed-width swatch edits keep every offset valid. Free typing does not.
-  source.oninput = clearPaints;
+  // Free typing invalidates the indexed shortcuts, not the raw drawing finder.
+  source.oninput = clearTools;
   apply.onclick = () => {
     if (!path) return;
     let line = 0;
@@ -188,5 +245,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     if (file.size > sourceLimit) return report('Source exceeds 64 KiB. Shorten it before building.');
     build(file);
   };
-  return {open, close, edit, dirty, accept, selectPaint, controls: [edit, apply, palette, slot, colour, tint, source, drawing, find]};
+  const controls = [edit, apply, palette, slot, colour, tint, source, drawing, find];
+  if (shapes) controls.push(shapes.shape);
+  return {open, close, edit, dirty, accept, selectPaint, selectDrawing: shapes?.selectDrawing ?? (() => false), controls};
 }

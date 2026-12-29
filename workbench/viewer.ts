@@ -3,7 +3,7 @@ import {placeName} from './sources.ts';
 // Only compiled candidates cross the origin boundary. A successful compile is
 // not a displayed revision: wait for the renderer's frame commit before labelling it.
 type Candidate = {city: string; root: string; file: Blob};
-type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null; port?: MessagePort};
+type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null; port?: MessagePort; waterfront?: boolean};
 export function soloViewer(origin: string, edit: (city: string, slot?: string) => void) {
   const stage = document.querySelector<HTMLElement>('#stage')!;
   const bar = document.querySelector<HTMLElement>('#previewBar')!;
@@ -12,6 +12,9 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   const cancel = document.querySelector<HTMLButtonElement>('#cancelView')!;
   const leave = document.querySelector<HTMLButtonElement>('#leaveView')!;
   const compare = document.querySelector<HTMLButtonElement>('#originalView')!;
+  const visitFeature = document.querySelector<HTMLButtonElement>('#visitFeature')!;
+  const retryView = document.querySelector<HTMLButtonElement>('#retryView')!;
+  let refused: string | undefined, building = false;
   let draft: Candidate | undefined, original: Candidate | undefined;
   let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void} | undefined;
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
@@ -32,15 +35,25 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     else edit(visit.city);
   }
   toggle.onclick = () => mode(!document.body.classList.contains('walking'));
+  visitFeature.onclick = () => {
+    if (building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
+    current.port!.postMessage({from: current.root, visit: visitFeature.value});
+  };
   function comparison(before?: Candidate, after?: Candidate) {
     original = before;
     draft = after;
+    refused = undefined;
     showComparison();
   }
   function showComparison() {
     compare.hidden = !current || !original || !draft || draft.city !== current.city || original.root === draft.root;
     compare.textContent = original?.root === current?.root ? 'Show draft' : 'Show original';
-    compare.disabled = !!pending || !!checking;
+    const locked = building || !!pending || !!checking;
+    compare.disabled = retryView.disabled = locked;
+    retryView.hidden = !draft || refused !== draft.root || current?.city !== draft.city || current.root === draft.root;
+    const waterfront = current?.waterfront && current.city === draft?.city;
+    visitFeature.toggleAttribute('data-ready', !!waterfront);
+    visitFeature.disabled = !waterfront || locked;
   }
   compare.onclick = () => {
     if (draft && original && !checking && !pending) update(current?.root === original.root ? draft : original);
@@ -86,10 +99,10 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   };
   function update(candidate: Candidate) {
     if (!current || current.city !== candidate.city || pending) return;
-    if (checking) { queued = candidate; status('Checking paint…'); return; }
+    if (checking) { queued = candidate; status('Checking changes…'); return; }
     if (current.root === candidate.root) return status();
     checking = candidate.root;
-    status('Checking paint…');
+    status('Checking changes…');
     updateTimer = window.setTimeout(() => {
       // The viewer may have committed without replying. Never label an unknown revision.
       endVisit('The preview stopped responding. Open the draft again.');
@@ -112,6 +125,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
         window.clearTimeout(updateTimer);
         const accepted = data.visible === checking;
         if (accepted) visit.root = checking;
+        refused = accepted ? undefined : checking;
         checking = undefined;
         const next = queued;
         queued = undefined;
@@ -129,6 +143,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
       if (data?.visible !== visit.root) return stop('This draft doesn’t match the installed city. Check the edition, colours and drawings.');
       discard(current);
       current = visit;
+      visit.waterfront = visit.city === 'singapore' && data.waterfront === true;
       window.clearTimeout(updateTimer);
       visit.finish(true);
       pending = undefined;
@@ -170,5 +185,13 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     if (current?.city === city && current.root === root && !checking && !pending) return true;
     return start(city, root, file);
   }
-  return {open, admit, close, stop, update, comparison, get city() { return current?.city; }};
+  function retry() {
+    if (draft && current?.city === draft.city && !pending && !building) update(draft);
+  }
+  retryView.onclick = retry;
+  function compiling(value: boolean) {
+    building = value;
+    showComparison();
+  }
+  return {open, admit, close, stop, update, comparison, retry, compiling, get city() { return current?.city; }};
 }

@@ -49,7 +49,7 @@ async function bundle(name: string, define?: Record<string, string>) {
   return outputs[0].text();
 }
 
-const worker = await bundle('worker.ts');
+const worker = await bundle('worker.ts', {__WORKSPACE__: JSON.stringify(!!workspace)});
 const script = await bundle('main.ts', {
   __WORKER__: JSON.stringify(worker),
   __CITY_PREVIEW__: JSON.stringify(workspace ? workspace.viewer : origin ?? ''),

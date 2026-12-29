@@ -41,8 +41,9 @@ proposal. Discuss new areas and shared boundaries with the regional owner first.
    note the fork's displayed commit. For private source, use a local folder.
 2. Try your edit in memory. In the workspace, choose **Edit** to compare
    [shared colours](docs/PREVIEW.md#compare-colours-in-the-same-visit)
-   in the same visit. Check other uses of the paint, not just the marked
-   object. Other palettes and drawings need a new visit.
+   or [change a lamp or canopy](docs/PREVIEW.md#change-a-shape-in-the-same-visit).
+   Check every use of a shared finish, not just the marked object.
+   Other palettes and drawings need a new visit.
 3. Optional: [review a reply from your own AI](docs/PREVIEW.md#prepare-a-brief-and-review)
    in the workspace. Paste the JSON or pair your local MCP agent for one
    named paint. **Accept and stage** changes only the editor, not Git.
