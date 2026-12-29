@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 const digest = (bytes: Uint8Array<ArrayBuffer>) => crypto.subtle.digest('SHA-256', bytes);
 
 export async function buildDraft(read: (path: string) => Uint8Array, district: string, kind: 'court' | 'city',
-  hash = digest, inspectLayout?: (layout: ReturnType<typeof buildCity>['layout']) => void) {
+  hash = digest, inspectLayout?: (layout: ReturnType<typeof buildCity>['layout'], shared: ReadonlySet<string>) => void) {
   const source = regionalSource(read);
   async function sha256(bytes: Uint8Array<ArrayBuffer>) {
     return Array.from(new Uint8Array(await hash(bytes)), n => n.toString(16).padStart(2, '0')).join('');
@@ -23,9 +23,10 @@ export async function buildDraft(read: (path: string) => Uint8Array, district: s
   if (kind !== 'city') throw new CourtError('Choose a city or a court.');
   const input = source.city(district), {region, entries, layout, estate} = input;
   const compiled = estate && await walk(estate.walk);
+  const shared = inspectLayout && new Set<string>();
   const city = buildCity(region, district, input.source, entries, layout, estate && compiled &&
-    {...estate, walk: compiled, payloadRoot: compiled.summary.root});
-  inspectLayout?.(city.layout);
+    {...estate, walk: compiled, payloadRoot: compiled.summary.root}, shared);
+  if (inspectLayout && shared) inspectLayout(city.layout, shared);
   const areas = new Map<string, {sha256: string; bytes: number}>();
   for (const [key, part] of cityAreas(city)) areas.set(key, {sha256: await sha256(part), bytes: part.length});
   const data = cityPackage(city);

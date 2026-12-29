@@ -4,7 +4,7 @@ import type {LayoutNote} from './note.ts';
 import type {Snapshot} from './sources.ts';
 
 export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: string, signal: AbortSignal,
-  refreshBase: () => void, note?: LayoutNote, initial?: Comparison) {
+  refreshBase: () => void, stopLaunch: (opener: HTMLElement) => void, note?: LayoutNote, initial?: Comparison) {
   const pr = 'number' in source;
   const panel = document.createElement('section');
   panel.id = pr ? 'pullProject' : 'branchProject';
@@ -52,7 +52,8 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
     controls('checkSourceBranch', 'cancelSourceBranch', 'sourceBranchStatus', 'Check source branch', help);
   const hint = document.createElement('p');
   hint.id = 'incomingHelp';
-  hint.textContent = 'Compare one city.json or court.json changed in a single commit based on upstream main. Reads GitHub and builds both versions here, without your edits.';
+  hint.textContent = 'Compare one city.json, court.json or supported lamp or canopy height change in a single commit on upstream main. ' +
+    'Reads GitHub and builds both versions here, without your edits.';
   panel.append(hint);
   const compare = controls('findLayout', 'cancelLayout', 'incomingStatus', 'Compare proposed layout', hint);
   const result = document.createElement('div');
@@ -60,9 +61,9 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
   result.hidden = true;
   panel.append(result);
   compare.status.tabIndex = -1;
-  let paint: ReturnType<typeof showLayout>;
+  let comparison: ReturnType<typeof showLayout>;
   function display(layout: Comparison) {
-    paint = showLayout(result, layout);
+    comparison = showLayout(result, layout);
     result.hidden = false;
     return note ?
       'The public change matched the shared note at comparison. This is not approval.' :
@@ -70,10 +71,12 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
   }
   if (initial) compare.status.textContent = display(initial);
   function clearResult() {
+    if (comparison) stopLaunch(comparison.button);
     if (!signal.aborted && result.contains(document.activeElement)) check.button.focus();
     for (const link of result.querySelectorAll<HTMLAnchorElement>('a[download]')) URL.revokeObjectURL(link.href);
-    if (paint) paint.button.onclick = null;
-    paint = undefined;
+    if (comparison) comparison.button.onclick = null;
+    if (comparison?.visit) comparison.visit.onclick = null;
+    comparison = undefined;
     result.replaceChildren();
     result.hidden = true;
     compare.status.textContent = '';
@@ -115,6 +118,8 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
     }, {signal});
     button.addEventListener('click', async () => {
       if (active || !panel.isConnected) return;
+      // Rechecking supersedes Play proposal, not a separately started walk.
+      if (action === check && comparison) stopLaunch(comparison.button);
       active = new AbortController();
       const request = AbortSignal.any([signal, active.signal]);
       for (const item of actions) item.button.setAttribute('aria-disabled', 'true');
@@ -153,5 +158,5 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
     }
     clearResult();
   }
-  return {panel, invalidate, get paint() { return paint; }, get busy() { return !!active; }};
+  return {panel, invalidate, get comparison() { return comparison; }, get busy() { return !!active; }};
 }

@@ -324,6 +324,14 @@ assembly kept the short guide independent. The expanded guide selected
 78 s, 96 s and suspended service without changing the four retained
 packs or either area. No new channel geometry or public selection.
 
+World dev.157: [review mounted heights](../../../docs/PREVIEW.md#compare-a-height-in-your-walk).
+Both type checks, 13 registrations and 137 tests passed. L5 Chromium,
+simulated GitHub: Singapore branch and 375 px San Francisco PR switched
+heights and returned in the same walk. Both lamp directions, explicit
+travel, rechecking during launch and a second reviewer profile passed.
+Mixed drawing edits, a shared or misplaced canopy and a substituted
+note path refused. No live PR or independent decision.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

@@ -5,6 +5,7 @@ import {reviewedPaint} from './paint.ts';
 import {paintScope} from './proposal.ts';
 import {sourcePatch} from './patch.ts';
 import {reviewerHandoff} from './review.ts';
+import {reviewedHeight, shapePreset} from './shape.ts';
 import {placeName, type Snapshot} from './sources.ts';
 
 // Build both pinned versions before the closing ref check. Never include the author's overlay.
@@ -17,8 +18,15 @@ export async function compareLayout(source: Branch | Pull, snapshot: Snapshot, t
         a.region !== snapshot.region.id || b.region !== a.region || a.destination !== b.destination ||
         a.kind === 'court' && b.kind === 'court' && (a.reader !== b.reader || a.frame !== b.frame))
       throw Error('The two builds do not describe the same layout. Review the files on GitHub.');
+    let height: string | undefined;
+    if (path.endsWith('/art/details.json')) {
+      // Neither a matching filename nor a valid drawing proves the city uses it.
+      const preset = from.mounted && to.mounted && a.root !== b.root && shapePreset(path, right);
+      if (preset && preset.region === a.region) height = reviewedHeight(preset, left, right);
+      if (!height) throw Error('Only a single mounted lamp or canopy height change can be compared here. Review other drawing edits on GitHub.');
+    }
     const head = 'head' in source ? source.head : source.revision;
-    return {a, b, path, left, right, base, head, url: reviewLink(source),
+    return {a, b, path, left, right, base, head, height, url: reviewLink(source),
       upstream: snapshot.region.repository, repository: source.repository,
       entry: {district, kind}, built: to,
       title: placeName(district) + (kind === 'court' ? ' · standalone court' : ' · city')};
@@ -68,10 +76,12 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
     }
     result.append(paragraph('The court is separate from the Singapore city view. Save both files and open them one at a time in the Promontory preview.'));
   }
-  const paint = a.kind === 'city' && a.root !== b.root && reviewedPaint(a.region, path, left, right);
-  const city = comparison.entry.district;
+  const {height, entry: {district: city}} = comparison;
   const patch = document.createElement('pre');
   patch.id = 'incomingPatch';
+  patch.tabIndex = 0;
+  patch.setAttribute('role', 'region');
+  patch.setAttribute('aria-label', 'Proposed source change');
   patch.translate = false;
   patch.textContent = sourcePatch(path, left, right);
   const details = document.createElement('details'), summary = document.createElement('summary');
@@ -112,16 +122,40 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
     link.className = 'action';
     result.append(link);
   }
-  if (!paint) return;
-  const scope = paintScope({region: b.region, district: city, path, root: b.root, selection: paint.selection, colour: paint.after});
-  if (!scope) return;
-  const change = paragraph(paint.selection + ' · upstream ');
-  change.id = 'paintChange';
-  change.append(...swatch(paint.before), ' → proposed ', ...swatch(paint.after));
+  if (a.kind !== 'city' || a.root === b.root) return;
+  const change = paragraph('');
+  let effects: HTMLParagraphElement | undefined;
+  let visit: HTMLButtonElement | undefined;
+  if (height) {
+    change.id = 'heightChange';
+    change.textContent = 'Upstream → proposed · ' + height;
+    if (city === 'singapore') {
+      visit = document.createElement('button');
+      visit.id = 'visitMount';
+      visit.type = 'button';
+      visit.className = 'secondary';
+      visit.textContent = 'Visit Marina Barrage';
+      visit.hidden = true;
+    }
+  } else {
+    const paint = reviewedPaint(a.region, path, left, right);
+    if (!paint) return;
+    const scope = paintScope({region: b.region, district: city, path, root: b.root, selection: paint.selection, colour: paint.after});
+    if (!scope) return;
+    change.id = 'paintChange';
+    change.append(paint.selection + ' · upstream ', ...swatch(paint.before), ' → proposed ', ...swatch(paint.after));
+    effects = paragraph(scope);
+  }
   const button = document.createElement('button'), help = paragraph('');
   button.type = 'button';
   help.id = 'baseHelp';
   button.setAttribute('aria-describedby', change.id + ' ' + help.id);
-  heading.after(change, paragraph(scope), button, help);
-  return {button, help, change, base: {city, root: a.root, file}, head: b.root};
+  const controls = document.createElement('div');
+  controls.className = 'pickers';
+  if (visit) controls.append(visit);
+  controls.append(button);
+  details.before(change);
+  if (effects) details.before(effects);
+  details.before(controls, help);
+  return {button, help, change, visit, feature: height ? 'height' : 'paint', base: {city, root: a.root, file}, head: b.root};
 }

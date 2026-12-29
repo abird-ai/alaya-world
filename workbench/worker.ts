@@ -40,7 +40,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
-    let mounted = false;
+    let mounted = false, heightPath: string | undefined;
     const highlights: string[] = [];
     const draft = await buildDraft(path => {
       const original = used.get(path) ?? data.files.get(path);
@@ -71,14 +71,14 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
         }
       }
       return bytes;
-    }, data.district, data.kind, crypto.subtle ? undefined : pageDigest, __WORKSPACE__ ? layout => {
+    }, data.district, data.kind, crypto.subtle ? undefined : pageDigest, __WORKSPACE__ ? (layout, shared) => {
       // A consumed library alone doesn't identify the drawing on this mount.
       if (!layout || !citySource || !library) return;
       const city = JSON.parse(new TextDecoder().decode(citySource));
       if (city.art?.details !== 'art/details.json') return;
       const path = folder + 'art/details.json', after = utf8.decode(library);
       const preset = shapePreset(path, after);
-      if (!preset || preset.region !== city.region) return;
+      if (!preset || preset.region !== city.region || shared.has(preset.id)) return;
       if (preset.id === 'toll-canopy') {
         const span = layout.peninsula?.span;
         mounted = span?.place === 'sf-golden-gate-bridge' && span.toll?.booths.canopy === preset.id;
@@ -90,7 +90,10 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
       const before = data.before?.get(path);
       if (mounted && before && changes.has(path)) {
         const height = reviewedHeight(preset, before, after);
-        if (height) highlights.push(height);
+        if (height) {
+          heightPath = path;
+          highlights.push(height);
+        }
       }
     } : undefined);
     if (__WORKSPACE__ && draft.kind === 'city' && citySource) {
@@ -109,7 +112,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     }
     const paths = [...changes.keys()].sort();
     const patch = new Blob(paths.map(path => changes.get(path)!), {type: 'text/x-patch'});
-    self.postMessage({draft, inputs, sources, patch, paths, mounted, used, highlights}, {transfer: [draft.data.buffer]});
+    self.postMessage({draft, inputs, sources, patch, paths, mounted, heightPath, used, highlights}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
       'Could not read this selection. Check permissions and choose the source again.'});

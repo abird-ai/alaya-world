@@ -195,6 +195,18 @@ test('static rail chainage rejects reversed mitres, invalid ramps and mismatched
   expect(()=>read({...line,path:Array.from({length:100},(_,i)=>[i%2?1200:0,i*400-20000])})).toThrow(/railway/);
 });
 
+test('a second binding makes the model shared without invalidating the city',()=>{
+  const model={schema:1,bounds:[-1,0,-1,1,1,1],budget:12,
+    parts:[{kind:'box',a:[-1,0,-1],b:[1,1,1],color:'#73523e'}]};
+  const shared=new Set<string>();
+  const kit=detailBindings({details:details.parse({canopy:{model,place:'plaza'}})},new Map([['plaza',{}]]),undefined,shared);
+  kit.mount('canopy',48,{});
+  expect(shared.size).toBe(0);
+  kit.mount('canopy',64,{});
+  kit.check();
+  expect([...shared]).toEqual(['canopy']);
+});
+
 test('relative platform drawings and absolute displays spend one budget',()=>{
   const model={schema:4,bounds:[-.5,0,-.25,.5,1,.25],budget:64,
     parts:[{kind:'box',a:[-.5,0,-.25],b:[.5,1,.25],color:'#73523e'}]};

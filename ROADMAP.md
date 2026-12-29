@@ -302,6 +302,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.156: [select the Upper Bay ferry](docs/CITIES.md#ground-cover-and-passenger-routes)
   in the New York walking edition. Bound the duration and bow views to the
   existing crossing. Keep private Solo and the compact city separate.
+- [x] Dev.157: [compare mounted heights](docs/PREVIEW.md#compare-a-height-in-your-walk).
+  Check the exact drawing file and its role in each build. Switch views
+  in place without changing the proposal or posting a review.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

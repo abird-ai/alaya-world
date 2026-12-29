@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.155 checkout,
+**Local only, not public Build.** Use a trusted World dev.157 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -327,8 +327,9 @@ GitHub which file changed and builds both versions locally. It doesn't
 replace the walk, include your own edits or submit a review.
 
 - Supports one commit directly on the registered upstream's current
-  `main`, changing one existing district's `court.json` or `city.json`.
-  For other changes, inspect the full comparison on GitHub.
+  `main`, changing one existing district's `court.json` or `city.json`,
+  or [one supported height](#compare-a-height-in-your-walk) in its
+  `art/details.json`. Inspect other changes on GitHub.
 - Check the named layout, **View source change** and **Commits and build
   roots**. The city you entered can be different from the changed layout.
   For the Singapore paving proposal, save the original and proposed
@@ -354,21 +355,38 @@ shows both swatches, their values and what shares the paint.
 Both directions reuse the checked builds. No new GitHub reads, edits
 or undo steps. Your follow-up patch still starts at the proposed head.
 Save and undo any local changes before comparing. This works only for
-one colour literal in `promontoryWalk` or `gatePlaza`, not a standalone
-court or a change to a drawing.
+one colour literal in `promontoryWalk` or `gatePlaza`. A standalone
+court needs its own preview.
+
+#### Compare a height in your walk
+
+World dev.157 also compares one **Barrage lamp light band** (23 ↔ 73 cm,
+all 20 lamps) or **Golden Gate toll canopy crown** (27 ↔ 107 cm).
+Both builds must use the drawing in that role alone. Extra edits, even
+elsewhere in the same file, need manual review.
+
+1. From a public link, choose **Review → Compare proposed layout**.
+   From a checked note without a walk, use **Play proposal → Review**.
+2. Look for the lamps or the canopy. If you're at the Promontory, choose
+   **Visit Marina Barrage** and wait for the crossing to load.
+3. Choose **Show upstream height**, check the view, then **Return to
+   proposal**. As with paint, the camera stays put. Return or close
+   the view before editing. The patch still starts at the proposed head.
 
 ### Share with a reviewer
 
 After comparing a layout, open **Share with a reviewer**. Check the
 note, then choose **Copy for reviewer**. If the browser refuses, copy
 the selected text manually. Send it yourself. The note contains the
-public GitHub link, layout path, commit IDs and both build roots, not
+public GitHub link, changed file path, commit IDs and both build roots, not
 your patch, PR description, private workspace address or local edits.
 
 **Received a note?** In a private workspace (dev.149 or later), paste the **whole
 note** into **Open from public GitHub**. Check the public address on
 the first line. Choose **Check and open note** to read GitHub and build
-both versions. Pasting alone does nothing.
+both versions. Pasting alone does nothing. Notes for drawings require
+dev.157 or later. The **Layout** line names the changed drawing file;
+Build locates the city that uses it.
 
 - The editor checks the registered upstream, both commits, the changed
   layout and every supplied root. An amended commit fails even if its
@@ -527,12 +545,12 @@ fork with the same repository name. Never push directly to `main`.
    title and description yourself; neither is in the link. Only submit
    from GitHub if you intend to publish the contribution for review.
 
-When only the built district's own `city.json` or `court.json` changed
-and the branch can be reopened by name, you can also [copy a reviewer
-note](#share-with-a-reviewer) within 60 seconds. Its expected proposed
-root comes from your local build. Branch verification checks the source,
-not a fresh build of the public head. Ask the reviewer to compare both
-versions. If the controls expire, verify again.
+For a named topic with just the built district's `city.json`, `court.json`
+or [one supported height](#compare-a-height-in-your-walk) changed, you can
+also [copy a reviewer note](#share-with-a-reviewer) within 60 seconds.
+The proposed root comes from your local build. Branch verification checks
+the source, not a fresh build of the public head. Ask the reviewer to
+compare both versions. If the controls expire, verify again.
 
 Local projects and other branch arrangements still use manual comparison.
 A matching patch is not a review of rights, quality or release eligibility.

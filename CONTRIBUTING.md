@@ -76,7 +76,10 @@ in the private workspace. Save its source locally; it isn't a regional PR.
 Already reviewing a [branch](docs/PREVIEW.md#open-a-public-branch) or
 [PR](docs/PREVIEW.md#open-a-public-pull-request)? Paste its public link
 instead. [Compare the proposed layout](docs/PREVIEW.md#compare-a-proposed-layout)
-before making your own edits. If you received a [reviewer note](docs/PREVIEW.md#share-with-a-reviewer),
+before making your own edits. For one supported paint or
+[lamp or canopy height](docs/PREVIEW.md#compare-a-height-in-your-walk),
+switch to upstream and back in the same walk.
+If you received a [reviewer note](docs/PREVIEW.md#share-with-a-reviewer),
 paste the entire note and choose **Check and open note**. A mismatch
 stops the switch. Ask the sender for a new note.
 **Check source branch** checks its tip;

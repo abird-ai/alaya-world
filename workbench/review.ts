@@ -67,6 +67,7 @@ export function reviewerHandoff(layout: LayoutNote, current: () => boolean) {
 interface Review extends BuiltProject, ReviewInputs {
   patch: Blob;
   highlights: string[];
+  heightPath?: string;
   repository?: string; revision?: string; tree?: string; source?: Pull | Branch; signal: AbortSignal;
 }
 
@@ -341,7 +342,7 @@ function branchCheck(input: Review, id: string) {
       link.href = compare;
       link.hidden = false;
       const url = reviewLink({repository: site + ownerRepo, branch});
-      const path = `districts/${input.district}/${input.kind}.json`;
+      const path = input.heightPath ?? `districts/${input.district}/${input.kind}.json`;
       if (url && changes.size === 1 && changes.has(path)) {
         handoff = reviewerHandoff({url, path, upstream, base: revision, head, root: input.root}, fresh);
         panel.append(handoff);

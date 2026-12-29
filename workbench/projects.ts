@@ -270,27 +270,38 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   let revisionCheck: AbortController | undefined, info: ReturnType<typeof revisionStatus> | undefined;
   const revision = () => project?.pull ?? project?.topic;
   function refreshBase() {
-    const paint = info?.paint;
-    if (!paint) return;
-    const {button, help, base, head} = paint;
+    const comparison = info?.comparison;
+    if (!comparison) return;
+    const {button, help, base, head, visit, feature} = comparison;
     const reason = agent?.busy ? 'Finish or stop the assistant request first.' :
       pending || info?.busy || actions.busy() ? 'Wait for the current check to finish.' :
       actions.dirty() ? 'Finish your unbuilt edit first.' : preview.baseUnavailable(base.city, head);
     const launch = !preview.city;
     button.disabled = !!reason;
-    const hint = reason || (launch ? 'Then choose Review to compare the two paints in your walk.' :
+    if (visit) {
+      visit.hidden = !preview.waterfront || preview.city !== base.city;
+      visit.disabled = !!reason;
+    }
+    const hint = reason || (launch ? 'Then choose Review to compare both versions in your walk.' :
+      visit && !visit.hidden ? 'Wait until you arrive to compare the lamps. Return to the proposal to keep working.' :
       'Compare here without editing. Return to the proposal to keep working.');
     if (help.textContent !== hint) help.textContent = hint;
     const id = launch ? 'playProposal' : 'showBase';
     if (button.id === id) return;
     button.id = id;
-    button.textContent = launch ? 'Play proposal' : 'Show upstream paint';
-    button.onclick = () => {
+    button.textContent = launch ? 'Play proposal' : 'Show upstream ' + feature;
+    function ready() {
       refreshBase();
-      if (button.disabled || button.id !== id || info?.paint !== paint) return;
+      return !button.disabled && button.id === id && info?.comparison === comparison;
+    }
+    if (visit) visit.onclick = () => {
+      if (ready() && !visit.hidden) preview.visitSite('marina-barrage');
+    };
+    button.onclick = () => {
+      if (!ready()) return;
       if (launch) stop();
-      else paint.change.scrollIntoView({block: 'nearest'});
-      preview.showPaint(base, head, button);
+      else comparison.change.scrollIntoView({block: 'nearest'});
+      preview.showBase(base, head, button);
     };
   }
   for (const event of ['input', 'change']) el('choices').addEventListener(event, refreshBase);
@@ -313,7 +324,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (!source || !next?.tree) return;
     revisionCheck = new AbortController();
     const {signal} = revisionCheck;
-    info = revisionStatus(source, next.snapshot, next.tree, signal, refreshBase, note, review);
+    info = revisionStatus(source, next.snapshot, next.tree, signal, refreshBase, preview.stopLaunch, note, review);
     const {panel} = info;
     name.after(panel);
     refreshBase();
@@ -526,7 +537,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
     const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
     checking = new AbortController();
-    review.append(reviewChanges({...context, inputs: used, changes, patch, highlights, signal: checking.signal,
+    review.append(reviewChanges({...context, inputs: used, changes, patch, highlights, heightPath: built.heightPath, signal: checking.signal,
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()}));
   }
   return {clear, stop, retire, show, preview, sync, browse, attaching, offerFailed, edit: actions.edit,

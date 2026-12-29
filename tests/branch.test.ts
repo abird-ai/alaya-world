@@ -22,14 +22,16 @@ function github(name = fork, branch = 'review/promontory', path = court) {
     const ref = {ref: 'refs/heads/' + branch, object: {type: 'commit', sha}};
     const commit = {sha, tree: {sha: id(1)}, parents: sha === head ? [{sha: revision}] : []};
     const readme = {path: 'README.md', type: 'blob', mode: '100644', sha: 'd'.repeat(40), size: 10};
-    const layout = {path, type: 'blob', mode: '100644', sha: id(4), size: Buffer.byteLength(text)};
+    const layout = {path, type: 'blob', mode: '100644', sha: id(5), size: Buffer.byteLength(text)};
     const tree = {sha: id(1), truncated: false, tree: [
       readme,
       {path: 'districts', type: 'tree', mode: '040000', sha: id(2)},
-      {path: 'districts/promontory', type: 'tree', mode: '040000', sha: id(3)},
       layout,
       {path: 'region.json', type: 'blob', mode: '100644', sha: 'e'.repeat(40), size: metadata.size},
     ]};
+    const parts = path.split('/');
+    for (let i = 2; i < parts.length; i++)
+      tree.tree.push({path: parts.slice(0, i).join('/'), type: 'tree', mode: '040000', sha: id(i + 1)});
     const raw = `https://raw.githubusercontent.com/${project}/${sha}/${path}`;
     const refUrl = git + 'ref/heads/' + branch;
     routes.set(refUrl, ref);
@@ -123,13 +125,13 @@ test('require canonical unpinned URLs, a direct public fork and a non-default to
   for (const git of [pin, shorthand, copy, indirect, hidden, main, current, github('someone/renamed')]) await refused(git);
 });
 
-function branchProject(kind: 'court' | 'city' = 'court') {
-  const district = 'promontory', path = `districts/${district}/${kind}.json`;
+function branchProject(kind: 'court' | 'city' = 'court', district = 'promontory', file = kind + '.json') {
+  const path = `districts/${district}/${file}`;
   const git = github('someone/renamed-fork', 'review/paint.v1', path);
   const {repository, branch} = git.input;
   const source = {repository, branch, revision: head};
   const snapshot: Snapshot = {region, folder: true, districts: [{district, kind}],
-    index: new Map([['region.json', metadata], [path, new File([after], kind + '.json')]])};
+    index: new Map([['region.json', metadata], [path, new File([after], file.split('/').pop()!)]])};
   const incoming = (tree = git.topic.tree.sha, build = () => {}, expectedBase?: string) =>
     incomingLayout(source, snapshot, tree, new AbortController().signal, async layout => {
       build();
@@ -169,6 +171,41 @@ test('incoming branch review brackets pinned reads and preserves the exact main 
         expect(urls.lastIndexOf(refUrl)).toBeGreaterThan(urls.indexOf(raw));
       }
     }
+  }
+});
+
+test('resolve a changed drawing through its city without replacing the opened drawing or the city input', async () => {
+  const git = branchProject('city', 'singapore', 'art/details.json');
+  const city = 'districts/singapore/city.json';
+  for (const [path, text] of [[city, json({art: {details: 'art/details.json'}})], ['districts/singapore/places.json', '[]']]) {
+    const file = new File([text], path.split('/').pop()!);
+    git.snapshot.index.set(path, file);
+    for (const side of [git.base, git.topic]) side.tree.tree.push({path, type: 'blob', mode: '100644', size: file.size, sha: other});
+  }
+  using requests = git.offline();
+  const layout = await git.incoming();
+  expect(layout).toMatchObject({base: revision, path: git.path, district: 'singapore', kind: 'city'});
+  expect(await layout.files.get(git.path)!.bytes()).toEqual(new TextEncoder().encode(before));
+  expect(layout.files.get(city)).toBe(git.snapshot.index.get(city));
+  expect(await git.snapshot.index.get(git.path)!.text()).toBe(after);
+  expect(new Set(git.reads(requests.mock.calls))).toEqual(new Set(git.routes.keys()));
+});
+
+test('reject other dependencies, mismatched cities and mixed drawing edits before reading file bytes', async () => {
+  const details = 'art/details.json', mixed = branchProject('city', 'singapore', details);
+  const unused = branchProject('city', 'singapore', details);
+  unused.snapshot.index.delete(unused.path);
+  {
+    using requests = unused.offline();
+    await expect(unused.incoming()).rejects.toThrow(/does not use this drawing/);
+    for (const url of unused.reads(requests.mock.calls)) expect(url).not.toContain('raw.githubusercontent.com');
+  }
+  for (const side of [mixed.base, mixed.topic]) side.tree.tree.push({...side.layout, path: 'districts/singapore/city.json'});
+  for (const git of [mixed, branchProject('court', 'singapore', details), branchProject('city', 'san-francisco', details),
+    branchProject('city', 'singapore', 'art/walls.json')]) {
+    using requests = git.offline();
+    await expect(git.incoming()).rejects.toThrow(/one existing/);
+    for (const url of git.reads(requests.mock.calls)) expect(url).not.toContain('raw.githubusercontent.com');
   }
 });
 

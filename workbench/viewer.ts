@@ -147,11 +147,12 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     else target.focus();
   }
   review.onclick = () => { if (!review.hidden) focusReview(); };
-  visitFeature.onclick = () => {
+  function visitSite(place: string) {
     if (peek || building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
     retireScene();
-    current.port!.postMessage({from: current.root, visit: visitFeature.value});
-  };
+    current.port!.postMessage({from: current.root, visit: place});
+  }
+  visitFeature.onclick = () => visitSite(visitFeature.value);
   function comparison(before?: Candidate, after?: Candidate, source?: 'branch' | number) {
     retireScene();
     ref = source;
@@ -219,7 +220,8 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     status(message);
     restore?.focus();
   }
-  function stopLaunch() {
+  function stopLaunch(opener?: HTMLElement) {
+    if (opener && pending?.opener !== opener) return;
     if (!pending && !resume) return;
     resume = undefined;
     stop();
@@ -272,7 +274,7 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     if (current && (current.city !== city || current.root !== head || !document.body.classList.contains('editing')))
       return 'Choose Play this draft, then Review to compare at the same camera.';
   }
-  function showPaint(base: Candidate, head: string, button: HTMLButtonElement) {
+  function showBase(base: Candidate, head: string, button: HTMLButtonElement) {
     if (!draft || baseUnavailable(base.city, head) || base.root === head) return;
     if (!current) return void start(draft.city, head, draft.file, button);
     peek = {head: draft, button};
@@ -337,7 +339,7 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
           peek = undefined;
           main.inert = false;
           visit.port!.postMessage('inspect');
-          status(accepted ? '' : 'Paint not shown. Stand still and retry.');
+          status(accepted ? '' : 'Change not shown. Wait for travel to finish, stand still and retry.');
           restore?.focus();
           return;
         }
@@ -438,6 +440,6 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     if (building && pending?.city === orchard) return stop();
     showComparison();
   }
-  return {open, admit, attach, close, stop, stopLaunch, update, comparison, retry, compiling, scene, focusReview, baseUnavailable, showPaint,
-    get city() { return current?.city; }};
+  return {open, admit, attach, close, stop, stopLaunch, update, comparison, retry, compiling, scene, focusReview, baseUnavailable, showBase,
+    visitSite, get waterfront() { return current?.waterfront; }, get city() { return current?.city; }};
 }

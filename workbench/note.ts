@@ -1,4 +1,4 @@
-import {reviewTarget} from './github.ts';
+import {reviewEntry, reviewTarget} from './github.ts';
 import {regions} from './sources.ts';
 
 export interface LayoutNote {
@@ -27,9 +27,9 @@ function invalid(): never {
 function validate(note: LayoutNote) {
   const {url, path, upstream, base, head, root, original} = note;
   const target = reviewTarget(url);
-  if (!target || !regions.some(region => region.repository === upstream && region.branch === 'main') ||
+  const region = regions.find(r => r.repository === upstream && r.branch === 'main');
+  if (!target || !region || !reviewEntry(region.id, path) ||
       (target === 'pull' && (!url.startsWith(upstream + '/pull/') || original === undefined)) ||
-      !/^districts\/[a-z][a-z0-9-]{0,47}\/(?:city|court)\.json$/.test(path) ||
       !commit.test(base) || !commit.test(head) || !digest.test(root) ||
       (original !== undefined && !digest.test(original))) invalid();
   return note;

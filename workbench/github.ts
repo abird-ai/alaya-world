@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {presets} from '../src/preview/heights.ts';
 import {matchRegion, sourceLimit} from '../src/source.ts';
 import {entryLimit, folderFile, folderIndex, sourceBudget, sourcePath} from './folder.ts';
 import {boundedBytes} from './response.ts';
@@ -436,6 +437,14 @@ async function sourceChanges(upstream: string, base: string, name: string, head:
   return {changes, beforeTree: before};
 }
 
+// A drawing is built through its city, but reviewed by its own path.
+export function reviewEntry(region: string, path: string): Snapshot['districts'][number] | undefined {
+  const layout = /^districts\/([a-z][a-z0-9-]{0,47})\/(court|city)\.json$/.exec(path);
+  if (layout) return {district: layout[1], kind: layout[2] === 'court' ? 'court' : 'city'};
+  const preset = presets.find(p => p.region === region && path === `districts/${p.district}/art/details.json`);
+  if (preset) return {district: preset.district, kind: 'city'};
+}
+
 interface IncomingLayout {
   base: string; path: string; district: string; kind: 'court' | 'city'; files: Map<string, File>;
 }
@@ -465,17 +474,20 @@ export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapsho
     const base = await currentBase();
     if (expectedBase !== undefined && base !== expectedBase) throw Error(baseChanged);
     const {changes, beforeTree} = await sourceChanges(upstream, base, name, head, active, headTree);
-    const layout = changes.length === 1 && /^districts\/([^/]+)\/(court|city)\.json$/.exec(changes[0].path);
-    const entry = layout && snapshot.districts.find(d => d.district === layout[1] && d.kind === layout[2]);
-    if (!entry) throw Error('Only one existing district court.json or city.json can be compared here. Review other changes manually on GitHub.');
+    const layout = changes.length === 1 && reviewEntry(region.id, changes[0].path);
+    const entry = layout && snapshot.districts.find(d => d.district === layout.district && d.kind === layout.kind);
+    if (!entry) throw Error('Only one existing district file can be compared here: court.json, city.json or a supported art/details.json. ' +
+      'Review other changes manually on GitHub.');
     const [{path, before, after}] = changes;
     if (!before || !after || before > sourceLimit || after > sourceLimit)
       throw Error('Both layouts must be readable files up to 64 KiB. Review this change manually on GitHub.');
     const opened = snapshot.index.get(path);
+    if (!opened && path.endsWith('/art/details.json'))
+      throw Error('The city does not use this drawing file. Review the change on GitHub.');
     const stale = 'The opened layout does not match the pinned head. Reopen the branch or pull request.';
     if (!opened || opened.size !== after) throw Error(stale);
-    // Only the entry changed, but the old layout can require a component
-    // no longer referenced at the head. Resolve just that layout at the base.
+    // Resolve just the affected layout at the base. It can require a
+    // component no longer referenced at the head.
     const files = new Map(snapshot.index);
     files.delete(path);
     const reader = sourceReader(upstream, base, beforeTree, active, files, sourceBudget - after);

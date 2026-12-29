@@ -70,13 +70,16 @@ interface MountedArt {
   details?:z.output<typeof details>;walls?:WallFinishes;rotundas?:StreetRotundas;stands?:StreetStands;overlooks?:StreetOverlooks;
   marquees?:StreetMarquees;gateways?:StreetGateways;squares?:StreetSquares;
 }
-export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>,platforms?:PlatformFixture[]) {
+export function detailBindings(art:MountedArt,places:ReadonlyMap<string,unknown>,platforms?:PlatformFixture[],
+  shared?:Set<string>) {
   const library=art.details??{},unused=new Set(Object.keys(library));
   if (unused.size>32) throw new CourtError('Too many details');
   function resolve(id:string){
     const entry=Object.hasOwn(library,id) && library[id];
     if (!entry || !places.has(entry.place)) throw new CourtError('Invalid model mount: '+id);
-    unused.delete(id);
+    // A role can have many instances. A second binding can give the same
+    // drawing a different role, so an editor must not promise a local effect.
+    if (!unused.delete(id)) shared?.add(id);
     return entry.model;
   }
   function mount(id:string,max:number,paint:Record<string,unknown>) {

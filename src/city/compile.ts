@@ -210,7 +210,7 @@ export function compileCity(region: unknown, district: string, source: unknown, 
 }
 
 export function buildCity(region: unknown, district: string, source: unknown, entries: unknown, layout?: unknown,
-  design?: EstateSource & {payloadRoot: string}) {
+  design?: EstateSource & {payloadRoot: string}, sharedDetails?: Set<string>) {
   const owner = registered(region);
   const input = parse(city, source, 'city.json');
   const island=input.scene==='estuary'||input.scene==='singapore';
@@ -530,7 +530,7 @@ export function buildCity(region: unknown, district: string, source: unknown, en
   if(art.marquees&&island)throw new CourtError('Unsupported street marquees');
   if(art.gateways&&island)throw new CourtError('Unsupported street gateways');
   if(art.squares&&island)throw new CourtError('Unsupported street squares');
-  const kit=detailBindings(art,byId,platforms);
+  const kit=detailBindings(art,byId,platforms,sharedDetails);
   if (waterfront) {
     if (!paint || !('marina' in paint)) throw new CourtError('Missing waterfront paint');
     const {barrage:b,promenade,bay:{hotel:{roofDetails:roof}}}=waterfront;

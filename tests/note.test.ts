@@ -6,16 +6,29 @@ const base = 'a'.repeat(40), head = 'b'.repeat(40), original = 'c'.repeat(64), r
 const branch = {url: 'https://github.com/someone/alaya-world-sg/tree/review/paint.v1',
   path: 'districts/singapore/city.json', upstream, base, head, root};
 const pull = {url: upstream + '/pull/7', path: 'districts/promontory/court.json', upstream, base, head, original, root};
+const lamp = {...branch, path: 'districts/singapore/art/details.json'};
+const us = 'https://github.com/abird-ai/alaya-world-us';
+const canopy = {...pull, url: us + '/pull/7', upstream: us, path: 'districts/san-francisco/art/details.json'};
 
 test('copy the public link first and reopen a whole note with local or compared roots', () => {
-  for (const note of [branch, {...branch, original}, pull]) {
+  for (const note of [branch, {...branch, original}, pull, lamp, canopy]) {
     const text = formatNote(note);
     expect(text.startsWith(note.url + '\n\n')).toBe(true);
+    expect(text).toContain(`\nLayout: ${note.path}\n`);
     expect(text).toContain('paste the whole note into “Open from public GitHub” and choose “Check and open note”');
     expect(text).toContain('paste only the first line');
     expect(parseNote(text)).toEqual(note);
     expect(parseNote(text.replaceAll('\n', '\r\n') + '\r\n')).toEqual(note);
   }
+});
+
+test('only accept the exact drawing path for the registered upstream', () => {
+  const text = formatNote(lamp);
+  for (const path of [canopy.path, 'districts/promontory/art/details.json', 'districts/singapore/details.json',
+    'districts/singapore/art/walls.json', 'library/singapore/art/details.json']) {
+    expect(() => parseNote(text.replace(lamp.path, path))).toThrow();
+  }
+  expect(() => formatNote({...canopy, path: lamp.path})).toThrow();
 });
 
 test('read the exact dev.146 instructions and metadata for both handoffs', () => {
