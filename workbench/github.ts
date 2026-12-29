@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {sourceLimit} from '../src/source.ts';
 import {folderIndex, sourcePath} from './folder.ts';
 import {boundedBytes} from './response.ts';
-import {repository, type Snapshot} from './sources.ts';
+import {regions, repository, type Snapshot} from './sources.ts';
 
 const site = 'https://github.com/', api = 'https://api.github.com/repos/';
 const sourceBudget = 4 * 1024 * 1024, treeLimit = 20000;
@@ -132,8 +132,10 @@ async function openSource(name: string, pin: string | undefined, signal: AbortSi
   return {snapshot, revision, root, inputs, load};
 }
 
-async function open(name: string, pin: string | undefined, signal: AbortSignal) {
+async function open(name: string, pin: string | undefined, signal: AbortSignal, upstream?: string) {
   const {snapshot, revision, root, inputs, load} = await openSource(name, pin, signal);
+  if (upstream !== undefined && snapshot.region.repository !== upstream)
+    throw Error('The pull request source does not match the registered upstream.');
   // Disable Zod's eval probe before initializing the bundled resolver's schemas.
   if ('document' in globalThis) z.config({jitless: true});
   const {regionalSource} = await import('../src/regional.ts');
@@ -185,9 +187,20 @@ async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) =
 }
 
 export async function openGitHub(input: string, signal: AbortSignal): Promise<{
-  snapshot: Snapshot; revision: string; tree: string; repository: string;
+  snapshot: Snapshot; revision: string; tree: string; repository: string; pull?: Pull;
 }> {
   signal.throwIfAborted();
+  // Match the original spelling, before any trimming or URL normalization.
+  const match = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/pull\/([1-9]\d{0,15})\/?$/.exec(input);
+  if (match) return withDeadline(signal, async active => {
+    const pull = await readPull({upstream: match[1], number: Number(match[2])}, active);
+    if (pull === 'closed') throw Error('This pull request is closed or merged.');
+    if (pull === 'retargeted') throw Error('Choose a pull request targeting the registered upstream’s main branch.');
+    const result = await open(unpinned(pull.repository), pull.head, active, pull.upstream);
+    if (await pullStatus(pull, active) !== 'unchanged')
+      throw Error('The pull request or a branch changed while opening. Open the pull request again.');
+    return {...result, pull};
+  });
   const {name, pin} = project(input);
   return withDeadline(signal, active => open(name, pin, active));
 }
@@ -216,6 +229,85 @@ async function branchHead(name: string, branch: string, signal: AbortSignal) {
       data.object.type !== 'commit' || !sha(data.object.sha))
     throw Error('Could not verify the GitHub branch: ' + branch);
   return data.object.sha;
+}
+
+export interface Pull {
+  url: string; number: number; id: number;
+  upstream: string; upstreamId: number; repository: string; repositoryId: number;
+  branch: string; base: string; head: string;
+}
+
+type PullStatus = 'unchanged' | 'amended' | 'base-moved' | 'both-moved' | 'closed' | 'retargeted';
+const positive = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+const pullBranch = (value: unknown): value is string => typeof value === 'string' && value.length <= 100 &&
+  /^[\w-]+(?:[./][\w-]+)*$/.test(value) && !value.startsWith('-') && value !== 'HEAD' && !/\.lock(?:\/|$)/.test(value);
+
+function pullRef(value: unknown) {
+  if (!record(value) || typeof value.ref !== 'string' || !value.ref || !sha(value.sha) || !record(value.repo) ||
+      value.repo.private !== false || !positive(value.repo.id) || typeof value.repo.full_name !== 'string')
+    throw Error('Expected a public pull request with both repositories, branches and full commit IDs.');
+  return {name: unpinned(site + value.repo.full_name), id: value.repo.id, branch: value.ref, sha: value.sha};
+}
+
+async function readPull(target: Pick<Pull, 'upstream' | 'number'> | Pull,
+  signal: AbortSignal): Promise<Pull | 'closed' | 'retargeted'> {
+  const {upstream, number} = target;
+  if (!positive(number) || !regions.some(region => region.repository === upstream && region.branch === 'main'))
+    throw Error('Use the exact pull request URL of a registered upstream repository.');
+  const data = await metadata(`${api}${unpinned(upstream)}/pulls/${number}`, 256 * 1024, signal);
+  if (!record(data) || data.number !== number || !positive(data.id) || typeof data.merged !== 'boolean' ||
+      (data.state !== 'open' && data.state !== 'closed'))
+    throw Error('Could not verify the GitHub pull request.');
+  const base = pullRef(data.base);
+  // A closed PR may outlive its fork. Never follow a different target or source.
+  if (site + base.name !== upstream || ('id' in target &&
+      (data.id !== target.id || base.id !== target.upstreamId))) return 'retargeted';
+  if (data.state === 'closed' || data.merged || data.merged_at != null) return 'closed';
+  if (base.branch !== 'main') return 'retargeted';
+
+  const head = pullRef(data.head), repository = site + head.name;
+  if ('id' in target && (head.id !== target.repositoryId || repository !== target.repository ||
+      head.branch !== target.branch)) return 'retargeted';
+  if (!pullBranch(head.branch)) throw Error('Unsupported pull request branch name.');
+  if (head.name === base.name) {
+    if (head.id !== base.id || head.branch === base.branch) throw Error('Invalid pull request source on upstream.');
+  } else {
+    if (head.id === base.id || head.name.toLowerCase() === base.name.toLowerCase())
+      throw Error('Inconsistent pull request repository identity.');
+    const fork = await metadata(api + head.name, sourceLimit, signal);
+    if (!record(fork) || fork.full_name !== head.name || fork.id !== head.id || fork.private !== false ||
+        fork.fork !== true || !record(fork.parent) || fork.parent.full_name !== base.name || fork.parent.id !== base.id ||
+        (fork.parent.private !== undefined && fork.parent.private !== false))
+      throw Error('Expected a direct public fork of the registered upstream.');
+  }
+  return {url: `${upstream}/pull/${number}`, number, id: data.id, upstream, upstreamId: base.id,
+    repository, repositoryId: head.id, branch: head.branch, base: base.sha, head: head.sha};
+}
+
+async function pullStatus(pull: Pull, signal: AbortSignal): Promise<PullStatus> {
+  const current = await readPull(pull, signal);
+  signal.throwIfAborted();
+  if (typeof current === 'string') return current;
+  const [head, base] = await Promise.all([
+    branchHead(unpinned(current.repository), current.branch, signal),
+    branchHead(unpinned(current.upstream), 'main', signal),
+  ]);
+  signal.throwIfAborted();
+  // Either observation can lead the other while GitHub updates the PR.
+  const amended = current.head !== pull.head || head !== pull.head;
+  const moved = current.base !== pull.base || base !== pull.base;
+  if (amended) return moved ? 'both-moved' : 'amended';
+  return moved ? 'base-moved' : 'unchanged';
+}
+
+export async function checkPull(pull: Pull, signal: AbortSignal): Promise<PullStatus> {
+  signal.throwIfAborted();
+  const pin = {...pull};
+  if (pin.url !== `${pin.upstream}/pull/${pin.number}` || !positive(pin.id) || !positive(pin.upstreamId) ||
+      !positive(pin.repositoryId) || !pullBranch(pin.branch) || !sha(pin.base) || !sha(pin.head))
+    throw Error('Expected the original pinned GitHub pull request.');
+  unpinned(pin.repository);
+  return withDeadline(signal, active => pullStatus(pin, active));
 }
 
 async function commitRoot(name: string, revision: string, signal: AbortSignal, parent?: string) {

@@ -30,7 +30,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   const visitFeature = document.querySelector<HTMLButtonElement>('#visitFeature')!;
   const retryView = document.querySelector<HTMLButtonElement>('#retryView')!;
   let refused: string | undefined, building = false;
-  let draft: Candidate | undefined, original: Candidate | undefined;
+  let draft: Candidate | undefined, original: Candidate | undefined, pull: number | undefined;
   let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void} | undefined;
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
   let resume: Candidate | undefined, updateTimer: number;
@@ -115,8 +115,9 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     retireScene();
     current.port!.postMessage({from: current.root, visit: visitFeature.value});
   };
-  function comparison(before?: Candidate, after?: Candidate) {
+  function comparison(before?: Candidate, after?: Candidate, number?: number) {
     retireScene();
+    pull = number;
     original = before;
     draft = after;
     resume = undefined;
@@ -128,7 +129,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   function showComparison() {
     const court = draft?.city === orchard;
     compare.hidden = court || !current || !original || !draft || draft.city !== current.city || original.root === draft.root;
-    compare.textContent = original?.root === current?.root ? 'Show draft' : 'Show original';
+    compare.textContent = original?.root === current?.root ? 'Show draft' : pull ? 'Show PR head' : 'Show original';
     const locked = building || !!pending || !!checking;
     playDraft.disabled = court && locked;
     compare.disabled = retryView.disabled = locked;
@@ -144,8 +145,10 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     showComparison();
     if (current) {
       const {frame, city, root} = current;
+      const fromPull = pull && city === draft?.city;
       const version = city === orchard ? 'Showing' :
-        root === original?.root ? 'Original' : root === draft?.root ? 'Draft' : 'Project';
+        root === original?.root ? fromPull ? `PR #${pull} head` : 'Original' :
+        root === draft?.root ? fromPull ? `Draft on PR #${pull}` : 'Draft' : 'Project';
       frame.title = placeName(city) + (root ? ' · ' + version + ' ' + root.slice(0, 8) : ' · Original');
       frame.dataset.root = root ?? '';
     }

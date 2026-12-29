@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.140 checkout,
+**Local only, not public Build.** Use a trusted World dev.141 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -223,11 +223,12 @@ decline write access.
 
 ### Public GitHub source
 
-Under **Open a public GitHub repository**, enter `owner/repo`,
+Under **Open a public GitHub repository or pull request**, paste a
+[PR link](#open-a-public-pull-request) or enter `owner/repo`,
 `github.com/owner/repo` or `https://github.com/owner/repo` (`.git` and a
 trailing slash are optional). To pin a revision, append `@SHA`, `/tree/SHA`
 or `/commit/SHA` with the full 40-digit hexadecimal commit ID. No branch
-names, PR links, subfolders, queries or credentials.
+names, subfolders, queries or credentials.
 
 **Open from GitHub** (or Enter) contacts GitHub anonymously.
 Use **Cancel** to stop. For private, unavailable or rate-limited repositories,
@@ -239,6 +240,29 @@ JSON/GeoJSON inputs at that revision (≤20,000 entries, ≤4 MiB source, 60 s).
 For a fork, keep the registered upstream in `region.json`. Reads stay pinned
 to the fork, with no fallback to upstream. The editor never runs repository
 code or writes to GitHub.
+
+### Open a public pull request
+
+In dev.141, paste `https://github.com/owner/repo/pull/123` and choose
+**Open from GitHub**. Use an open PR targeting a registered regional
+repository's `main`, from that repository or a direct public fork. The
+head branch must have a simple name (up to 100 ASCII letters, digits,
+hyphens or underscores, with dots or slashes between segments).
+Build opens the author's proposed commit (the **head**), not a merge
+preview. A supported city can open in Solo. A regional PR may affect
+another layout: check the project and select the right district.
+
+**Check PR status** compares both the proposed head and the target
+branch (the **base**) with the revisions shown under **Open a project**.
+It reads public metadata, not source files. If either moved, save your
+work and explicitly reopen the link to inspect the new revision. Build
+never silently switches versions or rebases your edits.
+
+**Review your edits** covers only changes you made **after** opening
+that head. Apply a follow-up patch to the exact head shown, not to
+upstream `main`. You can rebuild it locally and copy notes for the author.
+Neither this check nor playing the head reviews the complete PR,
+approves it, changes a branch or posts anything.
 
 ### Prepare a brief and review
 
@@ -283,8 +307,10 @@ suggestions and make the edit yourself.
 
 ### Check the base and prepare a PR
 
-After a folder or GitHub edit builds, open **Submit for review**.
-**View exact source patch** shows the [downloadable diff](#save-a-source-patch).
+After a folder or repository edit builds, open **Submit for review** →
+**View exact source patch**. For a [PR](#open-a-public-pull-request), use
+**Review your edits** → **View follow-up patch**. Both show the
+[downloadable diff](#save-a-source-patch).
 
 For a [public GitHub project](#public-github-source), choose **Rebuild
 from clean sources** (dev.140). Build reads the original commit and tree
@@ -301,7 +327,8 @@ your walk. Cancel or retry without losing your PR text. If a file differs,
 keep your draft and inspect the base before sharing it. For local folders,
 [check the patch on a clean checkout](#save-a-source-patch).
 
-Separately, **Check for updates** (dev.134) lets you compare
+For a repository opened directly rather than via a PR link,
+**Check for updates** (dev.134) lets you compare
 the pinned commit with the registered upstream's `main` and, for a distinct
 fork, its default branch. This metadata check doesn't refetch files, change
 the draft or write to GitHub. Retry `unknown`. For `different`, compare the

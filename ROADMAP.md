@@ -259,6 +259,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.140: [rebuild a GitHub draft](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
   from fresh pinned inputs. Verify the edited files, diff and compiled
   bytes without modifying the walk or sending changes.
+- [x] Dev.141: [open public regional PRs](docs/PREVIEW.md#open-a-public-pull-request)
+  at the proposed commit. Check both branches and export head-relative
+  edits without GitHub write access. Simulated PRs only so far.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

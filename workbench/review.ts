@@ -1,4 +1,4 @@
-import {githubHead, verifyBranch} from './github.ts';
+import {githubHead, verifyBranch, type Pull} from './github.ts';
 import {reproduce, type BuiltProject} from './replay.ts';
 
 let nextReview = 0;
@@ -28,7 +28,7 @@ interface Review extends BuiltProject {
   patch: Blob;
   inputs: ReadonlyMap<string, File>;
   changes: ReadonlyMap<string, {before: string; after: File}>;
-  repository?: string; revision?: string; tree?: string; signal: AbortSignal;
+  repository?: string; revision?: string; tree?: string; pull?: Pull; signal: AbortSignal;
 }
 
 function rebuildCheck(input: Review, id: string) {
@@ -262,12 +262,12 @@ function branchCheck({repository, revision, upstream, branch, patch, changes, si
 }
 
 export function reviewChanges(input: Review): HTMLElement {
-  const {region, district, paths, patch, repository, revision, root, upstream, branch, signal} = input;
+  const {region, district, paths, patch, repository, revision, root, upstream, branch, pull, signal} = input;
   const id = 'review-' + ++nextReview;
   const panel = document.createElement('div');
   const warning = document.createElement('p');
   warning.textContent = 'The patch includes nearby source lines. Check for private material before sharing it.';
-  const view = disclosure('View exact source patch');
+  const view = disclosure(pull ? 'View follow-up patch' : 'View exact source patch');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const pre = document.createElement('pre');
@@ -291,12 +291,13 @@ export function reviewChanges(input: Review): HTMLElement {
   }, {signal});
 
   const base = repository && revision ? `${repository} @ ${revision}` : 'local folder (base revision unknown)';
-  const provenance = `Started from: ${base}\nProposed destination: ${upstream} @ ${branch}`;
+  const provenance = pull ? `Follow-up to: ${pull.url}\nBase at opening: main @ ${pull.base}\nApply only to the pinned PR head: ${base}` :
+    `Started from: ${base}\nProposed destination: ${upstream} @ ${branch}`;
   const origin = document.createElement('p');
   origin.setAttribute('data-value', '');
   origin.textContent = provenance;
 
-  const prepare = disclosure('Prepare a pull request description');
+  const prepare = disclosure(pull ? 'Prepare follow-up notes' : 'Prepare a pull request description');
   const hint = document.createElement('p');
   hint.id = id + '-hint';
   hint.textContent = 'Edit and copy the title and description before replacing or clearing the draft. Nothing is posted here.';
@@ -305,7 +306,7 @@ export function reviewChanges(input: Review): HTMLElement {
   title.type = 'text';
   title.id = id + '-title';
   title.name = 'title';
-  title.value = `Update ${district} in ${region}`;
+  title.value = pull ? `Follow up on PR #${pull.number}: ${district}` : `Update ${district} in ${region}`;
   const draft = document.createElement('textarea');
   draft.id = id;
   draft.name = 'description';
@@ -322,10 +323,12 @@ Source files:
 - [ ] Credit: [authors and original sources]
 - [ ] Licence: [terms and permission to redistribute]
 - [ ] Testing: [what you checked, results and what remains unverified]`;
-  field(prepare, hint, 'Pull request title', title);
-  field(prepare, hint, 'Pull request description', draft);
-  const pushed = branchCheck(input, id);
-  panel.append(warning, view, origin, ...rebuildCheck(input, id), ...updateCheck(input, id, pushed?.invalidate), prepare);
+  field(prepare, hint, pull ? 'Follow-up title' : 'Pull request title', title);
+  field(prepare, hint, pull ? 'Follow-up description' : 'Pull request description', draft);
+  panel.append(warning, view, origin, ...rebuildCheck(input, id));
+  const pushed = pull ? undefined : branchCheck(input, id);
+  if (!pull) panel.append(...updateCheck(input, id, pushed?.invalidate));
+  panel.append(prepare);
   if (pushed) panel.append(pushed.panel);
   return panel;
 }

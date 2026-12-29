@@ -66,6 +66,11 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
    without attaching private source.
 
+Already reviewing a [public PR](docs/PREVIEW.md#open-a-public-pull-request)?
+Paste its link instead. **Check PR status** compares the head and base.
+**Review your edits** exports only your follow-up changes. Apply them to
+the pinned head, not to upstream `main`. Nothing is added to the PR.
+
 If you have the Singapore source, try the [Promontory guest preview](docs/PREVIEW.md#promontory-guest-preview).
 Build and open an uncommitted walk with the public contributor kit.
 You need no application checkout, preview account, commit, push or PR.

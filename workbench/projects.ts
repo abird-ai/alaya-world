@@ -2,14 +2,15 @@ import {localAgent} from './assist.ts';
 import {agentBrief} from './brief.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {folderSaves} from './folder-saves.ts';
-import {openGitHub} from './github.ts';
+import {openGitHub, type Pull} from './github.ts';
+import {pullStatus} from './pull.ts';
 import {reviewChanges} from './review.ts';
 import type {BuiltProject} from './replay.ts';
 import {soloViewer} from './viewer.ts';
 import type {Snapshot} from './sources.ts';
 
 declare const __ASSIST__: string;
-interface Project {snapshot: Snapshot; repository?: string; revision?: string; tree?: string}
+interface Project {snapshot: Snapshot; repository?: string; revision?: string; tree?: string; pull?: Pull}
 
 export function projects(viewer: string, walks: {link: string; city: string}[], actions: {
   open: (snapshot: Snapshot, connect: () => void, recover?: string) => void;
@@ -143,7 +144,36 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   el('temporary').textContent = 'Edits are in memory. Only Save to folder writes a file. Undo changes the draft, not the disk.';
 
   let local: LocalProject | undefined, project: Project | undefined, pending: AbortController | undefined;
-  const label = () => project?.repository ? project.repository + ' @ ' + project.revision : project ? 'Local folder · ' + project.snapshot.region.name : '';
+  let pullCheck: AbortController | undefined;
+  const submit = el('submit'), submitTitle = submit.querySelector('summary')!;
+  const patchLink = el('sourcePatch'), defaultTitle = submitTitle.textContent, saveTitle = patchLink.textContent;
+  function connect(next?: Project) {
+    // A pull request belongs to the project, not to any one successful edit.
+    pullCheck?.abort();
+    pullCheck = undefined;
+    project = next;
+    const pull = next?.pull;
+    submitTitle.textContent = pull ? `Review your edits to PR #${pull.number}` : defaultTitle;
+    patchLink.textContent = pull ? 'Save follow-up patch' : saveTitle;
+    submit.querySelector(':scope > p')!.toggleAttribute('hidden', !!pull);
+    el('compare').hidden = !!pull;
+    if (!pull) return;
+    pullCheck = new AbortController();
+    const {signal} = pullCheck;
+    const info = pullStatus(pull, signal);
+    name.after(info);
+    const base = document.createElement('p'), pin = document.createElement('code');
+    pin.textContent = pull.head;
+    base.append(`Only your edits since PR #${pull.number}, not the PR itself. Apply to this exact head, not the upstream base: `, pin);
+    patchLink.before(base);
+    signal.addEventListener('abort', () => { info.remove(); base.remove(); }, {once: true});
+  }
+  function label() {
+    if (!project) return '';
+    if (!project.repository) return 'Local folder · ' + project.snapshot.region.name;
+    if (project.pull) return `${project.snapshot.region.name} · PR #${project.pull.number}`;
+    return project.repository + ' @ ' + project.revision;
+  }
   function stop() {
     brief?.clear();
     pending?.abort();
@@ -156,7 +186,8 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     stop();
     agent?.close();
     writes.connect();
-    project = local = undefined;
+    connect();
+    local = undefined;
     github.value = name.textContent = '';
     remote.open = false;
   }
@@ -174,7 +205,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
       stop();
       actions.open(next.snapshot, () => {
         agent?.close();
-        project = next;
+        connect(next);
         local = 'save' in next ? next : undefined;
         writes.connect(local);
         name.textContent = label();
@@ -257,6 +288,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     });
     el('editor').append(brief.panel);
     writes.show(originals, edits, context.paths);
+    if (project?.pull) submit.hidden = !patch.size;
     if (!patch.size) return;
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
     const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
@@ -264,7 +296,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     if (project?.tree) for (const path of used) inputs.set(path, project.snapshot.index.get(path)!);
     checking = new AbortController();
     review.append(reviewChanges({...context, inputs, changes, patch, signal: checking.signal,
-      repository: project?.repository, revision: project?.revision, tree: project?.tree}));
+      repository: project?.repository, revision: project?.revision, tree: project?.tree, pull: project?.pull}));
   }
-  return {clear, stop, retire, show, preview, sync, get saving() { return writes.saving; }};
+  return {clear, stop, retire, show, preview, sync, get saving() { return writes.saving; }, get pull() { return project?.pull; }};
 }

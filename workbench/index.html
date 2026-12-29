@@ -60,6 +60,7 @@ textarea,#github,#agentCode,#reviewChanges input{display:block;width:100%;resize
 #reviewChanges summary{min-height:44px;align-content:center}
 #submit pre{max-height:18rem;overflow:auto;font-size:1rem}
 #projectName,#previewNote{overflow-wrap:anywhere}
+#projects h3 a{display:inline-block;min-height:3rem;align-content:center;overflow-wrap:anywhere}
 #previewBar{position:sticky;top:0;z-index:3;background:var(--ink);padding:.4rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;color:white}
 #previewBar button{min-height:44px;font-size:1rem;flex:none}
 #previewNote{color:inherit;flex:1}
@@ -166,10 +167,10 @@ pre{font-size:.77rem}
   <p id="orchardHelp">Start in Orchard Court, a fictional courtyard you can edit. No files or account needed.</p>
   <p id="access">Choose the folder containing <code>region.json</code>. No upload. Only Save asks to write. Your browser may grant access to the whole folder; Build writes just the file you choose.</p>
   <button type="button" id="openDirectory" aria-describedby="access">Open folder</button>
-  <details id="remote"><summary>Open a public GitHub repository</summary>
-    <label for="github">Repository URL or owner/repository</label>
-    <input id="github" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="220" placeholder="abird-ai/alaya-world-sg" aria-describedby="fetchHelp">
-    <p id="fetchHelp">Reads public source from GitHub without signing in. For a private project, use your local folder.</p>
+  <details id="remote"><summary>Open a public GitHub repository or pull request</summary>
+    <label for="github">Repository URL, owner/repository or public PR link</label>
+    <input id="github" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" maxlength="220" placeholder="abird-ai/alaya-world-sg" aria-describedby="fetchHelp">
+    <p id="fetchHelp">A PR link opens the proposed commit. GitHub reads are anonymous. For private projects, open a local folder.</p>
     <button id="openGithub" type="button">Open from GitHub</button>
     <button id="cancelGithub" type="button" class="secondary" hidden>Cancel</button>
   </details>

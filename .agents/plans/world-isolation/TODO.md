@@ -205,6 +205,14 @@ ignored late replies. Preserved the active walk, PR text and downloads.
 Opaque portable and separate-tab editors compiled Zürich offline. No PR,
 independent review, publication or hosted editor change.
 
+World dev.141: [public PR projects](../../../docs/PREVIEW.md#open-a-public-pull-request).
+Both type checks, 13 registrations and 111 tests passed. Simulated PRs
+in Chromium: Singapore fork → walk → compare and undo → clean follow-up
+rebuild. Changed head or base left the visit intact. Cancelling replacement
+kept an unbuilt project. Keyboard and 375 px touch: source-only court,
+status, patch and same-revision switch to ordinary review. No actual PR,
+submission, independent approval or public activation.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure
