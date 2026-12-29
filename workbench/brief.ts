@@ -1,24 +1,33 @@
 import type {localAgent} from './assist.ts';
-import {prepareBrief, proposedColour, replyLimit, type Context} from './proposal.ts';
+import {intentLimit, paintScope, prepareBrief, proposedColour, replyLimit, type Context} from './proposal.ts';
 import {sceneImage} from './scene-image.ts';
 import type {Scene} from './viewer.ts';
 
-export function agentBrief(read: () => Context | undefined, propose: (colour: string) => void,
+export function agentBrief(read: () => Context | undefined, ready: () => boolean, propose: (colour: string) => void,
   agent?: ReturnType<typeof localAgent>, scene?: () => Scene | undefined) {
   const panel = document.createElement('details');
+  panel.id = 'brief';
   const summary = document.createElement('summary');
   summary.textContent = agent ? 'Use my agent or copy a prompt' : 'Prepare a prompt for your own AI';
   const help = document.createElement('p');
   help.id = 'briefHelp';
   help.textContent = 'Preview sends nothing. Leave out secrets, local paths and file contents. Review the prompt before sharing.';
+  const effects = document.createElement('p'), option = document.createElement('label');
+  effects.id = 'briefScope';
+  const include = document.createElement('input');
+  include.type = 'checkbox';
+  include.autocomplete = 'off';
+  option.htmlFor = include.id = 'includeScope';
+  option.className = 'check';
+  include.setAttribute('aria-describedby', effects.id);
+  option.append(include, 'Include these effects in the request');
   const intent = document.createElement('textarea');
   const label = document.createElement('label');
   label.htmlFor = intent.id = 'briefIntent';
   intent.rows = 3;
   intent.required = true;
-  intent.maxLength = 500;
+  intent.maxLength = intentLimit(); // Don't truncate the author's text when opting in.
   intent.setAttribute('aria-describedby', help.id);
-  label.textContent = `Describe your change (required, up to ${intent.maxLength} characters)`;
   const preview = document.createElement('button');
   preview.textContent = 'Preview prompt';
   const review = document.createElement('div');
@@ -67,10 +76,15 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
   handoff.append(paste, reply, check, change, accept, reject);
   review.hidden = true;
   review.append(title, output, copy);
-  panel.append(summary, help, label, intent, preview, review, status);
+  panel.append(summary, help, effects, option, label, intent, preview, review, status);
 
-  let reviewed = '', requestId = '';
+  let reviewed = '', requestId = '', resetOnRetire = false;
+  let selection: string | undefined, scope: string | undefined;
   let image: AbortController | undefined;
+  const limit = () => intentLimit(include.checked ? scope : undefined);
+  function labelIntent() {
+    label.textContent = `Describe your change (required, up to ${limit()} characters)`;
+  }
   function resetReply() {
     reject.hidden = accept.hidden = true;
     accept.onclick = null;
@@ -78,7 +92,11 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
     reply.removeAttribute('aria-invalid');
     reply.removeAttribute('aria-describedby');
   }
-  function clear(message = '') {
+  function retire(message = '') {
+    if (resetOnRetire) {
+      include.checked = resetOnRetire = false;
+      labelIntent();
+    }
     if (review.contains(document.activeElement) || handoff.contains(document.activeElement)) preview.focus();
     image?.abort();
     image = undefined;
@@ -89,31 +107,61 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
     reply.value = output.value = reviewed = requestId = '';
     status.textContent = message;
   }
-  intent.addEventListener('input', () => {
+  function invalidate() {
     intent.setCustomValidity('');
     intent.removeAttribute('aria-invalid');
-    clear();
-  });
-  panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
+    retire();
+  }
+  function clear() {
+    include.checked = false;
+    labelIntent();
+    invalidate();
+  }
+  function disconnected() {
+    // A copied prompt still needs its original ID for a manual reply.
+    if (include.checked && reviewed) resetOnRetire = true;
+    else if (include.checked) clear();
+  }
+  function sync() {
+    const context = read();
+    const next = context && paintScope(context);
+    if (context?.selection !== selection || next !== scope) {
+      selection = context?.selection;
+      scope = next;
+      clear();
+    }
+    option.hidden = effects.hidden = !scope;
+    effects.textContent = scope ? 'What this changes: ' + scope : '';
+    return scope;
+  }
+  labelIntent();
+  intent.addEventListener('input', invalidate);
+  include.addEventListener('change', () => { labelIntent(); invalidate(); });
+  panel.addEventListener('toggle', () => { if (panel.isConnected && !panel.open) clear(); });
 
   function current() {
     try {
+      if (!requestId || !ready()) return;
       const context = read();
-      if (context && requestId) return prepareBrief(context, intent.value, requestId);
+      if (!context || context.selection !== selection) return;
+      const brief = prepareBrief(context, intent.value, requestId, include.checked);
+      if (brief?.scope === scope) return brief;
     } catch { /* A failed read must block both copy and staging. */ }
   }
   preview.addEventListener('click', () => {
-    clear();
-    const valid = intent.value.length <= intent.maxLength && intent.value.trim().length > 0;
-    intent.setCustomValidity(valid ? '' : `Describe the change in 1–${intent.maxLength} characters.`);
-    if (!valid) {
+    retire();
+    if (!intent.value.trim() || intent.value.length > limit()) {
+      const error = intent.value.trim() ? `Shorten your request to ${limit()} characters` +
+        (include.checked ? ' or leave out the paint effects.' : '.') : 'Describe the change first.';
+      intent.setCustomValidity(error);
       intent.setAttribute('aria-invalid', 'true');
+      status.textContent = error;
       intent.reportValidity();
       return;
     }
     requestId = crypto.randomUUID();
     const brief = current();
-    if (!brief) return clear('Choose a source file from a successful build, then preview again.');
+    if (!brief) return retire('Choose a source file from a successful build, then preview again.');
     const text = output.value = reviewed = brief.text;
     const {paint} = brief;
     if (paint) {
@@ -123,7 +171,7 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
       if (agent) {
         // The transport sees only the reviewed request and named colour. Bind the
         // result back to the private path and exact revision in this document.
-        const controls = agent.preview(requestId, intent.value, paint.selection, paint.before,
+        const controls = agent.preview(requestId, brief.intent, paint.selection, paint.before,
           currentPaint, after => {
             const raw = JSON.stringify({...paint, after});
             if (!proposedColour(raw, paint)) throw Error('Invalid proposal');
@@ -145,7 +193,7 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
     if (!text || reviewed !== text || !panel.isConnected || !panel.open) return;
     const brief = current();
     if (output.value === text && brief?.text === text) return brief;
-    clear('The selection or request changed. Preview the prompt again.');
+    retire('The selection or request changed. Preview the prompt again.');
   }
   output.addEventListener('copy', event => {
     if (!confirmed(reviewed)) event.preventDefault();
@@ -165,15 +213,16 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
   });
 
   reject.onclick = () => {
-    clear('Proposal rejected. Adjust your request and preview it again.');
+    retire('Proposal rejected. Adjust your request and preview it again.');
     intent.focus();
   };
   reply.addEventListener('input', () => { agent?.reset(); resetReply(); });
   check.addEventListener('click', () => {
     resetReply();
     const text = reviewed;
-    const paint = confirmed(text)?.paint;
-    if (!paint) return;
+    const brief = confirmed(text);
+    if (!brief?.paint || !brief.scope) return;
+    const {paint} = brief;
     const raw = reply.value;
     const after = proposedColour(raw, paint);
     if (!after) {
@@ -183,14 +232,19 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
       reply.focus();
       return;
     }
-    change.textContent = `${paint.path}\n${paint.selection}: ${paint.before} → ${after}\nStaging changes the editor only. Nothing is built or saved.`;
+    const effect = document.createElement('span');
+    effect.id = 'proposalScope';
+    effect.translate = true;
+    effect.textContent = brief.scope;
+    change.append(`${paint.path}\n${paint.selection}: ${paint.before} → ${after}\n`, effect,
+      '\nStaging changes the editor only. Nothing is built or saved.');
     reject.hidden = accept.hidden = false;
     accept.onclick = () => {
       if (!confirmed(text)?.paint) return;
-      if (reply.value !== raw) return clear('The reply changed. Preview the prompt again.');
-      try { propose(after); } catch { return clear('Could not stage this colour. Check the selection and try again.'); }
-      clear('Colour staged. Choose Apply colour to check it.');
+      if (reply.value !== raw) return retire('The reply changed. Preview the prompt again.');
+      try { propose(after); } catch { return retire('Could not stage this colour. Check the selection and try again.'); }
+      retire('Colour staged. Choose Apply colour to check it.');
     };
   });
-  return {panel, clear};
+  return {panel, clear, sync, disconnected};
 }

@@ -126,8 +126,8 @@ body:not(.editing) #visitFeature,#visitFeature:disabled:not([data-ready]){displa
 #paints select{font-size:1rem}
 #replace button{margin-top:.9rem}
 #editor label{font-size:1rem}
-#combineLabel{display:flex;align-items:center;gap:.6rem;min-height:44px}
-#combine{accent-color:var(--ink);width:1.2rem;height:1.2rem;flex:none}
+.check{display:flex;align-items:center;gap:.6rem;min-height:3rem;cursor:pointer}
+.check input{accent-color:var(--ink);width:1.2rem;height:1.2rem;flex:none}
 #sourceFiles a{display:block;overflow-wrap:anywhere;font-size:.9rem}
 #submit{margin-top:1.2em}
 #patchHelp :is(a,p,code){font-size:1rem}
@@ -218,7 +218,7 @@ pre{font-size:.77rem}
     <details id="replace" hidden>
       <summary>Edit a source file</summary>
       <div id="history" hidden><button type="button" class="secondary" id="backStep">Undo</button><button type="button" class="secondary" id="forwardStep">Redo</button><button type="button" id="retryView" hidden>Retry preview</button><button type="button" class="secondary" id="originalView">Show original</button></div>
-      <label id="combineLabel" hidden><input type="checkbox" id="combine" autocomplete="off">Include other edits from the last build</label>
+      <label class="check" id="combineLabel" hidden><input type="checkbox" id="combine" autocomplete="off">Include other edits from the last build</label>
       <label for="part">File for the next build</label>
       <select id="part"></select>
       <button type="button" id="edit" class="secondary">Edit here</button>

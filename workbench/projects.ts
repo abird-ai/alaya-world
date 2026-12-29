@@ -42,9 +42,12 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   const writes = folderSaves(saves, status, {
     busy: actions.busy, stop, unbuilt: actions.unbuilt, reopen: path => void open('folder', undefined, path),
   });
-  const agent = __ASSIST__ ? localAgent(__ASSIST__, message => { status.textContent = message; }) : undefined;
-  if (agent) panel.prepend(agent.disconnect);
   let brief: ReturnType<typeof agentBrief> | undefined, checking: AbortController | undefined;
+  const agent = __ASSIST__ ? localAgent(__ASSIST__, message => {
+    brief?.disconnected();
+    status.textContent = message;
+  }) : undefined;
+  if (agent) panel.prepend(agent.disconnect);
   // Invalidate on actual selection and source changes, not keyboard focus changes.
   const withdraw = (event: Event) => {
     if (event.target instanceof Node && !brief?.panel.contains(event.target)) brief?.clear();
@@ -57,8 +60,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   citySource.type = 'button';
   hint.id = 'citySourceHelp';
   citySource.setAttribute('aria-describedby', heading.id + ' ' + hint.id);
-  // A held Enter can follow focus here from Edit or the selected ring.
-  panel.addEventListener('keydown', event => {
+  // A held Enter can follow focus from Edit to Open, or Preview to Share.
+  for (const area of [panel, el('editor')]) area.addEventListener('keydown', event => {
     if (event.repeat && event.key === 'Enter' && event.target instanceof HTMLButtonElement) event.preventDefault();
   });
   const readOnly = el<HTMLInputElement>('folder'), readLabel = readOnly.nextElementSibling!, files = el<HTMLInputElement>('files');
@@ -136,6 +139,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   });
   const palette = el<HTMLSelectElement>('palette'), slot = el<HTMLSelectElement>('slot');
   const colour = el<HTMLInputElement>('colour'), title = el('paintTitle'), help = el('paintHelp');
+  const scope = document.createElement('span');
+  scope.id = 'paintScope';
   const tools = el('tools'), paintButton = el<HTMLButtonElement>('editPaint'), shapeButton = el<HTMLButtonElement>('editShape');
   const source = document.createElement('details');
   const summary = document.createElement('summary');
@@ -175,6 +180,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     visit.textContent = shape ? 'Visit Marina Barrage' : 'Visit the Promontory';
     if (!paint && !lake && !shape) source.open = true;
     title.hidden = help.hidden = !paint && !orchard;
+    if (paint) colour.setAttribute('aria-describedby', help.id); else colour.removeAttribute('aria-describedby');
     if (orchard) {
       title.textContent = 'Orchard Court';
       const effect = palette.value === 'Screens' ? 'All repeats of this screen share its colour.' :
@@ -185,10 +191,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     }
     title.textContent = bay ? slot.value === 'tile' ? 'Promontory paving' : ['teak', 'cedar', 'back'].includes(slot.value) ?
       'Promontory benches' : 'Promontory walk' : plaza ? 'Golden Gate toll plaza' : 'Shared paint';
-    help.textContent = (bay && slot.value === 'teak' ? 'Two alternating seat slats on every Promontory bench.' :
-      bay ? 'All matching finishes on the waterfront.' : plaza && slot.value === 'red' ?
-      'Also changes booths, columns, guardrails, landing posts and Round House trim. Not the suspension cables.' :
-      'Changes every use of this paint.') + (bay || plaza ? ' Choose a colour and apply it to see the change.' : ' Open a new preview for this colour.');
+    scope.textContent = brief?.sync() ?? '';
+    help.replaceChildren(scope, bay || plaza ? ' Choose a colour and apply it to see the change.' : ' Open a new preview for this colour.');
     el('apply').textContent = paint || lake ? 'Apply colour' : shape ? 'Apply shape' : 'Build edit';
   };
   palette.addEventListener('change', sync);
@@ -382,13 +386,12 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     }
     brief = agentBrief(() => {
       const path = el<HTMLSelectElement>('part').value;
-      if (!originals.has(path)) return;
-      const value = (id: string) => el<HTMLSelectElement>(id).value;
-      const selection = !el('paints').hidden ? value('palette') + '.' + value('slot') :
-        !el('drawings').hidden ? value('drawing') : undefined;
-      if (pending || actions.dirty() || actions.busy()) return;
-      return {region, district, root, path, selection, colour: el('paints').hidden ? undefined : colour.value};
-    }, next => {
+      if (!originals.has(path) || used.size && !used.has(path)) return;
+      const paint = !el('paints').hidden;
+      const selection = paint ? palette.value + '.' + slot.value :
+        !el('drawings').hidden ? el<HTMLSelectElement>('drawing').value : undefined;
+      return {region, district, root, path, selection, colour: paint ? colour.value : undefined};
+    }, () => !pending && !actions.dirty() && !actions.busy(), next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
       colour.focus();
@@ -397,6 +400,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
         return preview.scene(district, root);
     });
     el('editor').append(brief.panel);
+    if (!el('editor').hidden) sync();
     writes.show(originals, edits, context.paths);
     if (revision()) submit.hidden = !patch.size;
     if (!patch.size) return;

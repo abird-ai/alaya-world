@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.144 checkout,
+**Local only, not public Build.** Use a trusted World dev.145 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -124,6 +124,10 @@ worker, not as a file or iframe. Without the private host, use the
    view. Try **Apply colour** and **Undo**. Without a selection, start
    with Promontory paving or Golden Gate canopy paint. Zürich uses a
    local Swiss folder and opens the lake tint.
+
+On a short screen the toolbar may hide the canopy rings. Drag up on
+the scene, let the view settle, then tap a ring. Or open the San
+Francisco project without selecting one to edit the same paint.
 
 **Cancel** stops a public read or build. Selecting another ring or
 returning to Play also cancels that request. During the final check,
@@ -321,11 +325,22 @@ replace the walk, include your own edits or submit a review.
 
 ### Prepare a brief and review
 
-After a successful build, use **Edit** → **Palette** → **Paint** to select
-a named paint. Open **Use my agent or copy a prompt** with `--assist`, or
-**Prepare a prompt for your own AI** without it. Describe the change, leaving
-out secrets, local paths and private source. Choose **Preview prompt** and
-check the path, selection and build digest.
+After a successful build, choose **Edit → Palette → Paint**. Check what
+shares this paint: repainting a bench changes two alternating slats on
+*every* Promontory bench, not just the one in view. The description refers
+to the draft, even when you're looking at the original.
+
+Open **Use my agent or copy a prompt** with `--assist`, or **Prepare a
+prompt for your own AI** without it. Describe the change. Leave out
+secrets, local paths and private source.
+
+- **Include these effects in the request** is off by default. Turn it on
+  to add the displayed description to your text. Both together must fit
+  in 500 characters. Shorten the request or uncheck the box if needed.
+- Choose **Preview prompt**. Check the path, selection and build digest.
+  Nothing leaves the editor yet. Changing the checkbox cancels a pending
+  request and clears the preview and reply. Preview again for a fresh ID.
+  Cancellation can't recall text an agent has already read.
 
 **Optional scene image (dev.139).** When the matching Singapore or San
 Francisco draft is on screen in Edit, stand still and close menus. Choose
@@ -353,9 +368,12 @@ available, continue with text alone:
   `build_brief({})`, then `build_propose_colour({requestId, after})` with
   that ID and one different `#rrggbb` colour. **Stop request** cancels the
   wait, not data already shared. **Disconnect agent** ends the session.
+  You can still paste a reply for the current prompt. Preview again to
+  pair with a new agent; the effects checkbox resets.
 
-For either reply, choose **Review change** and check the path, paint and
-both colours. **Accept and stage** changes the editor only, not Git or disk.
+For either reply, choose **Review change**. Check the path, paint, both
+colours and affected surfaces, even if you didn't share that description.
+**Accept and stage** changes the editor only, not Git or disk.
 Choose **Apply colour** to build it. **Reject and refine** takes you back
 to your request without changing the paint. For drawings or lake water, review
 suggestions and make the edit yourself.

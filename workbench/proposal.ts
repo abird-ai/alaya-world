@@ -7,18 +7,39 @@ function hex(value: unknown): value is string {
   return typeof value === 'string' && value.length === 7 && /^#[a-f\d]{6}$/i.test(value);
 }
 
-export function prepareBrief({region, district, root, path, selection, colour}: Context, request: string, requestId: string) {
+// Describe the named source paint, not the particular ring or the colour on screen.
+export function paintScope({region, district, path, selection, colour}: Context) {
+  if (!selection || !hex(colour)) return;
+  if (path === 'districts/' + district + '/city.json') {
+    if (region === 'earth/sg' && district === 'singapore') {
+      if (selection === 'promontoryWalk.teak') return 'Two alternating seat slats on every Promontory bench.';
+      if (selection === 'promontoryWalk.tile') return 'Promontory walkway paving. Joints and edging use separate paints.';
+    }
+    if (region === 'earth/us' && district === 'san-francisco' && selection === 'gatePlaza.red')
+      return 'Plaza columns, guardrails and bridge landing posts. Also the canopy fascia and booths where they use this paint. Not the suspension cables.';
+  }
+  return 'Every surface that uses this named paint changes together.';
+}
+
+const scopeNote = (scope?: string) => scope ? '\nPaint effects: ' + scope : '';
+export const intentLimit = (scope?: string) => 500 - scopeNote(scope).length;
+
+export function prepareBrief(context: Context, request: string, requestId: string, includeScope = false) {
+  const {region, district, root, path, selection, colour} = context;
   if (typeof region !== 'string' || !/^earth\/[a-z]{2}$/.test(region) ||
       typeof district !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(district) ||
       typeof root !== 'string' || !/^[a-f0-9]{64}$/.test(root) ||
       typeof path !== 'string' || !sourcePath.test(path) ||
       selection !== undefined && (typeof selection !== 'string' || !/^[a-z][a-z0-9 .:_·\[\]-]{0,159}$/i.test(selection))) return;
+  const scope = paintScope(context);
+  if (!request.trim() || (includeScope && !scope) || request.length > intentLimit(includeScope ? scope : undefined)) return;
+  const intent = includeScope ? request + scopeNote(scope) : request;
   const paint = selection && hex(colour) ? {requestId, root, path, selection, before: colour} : undefined;
   const text = [
     'Propose a minimal Ālaya World edit for review.',
     `Region: ${region}`, `District: ${district}`, `Build SHA-256: ${root}`, `Source: ${path}`,
     ...(selection ? [`Selection: ${selection}`] : []),
-    `Request: ${request}`,
+    `Request: ${intent}`,
     ...(paint ? [
       'Reply with only this JSON object for one named paint change. No extra keys, prose or code fences.',
       'Copy all fields exactly except after. Replace #rrggbb with a different colour (# and six hex digits).',
@@ -27,7 +48,7 @@ export function prepareBrief({region, district, root, path, selection, colour}: 
     'Preserve IDs, placement, bounds, budgets, paint slots and access.' + (paint ? '' : ' Ask if unsure.'),
     'Do not run a shell, write files, commit, push or publish.',
   ].join('\n');
-  return {text, paint};
+  return {text, paint, intent, scope};
 }
 
 export const replyLimit = 1024;

@@ -236,6 +236,14 @@ lamp and toll canopy opened in the same walk. Held Enter, cancellation,
 reselection, refusal and retry checked. Zürich: local handle or read-only
 folder, Jade tint, no public requests. Touch emulation, not physical devices.
 
+World dev.145: [shared paint effects](../../../docs/PREVIEW.md#prepare-a-brief-and-review).
+Both type checks, 13 registrations, 119 tests and four profiles passed.
+Chromium: a Singapore bench request used only the four reviewed MCP fields.
+Opting out cancelled the request. A manual reply after disconnect still
+worked in the same walk. At 375 px, the San Francisco manual editor kept
+overlong text intact, cleared a scene image on withdrawal and refused a
+stale reply. No provider, image transfer or public Build change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

@@ -21,6 +21,38 @@ test('only a named paint gets a reply template for this request', () => {
     const manual = prepareBrief({...context, ...change}, request, requestId)!;
     expect(manual.text).toContain(request);
     expect(manual.paint).toBeUndefined();
+    expect(manual.scope).toBeUndefined();
+    expect(prepareBrief({...context, ...change}, request, requestId, true)).toBeUndefined();
+  }
+});
+
+test('paint scope is offered locally and only added to the request by consent', () => {
+  const scope = brief.scope!;
+  expect(scope.trim()).not.toBe('');
+  expect(brief.intent).toBe(request);
+  expect(brief.text).not.toContain(scope);
+  const scoped = prepareBrief(context, request, requestId, true)!;
+  expect(scoped.scope).toBe(scope);
+  expect(scoped.intent).toContain(request);
+  expect(scoped.intent).toContain(scope);
+  expect(scoped.text).toContain(scoped.intent);
+  expect(scoped.paint).toEqual(paint);
+
+  const suffix = scoped.intent.slice(request.length);
+  const limit = 'x'.repeat(500 - suffix.length);
+  expect(prepareBrief(context, limit, requestId, true)?.intent).toBe(limit + suffix);
+  expect(prepareBrief(context, limit + 'x', requestId, true)).toBeUndefined();
+  expect(prepareBrief(context, ' \n ', requestId, true)).toBeUndefined();
+});
+
+test('Promontory teak scope depends on region, path and slot, not the shared hex', () => {
+  const teak = {...context, selection: 'promontoryWalk.teak'};
+  const scope = prepareBrief(teak, request, requestId)!.scope!;
+  expect(scope.trim()).not.toBe('');
+  for (const change of [{region: 'earth/us'}, {path: 'districts/singapore/other.json'}, {selection: context.selection}]) {
+    const other = prepareBrief({...teak, ...change}, request, requestId)!;
+    expect(other.scope!.trim()).not.toBe('');
+    expect(other.scope).not.toContain(scope);
   }
 });
 

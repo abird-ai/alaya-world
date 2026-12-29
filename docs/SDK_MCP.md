@@ -30,6 +30,9 @@ bun --no-env-file --no-install /absolute/path/to/src/cli.ts mcp --assist http://
   request](PREVIEW.md#prepare-a-brief-and-review), your agent has 90 seconds
   to read `{requestId, intent, selection, before}` with `build_brief({})`
   and propose one new `#rrggbb` value with `build_propose_colour({requestId, after})`.
+  In dev.145 the contributor can explicitly include the displayed paint
+  effects in `intent` (500 characters total). Review the four fields before
+  sharing. Changing the option retires the request, not text already read.
   Neither tool applies the change, reads project files or controls Solo.
   The editor's optional local scene image is never part of `build-paint:1`.
   If pairing fails, use the manual prompt instead.
