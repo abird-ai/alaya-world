@@ -56,6 +56,23 @@ test('Promontory teak scope depends on region, path and slot, not the shared hex
   }
 });
 
+test('Orchard paint suggestions bind to one paving tile or screen group, not the colour alone', () => {
+  const court = {...context, orchard: true, region: 'earth/us', district: 'orchard',
+    path: 'districts/orchard/court.json', selection: 'Paving.Arrival'};
+  const arrival = prepareBrief(court, request, requestId)!;
+  expect(arrival.scope).toContain('arrive');
+  expect(arrival.text).not.toContain(arrival.scope!);
+  const other = prepareBrief({...court, selection: 'Paving.Meditation'}, request, requestId)!;
+  expect(other.scope).toContain('meditation');
+  expect(proposedColour(JSON.stringify({...arrival.paint, after: reply.after}), other.paint!)).toBeUndefined();
+  const screen = prepareBrief({...court, selection: 'Screens.my-slats'}, request, requestId, true)!;
+  expect(screen.scope).toContain('repeats');
+  expect(screen.intent).toContain(screen.scope!);
+  for (const change of [{selection: 'Paving.Other'}, {selection: 'Screens.'}, {colour: undefined},
+    {path: 'districts/orchard/city.json'}, {region: 'earth/sg'}])
+    expect(prepareBrief({...court, ...change}, request, requestId)).toBeUndefined();
+});
+
 test('a reply must match the exact build, file, named slot and original literal', () => {
   for (const change of [{root: 'b'.repeat(64)}, {path: 'districts/other/city.json'},
     {selection: 'plaza.petals[0]'}, {colour: '#abc123'}]) {

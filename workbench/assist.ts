@@ -32,7 +32,7 @@ function agentSetup(origin: string) {
   copy.textContent = 'Copy launch template';
   status.setAttribute('role', 'status');
   setup.append(label, field, copy, status);
-  explain('In Singapore or San Francisco, edit a named paint. Open “Use my agent or copy a prompt”, describe your change and choose “Preview prompt”.');
+  explain('Choose “Create a world” or open a city project. In Edit, select a named paint. Open “Use my agent or copy a prompt”, describe your change and choose “Preview prompt”.');
   explain('Start the companion outside your projects with a minimal environment. Set ALAYA_WORLD_PAIR only for that process: 16 random bytes as 32 lowercase hex digits. Never save the code or send it to your assistant.');
   explain('Within 3 minutes, enter the code here and choose “Pair agent”. To pair again, restart the companion with a fresh code.');
   explain('“Share this request” sends only the fields shown. Your assistant may forward them to a provider and incur charges.');

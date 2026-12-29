@@ -163,7 +163,8 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     }
     requestId = crypto.randomUUID();
     const brief = current();
-    if (!brief) return retire('Choose a source file from a successful build, then preview again.');
+    if (!brief) return retire(ready() ? 'Choose a source file from a successful build, then preview again.' :
+      'Finish building your edit, then preview the prompt again.');
     const text = output.value = reviewed = brief.text;
     const {paint} = brief;
     if (paint) {
@@ -230,7 +231,7 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
       if (!confirmed(text)?.paint) return;
       if (reply.value !== raw) return retire('The reply changed. Preview the prompt again.');
       try { propose(after); } catch { return retire('Could not stage this colour. Check the selection and try again.'); }
-      retire('Colour staged. Choose Apply colour to check it.');
+      retire('Colour staged. Choose ' + brief.apply + ' to check it.');
     };
   });
   return {panel, clear, sync, disconnected};

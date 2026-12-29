@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.147 checkout,
+**Local only, not public Build.** Use a trusted World dev.148 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -148,6 +148,8 @@ sign-in, file picker or download needed.
    selects the tile underfoot in the matching draft. Or open **Edit** and
    choose **Paving → Arrival** or **Meditation**. Under **Screens**, try
    `lacquer` for the gate. Repeated screens share a colour.
+   To try a [paint suggestion](#prepare-a-brief-and-review), describe the
+   change and preview the prompt. Review the reply before staging it.
 2. Choose **Build edit**. **Back to play** resumes the old walk;
    **Play this draft** starts a fresh one with the changed layout.
    Undo and Redo also wait for Play. The view shows the code of the
@@ -391,9 +393,13 @@ available, continue with text alone:
 For either reply, choose **Review change**. Check the path, paint, both
 colours and affected surfaces, even if you didn't share that description.
 **Accept and stage** changes the editor only, not Git or disk.
-Choose **Apply colour** to build it. **Reject and refine** takes you back
-to your request without changing the paint. For drawings or lake water, review
-suggestions and make the edit yourself.
+Choose **Apply colour** in a city. In **Orchard Court** (dev.148), choose
+**Build edit**, then **Play this draft** to enter the changed courtyard.
+`districts/orchard/court.json` identifies the starter layout in memory,
+not a folder on disk. There’s no scene capture or repository submission.
+**Reject and refine** takes you back to your request without changing the
+paint. For drawings or lake water, review suggestions and make the edit
+yourself.
 
 ### Check the base and prepare a PR
 

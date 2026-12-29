@@ -280,6 +280,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.147: [set up a local paint assistant](docs/SDK_MCP.md#private-paint-companion)
   from the city chooser or a reviewed prompt. Copy a secret-free stdio
   template. Pair and share separately. No provider connection included.
+- [x] Dev.148: [try a paint suggestion without files](docs/PREVIEW.md#create-a-world)
+  in Orchard Court. Review one paving tile or screen group. Build, then
+  explicitly replay. No folder, camera or Git access through the brief.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

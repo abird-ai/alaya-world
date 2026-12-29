@@ -182,17 +182,17 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (!paint && !lake && !shape) source.open = true;
     title.hidden = help.hidden = !paint && !orchard;
     if (paint) colour.setAttribute('aria-describedby', help.id); else colour.removeAttribute('aria-describedby');
+    const effect = brief?.sync();
+    scope.textContent = effect ?? '';
     if (orchard) {
       title.textContent = 'Orchard Court';
-      const effect = palette.value === 'Screens' ? 'All repeats of this screen share its colour.' :
-        slot.value === 'Arrival' ? 'The paving where you arrive.' : 'The paving around the meditation seat.';
-      help.textContent = (paint ? effect + ' ' : '') + 'Build the edit, then choose Play this draft to start a new walk.';
+      if (brief) brief.panel.hidden = !effect;
+      help.replaceChildren(scope, ' Build the edit, then choose Play this draft to start a new walk.');
       el('apply').textContent = 'Build edit';
       return;
     }
     title.textContent = bay ? slot.value === 'tile' ? 'Promontory paving' : ['teak', 'cedar', 'back'].includes(slot.value) ?
       'Promontory benches' : 'Promontory walk' : plaza ? 'Golden Gate toll plaza' : 'Shared paint';
-    scope.textContent = brief?.sync() ?? '';
     help.replaceChildren(scope, bay || plaza ? ' Choose a colour and apply it to see the change.' : ' Open a new preview for this colour.');
     el('apply').textContent = paint || lake ? 'Apply colour' : shape ? 'Apply shape' : 'Build edit';
   };
@@ -363,14 +363,11 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (bundle) {
       play.hidden = false;
       play.onclick = () => { stop(); preview.open(district, root, bundle); };
-      if (district === 'orchard') {
-        orchard = true;
-        labelBuild();
-        el('next').textContent = 'Fictional layout · local metres · MIT. Save court.json and use Open files to play it here again.';
-        sync();
-        return;
-      }
-      el('next').textContent = 'Play this draft without saving a package. Other paints and drawings need a new visit.';
+      orchard = context.kind === 'court' && district === 'orchard';
+      if (orchard) labelBuild();
+      el('next').textContent = orchard ?
+        'Fictional layout · local metres · MIT. Save court.json and use Open files to play it here again.' :
+        'Play this draft without saving a package. Other paints and drawings need a new visit.';
       if (mounted && originals.has('districts/' + district + '/art/details.json')) {
         const bay = district === 'singapore';
         tools.hidden = false;
@@ -391,7 +388,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       const paint = !el('paints').hidden;
       const selection = paint ? palette.value + '.' + slot.value :
         !el('drawings').hidden ? el<HTMLSelectElement>('drawing').value : undefined;
-      return {region, district, root, path, selection, colour: paint ? colour.value : undefined};
+      return {region, district, root, path, selection, colour: paint ? colour.value : undefined, orchard};
     }, () => !pending && !actions.dirty() && !actions.busy(), next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
@@ -402,6 +399,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     });
     el('editor').append(brief.panel);
     if (!el('editor').hidden) sync();
+    if (orchard) return;
     writes.show(originals, edits, context.paths);
     if (revision()) submit.hidden = !patch.size;
     if (!patch.size) return;

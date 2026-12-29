@@ -259,6 +259,14 @@ clipboard. A local stdio client used the checked arguments and trusted
 CLI path. No requests before pairing, no sharing until asked. Withdrawal,
 manual takeover, Apply and Undo passed. No provider or public activation.
 
+World dev.148: [starter paint review](../../../docs/PREVIEW.md#create-a-world).
+Both type checks, 13 registrations, 120 tests and four profiles passed.
+No-files Orchard Court: 375 px offline manual review and a local stdio
+client both changed the arrival paving. Held the old walk until replay.
+Stopped and superseded replies were refused. Screen staging, undo, cold
+reopen, cancelled replacement and the existing city requests passed.
+No model or extra viewer permissions.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure
