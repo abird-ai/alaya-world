@@ -84,6 +84,7 @@ test('unknown drawings, duplicate keys and nonliteral or mismatched coordinates 
   expect(shapePreset('copy/' + sf, box)).toBeUndefined();
   expect(shapePreset(sg, box)).toBeUndefined();
   expect(shapePreset(sf, box.replace('sf-golden-gate-bridge', 'pier'))).toBeUndefined();
+  expect(shapePreset(sf, box.replace('-4.53', '-4.52'))).toBeUndefined();
   expect(shapePreset(sf, box.replace('4.55], "color":"oxide"', '4.55], "color":"red"'))).toBeUndefined();
   expect(shapePreset(sf, box.replace('"b":[19.8,', '"b":[0,1.63,0],"\\u0062":[19.8,'))).toBeUndefined();
   const custom = JSON.parse(box.slice(1));

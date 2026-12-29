@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.150 checkout,
+**Local only, not public Build.** Use a trusted World dev.151 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -191,6 +191,9 @@ Open a matching regional project, choose **Edit**, then try one of these:
 - **San Francisco → Canopy crown**. Choose 27 cm or 107 cm. Look to
   either side of the Golden Gate Bridge sign. Only the crown moves;
   the sign, posts and traffic lanes stay put.
+
+For a second opinion, [prepare a prompt](#prepare-a-brief-and-review)
+before changing the height. Only the other listed height can be staged.
 
 Choose **Apply shape** while standing still. Selecting a control never
 moves you. **Visit** is a separate trip within Singapore. Before changing
@@ -384,11 +387,16 @@ shares this paint: repainting a bench changes two alternating slats on
 *every* Promontory bench, not just the one in view. The description refers
 to the draft, even when you're looking at the original.
 
+For a height suggestion (dev.151), choose **Barrage lamps** or **Canopy
+crown** instead. The request shows the current height and the only
+alternative in centimetres. If your assistant recommends keeping the
+current height, leave the drawing alone.
+
 Open **Use my agent or copy a prompt** with `--assist`, or **Prepare a
 prompt for your own AI** without it. Describe the change. Leave out
 secrets, local paths and private source.
 
-- **Include these effects in the request** is off by default. Turn it on
+- For paint, **Include these effects in the request** is off by default. Turn it on
   to add the displayed description to your text. Both together must fit
   in 500 characters. Shorten the request or uncheck the box if needed.
 - Choose **Preview prompt**. Check the path, selection and build digest.
@@ -396,7 +404,7 @@ secrets, local paths and private source.
   request and clears the preview and reply. Preview again for a fresh ID.
   Cancellation can't recall text an agent has already read.
 
-**Optional scene image (dev.139).** When the matching Singapore or San
+**Optional scene image for paint (dev.139).** When the matching Singapore or San
 Francisco draft is on screen in Edit, stand still and close menus. Choose
 **Capture scene** beside **Copy prompt**. Check the image: it shows the
 camera view, not necessarily the selected object. Lettering, scenery and
@@ -412,8 +420,9 @@ available, continue with text alone:
 - **Manual (the only route in dev.133).** No pairing needed. **Copy prompt**
   and share it yourself. Paste only the JSON reply (up to 1,024 characters).
   Keep every field except `after` unchanged, including the new `requestId`
-  in dev.134. Supply a different `#rrggbb` colour. Each preview needs its
-  own reply; a pasted reply stops any outstanding local request.
+  in dev.134. Supply a different `#rrggbb` colour or the exact height shown
+  in the example. No coordinates, model parts or extra fields. Each preview
+  needs its own reply; a pasted reply stops any outstanding local request.
 - **Your own agent (dev.134 with `--assist`).** [Start the dedicated
   companion](SDK_MCP.md#private-paint-companion). Enter the **One-time local
   pairing code** and choose **Pair agent**. Pairing alone shares no request.
@@ -425,16 +434,16 @@ available, continue with text alone:
   You can still paste a reply for the current prompt. Preview again to
   pair with a new agent; the effects checkbox resets.
 
-For either reply, choose **Review change**. Check the path, paint, both
-colours and affected surfaces, even if you didn't share that description.
+Choose **Review change**. Check the path, selection, old and new values
+and what else changes, even if you didn't share that description.
 **Accept and stage** changes the editor only, not Git or disk.
-Choose **Apply colour** in a city. In **Orchard Court** (dev.148), choose
+Choose **Apply colour** or **Apply shape** in a city. In **Orchard Court** (dev.148), choose
 **Build edit**, then **Play this draft** to enter the changed courtyard.
 `districts/orchard/court.json` identifies the starter layout in memory,
 not a folder on disk. There’s no scene capture or repository submission.
 **Reject and refine** takes you back to your request without changing the
-paint. For drawings or lake water, review suggestions and make the edit
-yourself.
+draft. For other drawings or lake water, review suggestions and make the
+edit yourself.
 
 ### Check the base and prepare a PR
 

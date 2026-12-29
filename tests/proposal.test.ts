@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test';
 import {reviewedPaint} from '../workbench/paint.ts';
-import {prepareBrief, proposedColour, replyLimit} from '../workbench/proposal.ts';
+import {prepareBrief, proposedColour, proposedHeight, replyLimit} from '../workbench/proposal.ts';
 
 const context = {
   region: 'earth/sg', district: 'singapore', root: 'a'.repeat(64), path: 'districts/singapore/city.json',
@@ -95,6 +95,47 @@ test('Orchard paint suggestions bind to one paving tile or screen group, not the
   for (const change of [{selection: 'Paving.Other'}, {selection: 'Screens.'}, {colour: undefined},
     {path: 'districts/orchard/city.json'}, {region: 'earth/sg'}])
     expect(prepareBrief({...court, ...change}, request, requestId)).toBeUndefined();
+});
+
+const lamp = {region: 'earth/sg', district: 'singapore', root: context.root,
+  path: 'districts/singapore/art/details.json', selection: 'crest-lamp'};
+const resize = 'Change the height.';
+
+test('lamp and canopy briefs offer only the other named height in either direction', () => {
+  const canopy = {region: 'earth/us', district: 'san-francisco', root: context.root,
+    path: 'districts/san-francisco/art/details.json', selection: 'toll-canopy'};
+  for (const [drawing, before, after] of [[lamp, '23 cm', '73 cm'], [lamp, '73 cm', '23 cm'],
+    [canopy, '27 cm', '107 cm'], [canopy, '107 cm', '27 cm']] as const) {
+    const brief = prepareBrief({...drawing, height: before}, resize, requestId)!;
+    const shape = brief.shape!;
+    const {root, path, selection} = drawing;
+    expect(brief.paint).toBeUndefined();
+    expect(brief.apply).toBe('Apply shape');
+    expect(shape.target).toEqual({requestId, root, path, selection, before});
+    expect(shape.alternative).toBe(after);
+    if (drawing === lamp) expect(shape.scope).toContain('all 20 lamps');
+    const json = JSON.stringify({...shape.target, after});
+    expect(brief.text).toContain(json);
+    expect(proposedHeight(json, shape)).toBe(after);
+  }
+});
+
+test('shape review rejects mismatched drawings, stale replies and arbitrary geometry', () => {
+  const manual = prepareBrief(lamp, resize, requestId)!;
+  expect(manual.text).toContain(resize);
+  expect(manual.shape).toBeUndefined();
+  expect(manual.paint).toBeUndefined();
+  const current = {...lamp, height: '23 cm'};
+  for (const change of [{region: 'earth/us'}, {district: 'orchard'}, {path: context.path},
+    {selection: 'toll-canopy'}, {height: '3.45'}, {height: '27 cm'}, {colour: context.colour}])
+    expect(prepareBrief({...current, ...change}, resize, requestId)).toBeUndefined();
+
+  const shape = prepareBrief(current, resize, requestId)!.shape!;
+  const reply = {...shape.target, after: shape.alternative};
+  for (const change of [{requestId: crypto.randomUUID()}, {root: 'b'.repeat(64)}, {selection: 'toll-canopy'},
+    {before: '73 cm'}, {after: '23 cm'}, {after: '50 cm'}, {after: '2.95'}, {after: 73}, {parts: []}])
+    expect(proposedHeight(JSON.stringify({...reply, ...change}), shape)).toBeUndefined();
+  expect(proposedHeight(`{"after":"50 cm",${JSON.stringify(reply).slice(1)}`, shape)).toBeUndefined();
 });
 
 test('a reply must match the exact build, file, named slot and original literal', () => {

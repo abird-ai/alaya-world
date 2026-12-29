@@ -1,10 +1,11 @@
 import type {localAgent} from './assist.ts';
 import {copyField} from './copy.ts';
-import {intentLimit, paintScope, prepareBrief, proposedColour, replyLimit, type Context} from './proposal.ts';
+import {intentLimit, paintScope, prepareBrief, proposedColour, proposedHeight, replyLimit, type Context} from './proposal.ts';
 import {sceneImage} from './scene-image.ts';
 import type {Scene} from './viewer.ts';
 
 export function agentBrief(read: () => Context | undefined, ready: () => boolean, propose: (colour: string) => void,
+  stageHeight: (path: string, selection: string, before: string, after: string) => boolean,
   agent?: ReturnType<typeof localAgent>, scene?: () => Scene | undefined) {
   const panel = document.createElement('details');
   panel.id = 'brief';
@@ -184,14 +185,14 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
           });
         review.prepend(controls);
       }
-      panel.append(handoff);
     }
+    if (paint || brief.shape) panel.append(handoff);
     review.hidden = false;
     output.setSelectionRange(0, 0);
     if (agent && paint) agent.focus(); else output.focus();
   });
 
-  // Recheck the entire prompt, including the paint target, before acting on it.
+  // Recheck the entire prompt and its selected source before acting on it.
   function confirmed(text: string) {
     if (!text || reviewed !== text || !panel.isConnected || !panel.open) return;
     const brief = current();
@@ -209,12 +210,15 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     resetReply();
     const text = reviewed;
     const brief = confirmed(text);
-    if (!brief?.paint || !brief.scope) return;
-    const {paint} = brief;
+    if (!brief) return;
+    const {paint, shape} = brief;
+    const target = shape?.target ?? paint, scope = shape?.scope ?? brief.scope;
+    if (!target || !scope) return;
     const raw = reply.value;
-    const after = proposedColour(raw, paint);
+    const after = shape ? proposedHeight(raw, shape) : proposedColour(raw, target);
     if (!after) {
-      change.textContent = 'Invalid or stale reply. Paste only the JSON from this prompt with a new #rrggbb colour.';
+      change.textContent = shape ? 'Invalid or stale reply. Use only the JSON from this prompt with the offered height.' :
+        'Invalid or stale reply. Paste only the JSON from this prompt with a new #rrggbb colour.';
       reply.setAttribute('aria-invalid', 'true');
       reply.setAttribute('aria-describedby', change.id);
       reply.focus();
@@ -223,15 +227,20 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     const effect = document.createElement('span');
     effect.id = 'proposalScope';
     effect.translate = true;
-    effect.textContent = brief.scope;
-    change.append(`${paint.path}\n${paint.selection}: ${paint.before} → ${after}\n`, effect,
+    effect.textContent = scope;
+    change.append(`${target.path}\n${target.selection}: ${target.before} → ${after}\n`, effect,
       '\nStaging changes the editor only. Nothing is built or saved.');
     reject.hidden = accept.hidden = false;
     accept.onclick = () => {
-      if (!confirmed(text)?.paint) return;
+      if (!confirmed(text)) return;
       if (reply.value !== raw) return retire('The reply changed. Preview the prompt again.');
-      try { propose(after); } catch { return retire('Could not stage this colour. Check the selection and try again.'); }
-      retire('Colour staged. Choose ' + brief.apply + ' to check it.');
+      if (shape) {
+        if (!stageHeight(target.path, target.selection, target.before, after))
+          return retire('Could not stage this height. Check the selection and try again.');
+      } else {
+        try { propose(after); } catch { return retire('Could not stage this colour. Check the selection and try again.'); }
+      }
+      retire((shape ? 'Height' : 'Colour') + ' staged. Choose ' + brief.apply + ' to check it.');
     };
   });
   return {panel, clear, sync, disconnected};

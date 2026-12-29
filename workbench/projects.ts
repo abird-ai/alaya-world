@@ -32,6 +32,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   empty: () => boolean;
   unbuilt: () => File | undefined;
   edit: (city: string, slot?: string) => boolean;
+  height: (path: string) => string | undefined;
+  stageHeight: (path: string, selection: string, before: string, after: string) => boolean;
   dirty: () => boolean;
   busy: () => boolean;
 }) {
@@ -482,12 +484,13 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       const paint = !el('paints').hidden;
       const selection = paint ? palette.value + '.' + slot.value :
         !el('drawings').hidden ? el<HTMLSelectElement>('drawing').value : undefined;
-      return {region, district, root, path, selection, colour: paint ? colour.value : undefined, orchard};
+      const height = mounted && !paint ? actions.height(path) : undefined;
+      return {region, district, root, path, selection, colour: paint ? colour.value : undefined, height, orchard};
     }, () => (!pending || !!pending.note) && !actions.dirty() && !actions.busy(), next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
       colour.focus();
-    }, agent, () => {
+    }, actions.stageHeight, agent, () => {
       if (bundle && el<HTMLSelectElement>('part').value === 'districts/' + district + '/city.json')
         return preview.scene(district, root);
     });

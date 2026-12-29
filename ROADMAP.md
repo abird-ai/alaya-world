@@ -288,6 +288,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Show the changed layout even when a different city is playable.
 - [x] Dev.150: [compare a proposed city paint in place](docs/PREVIEW.md#compare-paint-in-your-walk).
   Toggle between upstream and the proposed head without editing either.
+- [x] Dev.151: [review a lamp or canopy height](docs/PREVIEW.md#prepare-a-brief-and-review).
+  Stage only the other validated preset, then apply separately.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

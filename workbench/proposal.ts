@@ -1,10 +1,12 @@
 import {sourcePath} from './folder.ts';
+import {heightChoice} from './shape.ts';
 
 export type Context = {
   region: string; district: string; root: string; path: string;
-  selection?: string; colour?: string; orchard?: boolean;
+  selection?: string; colour?: string; height?: string; orchard?: boolean;
 };
-type Paint = {requestId: string; root: string; path: string; selection: string; before: string};
+type Target = {requestId: string; root: string; path: string; selection: string; before: string};
+type Height = {target: Target; alternative: string; scope: string};
 
 function hex(value: unknown): value is string {
   return typeof value === 'string' && value.length === 7 && /^#[a-f\d]{6}$/i.test(value);
@@ -46,6 +48,14 @@ export function prepareBrief(context: Context, request: string, requestId: strin
   if (!request.trim() || request.length > intentLimit(includeScope ? scope : undefined)) return;
   const intent = includeScope ? request + scopeNote(scope) : request;
   const paint = selection && hex(colour) ? {requestId, root, path, selection, before: colour} : undefined;
+  let shape: Height | undefined;
+  if (context.height !== undefined) {
+    const choice = selection && heightChoice(selection, context.height);
+    if (!selection || !choice || context.colour !== undefined || choice.preset.region !== region ||
+        choice.preset.district !== district || path !== 'districts/' + district + '/art/details.json') return;
+    shape = {target: {requestId, root, path, selection, before: context.height},
+      alternative: choice.alternative, scope: choice.preset.help};
+  }
   const text = [
     context.orchard ? 'Propose a paint edit for Orchard Court, a fictional local Ālaya World layout.' :
       'Propose a minimal Ālaya World edit for review.',
@@ -56,25 +66,37 @@ export function prepareBrief(context: Context, request: string, requestId: strin
       'Reply with only this JSON object for one named paint change. No extra keys, prose or code fences.',
       'Copy all fields exactly except after. Replace #rrggbb with a different colour (# and six hex digits).',
       JSON.stringify({...paint, after: '#rrggbb'}),
+    ] : shape ? [
+      'The current height is ' + shape.target.before + '. The only other option is ' + shape.alternative + '.',
+      'If that option fits the request, reply with only this JSON object. Otherwise explain why you would keep the current height.',
+      JSON.stringify({...shape.target, after: shape.alternative}),
     ] : ['Suggest valid JSON for the selected change only. For paint use #rrggbb; for drawings change only model.parts.']),
-    'Preserve IDs, placement, bounds, budgets, paint slots and access.' + (paint ? '' : ' Ask if unsure.'),
+    'Preserve IDs, placement, bounds, budgets, paint slots and access.' + (paint || shape ? '' : ' Ask if unsure.'),
     'Do not run a shell, write files, commit, push or publish.',
   ].join('\n');
-  return {text, paint, intent, scope, apply: context.orchard ? 'Build edit' : 'Apply colour'};
+  return {text, paint, shape, intent, scope, apply: context.orchard ? 'Build edit' : shape ? 'Apply shape' : 'Apply colour'};
 }
 
 export const replyLimit = 1024;
 const keys = ['requestId', 'root', 'path', 'selection', 'before', 'after'];
 
-export function proposedColour(text: string, paint: Paint): string | undefined {
+function reply(text: string, target: Target) {
   if (text.length > replyLimit) return;
   let value: Record<string, unknown>;
   try { value = JSON.parse(text); } catch { return; }
   // JSON.parse collapses duplicate keys. None of the allowed values can contain quotes.
   if (!value || typeof value !== 'object' || Array.isArray(value) || text.match(/"\s*:/g)?.length !== keys.length ||
       Object.keys(value).length !== keys.length || !keys.every(key => Object.hasOwn(value, key))) return;
-  if (value.requestId !== paint.requestId || value.root !== paint.root || value.path !== paint.path || value.selection !== paint.selection ||
-      value.before !== paint.before || !hex(value.before) || !hex(value.after) ||
-      value.after.toLowerCase() === value.before.toLowerCase()) return;
+  if (value.requestId !== target.requestId || value.root !== target.root || value.path !== target.path ||
+      value.selection !== target.selection || value.before !== target.before) return;
   return value.after;
+}
+
+export function proposedColour(text: string, paint: Target) {
+  const after = reply(text, paint);
+  if (hex(paint.before) && hex(after) && after.toLowerCase() !== paint.before.toLowerCase()) return after;
+}
+
+export function proposedHeight(text: string, shape: Height) {
+  if (reply(text, shape.target) === shape.alternative) return shape.alternative;
 }

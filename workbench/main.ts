@@ -85,6 +85,8 @@ function discardEditor() {
 }
 const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
   dirty: editor.dirty,
+  height: editor.height,
+  stageHeight: editor.stageHeight,
   unbuilt: editor.unbuilt,
   busy: (): boolean => !!loading || !!active || !!workspace?.saving,
   empty: () => !snapshot,
@@ -466,7 +468,8 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   }
   const keepEditor = inView && editor.edit.hidden && (step || !action);
   const preferred = {palette: document.querySelector<HTMLSelectElement>('#palette')!.value,
-    slot: document.querySelector<HTMLSelectElement>('#slot')!.value};
+    slot: document.querySelector<HTMLSelectElement>('#slot')!.value,
+    drawing: document.querySelector<HTMLSelectElement>('#drawing')!.value || undefined};
   const priorPath = part.value;
   const focus = document.activeElement;
   const restore = action === 'undo-file';
@@ -541,7 +544,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   }
   edits = data.sources;
   mounted = data.mounted;
-  if (apply) editor.accept();
+  if (apply) editor.accept(mounted);
   else editor.close();
   if (!next.size) {
     combine.checked = false;
@@ -632,13 +635,13 @@ part.onchange = () => {
   refreshUndo();
 };
 undoFile.onclick = () => compile('undo-file');
-async function openEditor(preferred?: {palette: string; slot: string}) {
+async function openEditor(preferred?: {palette: string; slot: string; drawing?: string}) {
   if (selectedSource) selectedSource.path = part.value;
   refreshUndo();
   const file = edits.get(part.value) ?? originals.get(part.value);
   if (file === undefined) return;
   const orchard = !!workspace && snapshot?.orchard;
-  if (!await editor.open(part.value, file, mounted, orchard)) return;
+  if (!await editor.open(part.value, file, mounted, orchard, preferred?.drawing)) return;
   if (preferred && editor.selectPaint(preferred.palette, preferred.slot)) workspace?.sync();
   if (orchard && snapshot?.orchard && editor.edit.hidden) {
     workspace?.sync();

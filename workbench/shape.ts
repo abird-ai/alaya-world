@@ -1,21 +1,33 @@
 const canopy = {
+  region: 'earth/us', district: 'san-francisco',
   id: 'toll-canopy', place: 'sf-golden-gate-bridge', label: 'Toll canopy crown',
   help: 'Change the height of the oxide crown above the Golden Gate toll plaza.',
   options: [['1.63', '27 cm'], ['2.43', '107 cm']],
 };
 const lamp = {
+  region: 'earth/sg', district: 'singapore',
   id: 'crest-lamp', place: 'marina-barrage', label: 'Crest lamp light band',
   help: 'Change the light band on all 20 lamps at Marina Barrage without moving their tops.',
   options: [['3.45', '23 cm'], ['2.95', '73 cm']],
 };
+
+const presets = [canopy, lamp];
+
+// The contributor chooses the visible height, not a seam coordinate.
+export function heightChoice(selection: string, before: string) {
+  const preset = presets.find(p => p.id === selection);
+  if (!preset) return;
+  const [[, first], [, second]] = preset.options;
+  const alternative = before === first ? second : before === second ? first : undefined;
+  if (alternative) return {preset, alternative};
+}
 
 function point(value: unknown) {
   return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 }
 
 export function shapePreset(path: string, text: string) {
-  const preset = path === 'districts/san-francisco/art/details.json' ? canopy :
-    path === 'districts/singapore/art/details.json' ? lamp : undefined;
+  const preset = presets.find(p => path === 'districts/' + p.district + '/art/details.json');
   if (!preset) return;
 
   // Keep BOM-relative offsets. Count parsed keys to detect duplicates that
@@ -33,11 +45,16 @@ export function shapePreset(path: string, text: string) {
   const {schema = 1, slots} = drawing.model;
   if (!Array.isArray(slots)) return;
   if (preset === canopy) {
-    const crown = parts[3];
     if (schema !== 1 || slots.join(' ') !== 'oxide red cream' || parts.length !== 5 ||
-        !parts.every(p => p?.kind === 'box' && point(p.a) && point(p.b)) ||
-        parts.map(p => p.color).join(' ') !== 'oxide red cream oxide oxide' ||
-        crown.a[1] !== 1.36 || parts[2].b[1] !== crown.a[1] || parts[4].b[1] !== 2.77) return;
+        !parts.every(p => p?.kind === 'box' && point(p.a) && point(p.b))) return;
+    const box = (i: number, color: string, half: number, lo: number, hi: number, front: number, back = -front) => {
+      const p = parts[i];
+      return p.color === color && p.a[0] === -half && p.a[1] === lo && p.a[2] === front &&
+        p.b[0] === half && p.b[1] === hi && p.b[2] === back;
+    };
+    if (!box(0, 'oxide', 20.3, 0, 0.64, -4.85) || !box(1, 'red', 20.65, 0.46, 1.33, -5.05) ||
+        !box(2, 'cream', 20.75, 1.19, 1.36, -5.15) || !box(3, 'oxide', 19.8, 1.36, parts[3].b[1], -4.55) ||
+        !box(4, 'oxide', 5.6, 0.27, 2.77, -5.15, -4.53)) return;
   } else {
     const [post, band, disc, lid] = parts;
     if (schema !== 2 || slots.join(' ') !== 'steel teal glow' || parts.length !== 4 ||

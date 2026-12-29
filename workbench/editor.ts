@@ -9,7 +9,7 @@ function drawings(text: string) {
   return text.matchAll(/"([a-z][a-z0-9-]{0,47})"\s*:\s*\{\s*"place"\s*:\s*"([a-z][a-z0-9-]{0,47})"/g);
 }
 
-function shapePicker(source: HTMLTextAreaElement, drawing: HTMLSelectElement) {
+function shapePicker(source: HTMLTextAreaElement, drawing: HTMLSelectElement, clean: (path: string) => boolean) {
   const controls = document.querySelector<HTMLElement>('#shapeControls')!;
   const label = document.querySelector<HTMLLabelElement>('#shapeLabel')!;
   const shape = document.querySelector<HTMLSelectElement>('#shape')!;
@@ -42,11 +42,34 @@ function shapePicker(source: HTMLTextAreaElement, drawing: HTMLSelectElement) {
     shape.focus();
     return true;
   }
-  function open(path: string) {
+  function uniqueOption(picker: HTMLSelectElement, value: string) {
+    return [...picker.options].filter(option => option.value === value).length === 1;
+  }
+  function open(path: string, preferred?: string) {
     const next = shapePreset(path, source.value);
-    if (!next || [...drawing.options].filter(option => option.value === next.id).length !== 1) return false;
+    if (!next) return false;
+    // The navigation shortcut expects "place" first. A parsed preset doesn't.
+    if (![...drawing.options].some(option => option.value === next.id)) drawing.add(new Option(next.label, next.id));
+    if (!uniqueOption(drawing, next.id)) return false;
     preset = next;
-    return selectDrawing(next.id);
+    drawing.value = preferred ?? next.id;
+    return show();
+  }
+  function height(path: string): string | undefined {
+    if (!preset || controls.hidden || shape.hidden || drawing.hidden || drawing.value !== preset.id ||
+        !clean(path) || !uniqueOption(drawing, preset.id)) return;
+    return preset.choices.find(choice => choice.value === shape.value && choice.source === source.value)?.label;
+  }
+  function stageHeight(path: string, selection: string, before: string, after: string): boolean {
+    const current = height(path);
+    if (!preset || !current || shape.disabled || drawing.value !== selection || current !== before || current === after) return false;
+    const next = preset.choices.find(choice => choice.label === after);
+    if (!next || !uniqueOption(shape, next.value)) return false;
+    shape.value = next.value;
+    shape.dispatchEvent(new Event('change', {bubbles: true}));
+    if (source.value !== next.source) return false;
+    shape.focus();
+    return true;
   }
   drawing.addEventListener('change', show);
   shape.onchange = () => {
@@ -54,7 +77,7 @@ function shapePicker(source: HTMLTextAreaElement, drawing: HTMLSelectElement) {
     const choice = preset.choices.find(choice => choice.value === shape.value);
     if (choice && preset.choices.some(choice => choice.source === source.value)) source.value = choice.source;
   };
-  return {shape, open, clear, selectDrawing};
+  return {shape, open, clear, selectDrawing, height, stageHeight};
 }
 
 export function sourceEditor(build: (file: File) => void, report: (message: string) => void) {
@@ -65,7 +88,6 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   const finder = document.querySelector<HTMLElement>('#drawings')!;
   const drawing = document.querySelector<HTMLSelectElement>('#drawing')!;
   const find = document.querySelector<HTMLButtonElement>('#findDrawing')!;
-  const shapes = __WORKSPACE__ ? shapePicker(source, drawing) : undefined;
   const paints = document.querySelector<HTMLElement>('#paints')!;
   const palette = document.querySelector<HTMLSelectElement>('#palette')!;
   const slot = document.querySelector<HTMLSelectElement>('#slot')!;
@@ -74,8 +96,15 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   const lake = document.querySelector<HTMLElement>('#lakeControls')!;
   const tint = document.querySelector<HTMLSelectElement>('#lakeTint')!;
   let revision = 0, path = '', bom = '', built = '';
+  const shapes = __WORKSPACE__ ? shapePicker(source, drawing,
+    key => key === path && !panel.hidden && !finder.hidden && source.value === built) : undefined;
   const dirty = () => !panel.hidden && source.value !== built;
-  const accept = () => { built = source.value; };
+  let mounted = false;
+  function accept(hasMount: boolean, preferred = drawing.value || undefined) {
+    built = source.value;
+    mounted = hasMount && path.endsWith('/art/details.json');
+    if (path.endsWith('/art/details.json')) return indexDrawings(preferred);
+  }
   let endings: string[] = [];
   let groups = new Map<string, Map<string, number>>();
   let start = -1;
@@ -93,6 +122,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   }
   function close() {
     revision++;
+    mounted = false;
     clearTools();
     panel.hidden = finder.hidden = true;
     drawing.replaceChildren();
@@ -172,7 +202,24 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     tint.focus();
     return true;
   }
-  async function open(key: string, file: File | string, mounted = false, orchard = false) {
+  function indexDrawings(preferred?: string) {
+    shapes?.clear();
+    drawing.replaceChildren();
+    let group: HTMLOptGroupElement | undefined;
+    for (const [, id, place] of drawings(source.value)) {
+      if (group?.label !== place) {
+        group = document.createElement('optgroup');
+        group.label = place;
+        drawing.append(group);
+      }
+      group.append(new Option(id, id));
+    }
+    if (preferred) drawing.value = preferred;
+    const shown = mounted && shapes?.open(path, preferred);
+    finder.hidden = !drawing.length;
+    return shown;
+  }
+  async function open(key: string, file: File | string, hasMount = false, orchard = false, preferred?: string) {
     const request = ++revision;
     try {
       const text = typeof file === 'string' ? file :
@@ -185,23 +232,14 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
       bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
       endings = text.match(/\r\n?|\n/g) ?? [];
       source.value = text.slice(bom.length);
-      accept();
       panel.hidden = false;
       edit.hidden = true;
-      if (path.endsWith('/art/details.json')) {
-        let group: HTMLOptGroupElement | undefined;
-        for (const [, id, place] of drawings(source.value)) {
-          if (group?.label !== place) {
-            group = document.createElement('optgroup');
-            group.label = place;
-            drawing.append(group);
-          }
-          group.append(new Option(id, id));
-        }
-      }
-      finder.hidden = !drawing.length;
+      finder.hidden = true;
       report('Editing ' + path + '. Apply your edit to check it.');
-      if (mounted && shapes?.open(path)) return true;
+      if (accept(hasMount, preferred)) {
+        shapes?.shape.focus();
+        return true;
+      }
       try {
         if (__WORKSPACE__ && orchard) groups = orchardPaintOffsets(source.value);
         else if (path.endsWith('/city.json')) groups = paintOffsets(source.value);
@@ -241,7 +279,10 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     describeColour();
   };
   // Free typing invalidates the indexed shortcuts, not the raw drawing finder.
-  source.oninput = clearTools;
+  source.oninput = () => {
+    clearTools();
+    if (mounted && source.value === built) indexDrawings(drawing.value);
+  };
   function serialize(): File {
     let line = 0;
     const text = source.value.replaceAll('\n', () => endings[line++] ?? endings[0] ?? '\n');
@@ -258,5 +299,9 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   };
   const controls = [edit, apply, palette, slot, colour, tint, source, drawing, find];
   if (shapes) controls.push(shapes.shape);
-  return {open, close, edit, dirty, unbuilt, accept, selectPaint, selectDrawing: shapes?.selectDrawing ?? (() => false), controls};
+  return {open, close, edit, dirty, unbuilt, accept, selectPaint, controls,
+    selectDrawing: shapes?.selectDrawing ?? (() => false),
+    height: shapes?.height ?? (() => undefined),
+    stageHeight: shapes?.stageHeight ?? (() => false),
+  };
 }

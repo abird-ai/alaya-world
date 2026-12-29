@@ -37,6 +37,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
+    let mounted = false;
     const draft = await buildDraft(path => {
       const original = data.files.get(path);
       const edit = path !== 'region.json' && original ? data.edits.get(path) : undefined;
@@ -63,16 +64,25 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
         }
       }
       return bytes;
-    }, data.district, data.kind, crypto.subtle ? undefined : pageDigest);
+    }, data.district, data.kind, crypto.subtle ? undefined : pageDigest, __WORKSPACE__ ? layout => {
+      // A consumed library alone doesn't identify the drawing on this mount.
+      if (!layout || !citySource || !library ||
+          JSON.parse(new TextDecoder().decode(citySource)).art?.details !== 'art/details.json') return;
+      const preset = shapePreset(folder + 'art/details.json', utf8.decode(library));
+      if (preset?.id === 'toll-canopy') {
+        const span = layout.peninsula?.span;
+        mounted = span?.place === 'sf-golden-gate-bridge' && span.toll?.booths.canopy === preset.id;
+      } else if (preset?.id === 'crest-lamp') {
+        const run = layout.marina?.runs.find(r => r.way === layout.ways.barrage);
+        mounted = !!run && 'detail' in run && run.detail.model === preset.id &&
+          run.detail.mounts.reduce((count, row) => count + row.length, 0) === 20;
+      }
+    } : undefined);
     for (const path of data.edits.keys()) {
       if (!sources.has(path)) throw new CourtError('This build no longer uses ' + path + '. Check your edits.');
     }
     const paths = [...changes.keys()].sort();
     const patch = new Blob(paths.map(path => changes.get(path)!), {type: 'text/x-patch'});
-    // A similarly named neighbour is not proof that this is the city's drawing library.
-    const mounted = __WORKSPACE__ && !!citySource && !!library &&
-      JSON.parse(new TextDecoder().decode(citySource)).art?.details === 'art/details.json' &&
-      !!shapePreset(folder + 'art/details.json', utf8.decode(library));
     self.postMessage({draft, inputs, sources, patch, paths, mounted, used}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :

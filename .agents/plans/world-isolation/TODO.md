@@ -282,6 +282,13 @@ touch at 375 px. Both kept the visit, proposal and history. Refusal in
 either direction, retry and close during a switch passed. A local MCP
 reply survived a rejected note. No actual PR or publication.
 
+World dev.151: [review a height](../../../docs/PREVIEW.md#prepare-a-brief-and-review).
+Both type checks, 13 registrations and 130 tests passed. Manual proposals:
+real Solo retained the walk through the Singapore three-coordinate lamp
+edit, patch and Undo, and a 375 px emulated San Francisco round trip.
+Stale replies, wrong units and edited replies could not stage a change.
+No provider or filesystem writes.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure
