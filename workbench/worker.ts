@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {buildDraft} from '../src/browser.ts';
 import {CourtError} from '../src/compiler.ts';
 import {sourceLimit} from '../src/regional.ts';
+import {sourceBudget} from './folder.ts';
 import {sourcePatch} from './patch.ts';
 import {reviewedPaint} from './paint.ts';
 import {paintScope} from './proposal.ts';
@@ -32,17 +33,17 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
   try {
     const reader = new FileReaderSync();
     // Bound total decoded inputs, including repeated references.
-    let remaining = 4 * 1024 * 1024;
+    let remaining = sourceBudget;
     const inputs = new Map<string, string>(), sources = new Map<string, File>(), changes = new Map<string, string>();
     // An edited layout may switch to a different, already available library file.
-    const used = new Set<string>();
+    const used = new Map<string, File>();
     const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
     let mounted = false;
     const highlights: string[] = [];
     const draft = await buildDraft(path => {
-      const original = data.files.get(path);
+      const original = used.get(path) ?? data.files.get(path);
       const edit = path !== 'region.json' && original ? data.edits.get(path) : undefined;
       const file = edit ?? original;
       if (!file || file.size > sourceLimit || (remaining -= file.size) < 0)
@@ -50,7 +51,10 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
       const bytes = new Uint8Array(reader.readAsArrayBuffer(file));
       if (bytes.length !== file.size) throw new CourtError('File changed. Choose the source again.');
       if (__WORKSPACE__) {
-        if (data.before) used.add(path);
+        // Edited paths already have pinned originals. A newly referenced
+        // dependency might still be disk-backed; freeze it on first use.
+        if (data.before && !used.has(path))
+          used.set(path, edit ? original! : new File([bytes], file.name));
         if (path === folder + 'city.json') citySource = bytes;
         if (path === folder + 'art/details.json') library = bytes;
       }

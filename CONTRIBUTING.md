@@ -57,9 +57,10 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    **Open folder**, you can instead choose **Save to folder** for each file.
    Undo doesn't reverse a save. If a file changes on disk,
    [back up your draft](docs/PREVIEW.md#recover-a-folder-edit) before reopening.
-5. Inspect the exact patch. For public GitHub projects, [rebuild from
-   clean sources](docs/PREVIEW.md#check-the-base-and-prepare-a-pr) at the
-   pinned revision. **Check for updates** compares commit IDs, not
+5. Inspect the exact patch. [Rebuild](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
+   from an unedited copy of the original folder or the pinned GitHub
+   revision. This doesn't change your save destination or check branch
+   freshness. **Check for updates** compares commit IDs, not
    mergeability. Check the suggested summary against the patch, add
    motivation, credits, licence and tests. **Copy title** and **Copy
    description** before another build. Nothing is posted. Check the

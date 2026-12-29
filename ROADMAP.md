@@ -294,6 +294,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   for the same height choice. Paint-only pairings still work.
 - [x] Dev.153: [summarize supported paint and height changes](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
   and copy the edited PR title or description separately.
+- [x] Dev.154: [rebuild a folder draft](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
+  against separately chosen originals. Verify the patch and package
+  without writing, switching projects or implying a Git revision.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

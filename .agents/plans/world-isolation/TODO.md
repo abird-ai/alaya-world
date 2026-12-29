@@ -303,6 +303,14 @@ explicit copies, denial and retired replies with a stub clipboard.
 375 px simulated SF PR: the follow-up started at the pinned paint;
 private description stayed out of the public note.
 
+World dev.154: [rebuild from original folder](../../../docs/PREVIEW.md#check-the-base-and-prepare-a-pr).
+Both type checks, 13 registrations and 132 tests passed. Offline Chromium:
+SG Solo kept the walk and review through a fresh match, same-size drift
+and cancellation during selection or manifest read. Rain Court in browser
+storage: refused saved bytes, matched clean originals, ignored a late
+picker after Undo and saved again only to the working folder. Simulated
+pickers, not a native OS check.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

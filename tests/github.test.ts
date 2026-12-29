@@ -1,7 +1,9 @@
 import {expect, spyOn, test} from 'bun:test';
 import {buildDraft} from '../src/browser.ts';
 import {checkBranch, githubHead, openGitHub, reopenReview, reviewLink, verifyBranch} from '../workbench/github.ts';
-import {example, json, manifest, regions} from '../workbench/sources.ts';
+import {folderFile} from '../workbench/folder.ts';
+import {reopenFolder} from '../workbench/review-source.ts';
+import {example, json, manifest, regions, repository} from '../workbench/sources.ts';
 
 const fork = 'someone/world-fork', url = 'https://github.com/' + fork;
 const revision = 'a'.repeat(40), root = 'b'.repeat(40);
@@ -168,18 +170,45 @@ const review = {repository: url, revision, tree: root, upstream: sg.repository, 
   district: 'city', inputs: new Map([...sources].map(([path, text]) => [path, new File([text], path)])),
   changes: new Map([[city, {before, after: new File([after], 'city.json')}]])};
 
-test('reopen only the pinned fork inputs and overlay the exact reviewed hunks', async () => {
-  using requests = publicFork(sources, revision, [entry('districts/other/court.json', 2)]);
-  const selection = await reopenReview(review, new AbortController().signal);
+async function expectReviewedInputs(selection: Awaited<ReturnType<typeof reopenReview>>) {
   expect(selection).toMatchObject({district: 'city', kind: 'city'});
   expect([...selection.files.keys()]).toEqual([...sources.keys()]);
   expect([...selection.edits.keys()]).toEqual([city]);
   expect([...selection.before]).toEqual([[city, before]]);
   const encoder = new TextEncoder();
-  expect(await selection.files.get(city)!.bytes()).toEqual(encoder.encode(before));
+  for (const [path, file] of selection.files) {
+    expect(file).not.toBe(review.inputs.get(path));
+    expect(await file.bytes()).toEqual(encoder.encode(sources.get(path)!));
+  }
   expect(await selection.edits.get(city)!.bytes()).toEqual(encoder.encode(after));
+}
+
+test('reopen only the pinned fork inputs and overlay the exact reviewed hunks', async () => {
+  using requests = publicFork(sources, revision, [entry('districts/other/court.json', 2)]);
+  await expectReviewedInputs(await reopenReview(review, new AbortController().signal));
   expect(requests).toHaveBeenCalledTimes(sources.size + 2);
   for (const [, options] of requests.mock.calls) expectAnonymous(options);
+});
+
+test('reopen only reviewed folder inputs offline and refuse same-size drift or missing files', async () => {
+  using requests = offline();
+  const folder = new Map([...sources, ...orchard]), signal = new AbortController().signal;
+  async function reopen() {
+    const files = Array.from(folder, ([path, text]) => folderFile(path, new File([text], path.split('/').pop()!)));
+    return reopenFolder(review, await repository(files), signal);
+  }
+  await expectReviewedInputs(await reopen());
+  folder.set(city, before.replace('blue', 'grey'));
+  await expect(reopen()).rejects.toThrow(/districts\/city\/city\.json/);
+  folder.set(city, before);
+  folder.set('region.json', region.trimEnd() + ' ');
+  await expect(reopen()).rejects.toThrow(/region\.json/);
+  folder.set('region.json', region);
+  folder.set(places, '[2]\n');
+  await expect(reopen()).rejects.toThrow(/districts\/city\/places\.json/);
+  folder.delete(places);
+  await expect(reopen()).rejects.toThrow(/districts\/city\/places\.json/);
+  expect(requests).not.toHaveBeenCalled();
 });
 
 test('refuse mismatched review identity, stale before text and same-size drift in an unedited input', async () => {

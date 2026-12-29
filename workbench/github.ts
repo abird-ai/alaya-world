@@ -1,11 +1,11 @@
 import {z} from 'zod';
 import {matchRegion, sourceLimit} from '../src/source.ts';
-import {folderIndex, sourcePath} from './folder.ts';
+import {entryLimit, folderFile, folderIndex, sourceBudget, sourcePath} from './folder.ts';
 import {boundedBytes} from './response.ts';
+import {equal, reviewFiles, reviewOriginals, type Change, type ReviewInputs} from './review-source.ts';
 import {regions, repository, type Snapshot} from './sources.ts';
 
 const site = 'https://github.com/', api = 'https://api.github.com/repos/';
-const sourceBudget = 4 * 1024 * 1024, treeLimit = 20000;
 const sha = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 
 function project(input: string) {
@@ -65,7 +65,7 @@ async function tree(name: string, root: string, signal: AbortSignal) {
   const data = await metadata(api + name + '/git/trees/' + root + '?recursive=1', 8 * 1024 * 1024, signal);
   if (!record(data) || data.sha !== root || data.truncated !== false || !Array.isArray(data.tree))
     throw Error('GitHub returned a truncated or invalid tree. Open a local folder instead.');
-  if (data.tree.length > treeLimit) throw Error('GitHub tree exceeds 20,000 entries. Open a smaller repository.');
+  if (data.tree.length > entryLimit) throw Error('GitHub tree exceeds 20,000 entries. Open a smaller repository.');
   const entries = new Map<string, TreeEntry>();
   for (const item of data.tree) {
     if (typeof item?.path !== 'string' || !item.path || !sha(item.sha)) throw Error('Invalid GitHub tree entry.');
@@ -96,9 +96,7 @@ async function download<T>(batch: T[], load: (item: T) => Promise<void>) {
 }
 
 function file(path: string, bytes: Uint8Array<ArrayBuffer>) {
-  const source = new File([bytes], path.split('/').pop()!);
-  Object.defineProperty(source, 'webkitRelativePath', {value: 'root/' + path});
-  return source as File & {webkitRelativePath: string};
+  return folderFile(path, new File([bytes], path.split('/').pop()!));
 }
 
 function sourceReader(name: string, revision: string, entries: ReadonlyMap<string, TreeEntry>, signal: AbortSignal,
@@ -438,26 +436,6 @@ async function sourceChanges(upstream: string, base: string, name: string, head:
   return {changes, beforeTree: before};
 }
 
-type Change = {before: string; after: File};
-
-function reviewFiles(changes: ReadonlyMap<string, Change>) {
-  if (!changes.size || changes.size > 32) throw Error('Choose 1–32 changed source files to verify.');
-  const files = new Map<string, Change & {size: number}>(), encoder = new TextEncoder();
-  let remaining = sourceBudget;
-  for (const [path, {before, after}] of changes) {
-    if (typeof path !== 'string' || !sourcePath.test(path)) throw Error('Only district and library source edits can be verified.');
-    const size = before.length <= sourceLimit ? encoder.encode(before).length : Infinity;
-    if (size > sourceLimit || after.size > sourceLimit) throw Error('Source exceeds 64 KiB: ' + path);
-    if ((remaining -= size + after.size) < 0) throw Error('Combined original and edited source exceeds 4 MiB.');
-    files.set(path, {before, after, size});
-  }
-  return files;
-}
-
-function equal(a: Uint8Array, b: Uint8Array) {
-  return a.length === b.length && a.every((byte, i) => byte === b[i]);
-}
-
 interface IncomingLayout {
   base: string; path: string; district: string; kind: 'court' | 'city'; files: Map<string, File>;
 }
@@ -513,49 +491,18 @@ export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapsho
   });
 }
 
-export interface ReviewSource {
-  repository: string; revision: string; tree: string; upstream: string; region: string; kind: 'court' | 'city'; district: string;
-  inputs: ReadonlyMap<string, File>; changes: ReadonlyMap<string, Change>;
+export interface ReviewSource extends ReviewInputs {
+  repository: string; revision: string; tree: string;
 }
 
 export async function reopenReview(input: ReviewSource, signal: AbortSignal) {
   signal.throwIfAborted();
-  const {revision, tree, upstream, region, kind, district} = input, name = unpinned(input.repository);
+  const {revision, tree} = input, name = unpinned(input.repository);
   if (!sha(revision) || !sha(tree)) throw Error('Expected the full GitHub commit and source tree IDs.');
-  const originals = input.inputs, changes = reviewFiles(input.changes);
-  if (originals.size > treeLimit || !originals.has('region.json') || !originals.has(`districts/${district}/${kind}.json`))
-    throw Error('Expected the original inputs for the selected district.');
-  for (const path of changes.keys()) {
-    if (!originals.has(path)) throw Error('The reviewed edit is not a build input: ' + path);
-  }
+  const check = reviewOriginals(input);
   return withDeadline(signal, async active => {
-    const {snapshot, inputs, load} = await openSource(name, revision, active, tree);
-    if (snapshot.region.id !== region || snapshot.region.repository !== upstream)
-      throw Error('The GitHub region or registered upstream differs from the reviewed project.');
-    if (!snapshot.districts.some(entry => entry.district === district && entry.kind === kind))
-      throw Error('The selected district is missing from the GitHub tree.');
-
-    // The successful build, not the unedited district, defines the read set.
-    // Use the frozen originals for comparison only, never as compiler inputs.
-    await load([...originals.keys()].filter(path => path !== 'region.json'));
-    const edits = new Map<string, File>(), before = new Map<string, string>();
-    const encoder = new TextEncoder();
-    for (const [path, source] of originals) {
-      active.throwIfAborted();
-      const bytes = inputs.get(path)!;
-      if (source.size !== bytes.length || !equal(bytes, new Uint8Array(await source.arrayBuffer())))
-        throw Error('The GitHub source differs from the original input: ' + path);
-      if (path !== 'region.json') snapshot.index.set(path, file(path, bytes));
-      const change = changes.get(path);
-      if (!change) continue;
-      if (!equal(bytes, encoder.encode(change.before))) throw Error('The edit differs from the original input: ' + path);
-      const edited = new Uint8Array(await change.after.arrayBuffer());
-      if (edited.length !== change.after.size || equal(bytes, edited)) throw Error('Expected a changed source file: ' + path);
-      edits.set(path, change.after);
-      before.set(path, change.before);
-    }
-    active.throwIfAborted();
-    return {files: snapshot.index, edits, before, district, kind};
+    const remote = await openSource(name, revision, active, tree);
+    return check(remote.snapshot, active, remote);
   });
 }
 

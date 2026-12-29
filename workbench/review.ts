@@ -1,7 +1,10 @@
 import {copyField} from './copy.ts';
+import {directorySupported, pickOriginal} from './directory.ts';
+import {repository as readFolder} from './sources.ts';
 import {formatNote, type LayoutNote} from './note.ts';
 import {githubHead, reviewLink, verifyBranch, type Branch, type Pull} from './github.ts';
 import {reproduce, type BuiltProject} from './replay.ts';
+import {editLimit, type ReviewInputs} from './review-source.ts';
 
 let nextReview = 0;
 
@@ -61,27 +64,60 @@ export function reviewerHandoff(layout: LayoutNote, current: () => boolean) {
   return panel;
 }
 
-interface Review extends BuiltProject {
+interface Review extends BuiltProject, ReviewInputs {
   patch: Blob;
   highlights: string[];
-  inputs: ReadonlyMap<string, File>;
-  changes: ReadonlyMap<string, {before: string; after: File}>;
   repository?: string; revision?: string; tree?: string; source?: Pull | Branch; signal: AbortSignal;
+}
+
+// One input per attempt. A late picker result cannot satisfy a new review
+// or reach the project-opening handler.
+async function chooseOriginal(parent: HTMLElement, signal: AbortSignal) {
+  const picker = document.createElement('input');
+  picker.id = 'originalFolder';
+  picker.type = 'file';
+  picker.webkitdirectory = picker.multiple = picker.hidden = true;
+  parent.append(picker);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      picker.onchange = () => resolve();
+      picker.oncancel = () => reject(new DOMException('Folder selection cancelled.', 'AbortError'));
+      signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+      picker.click();
+    });
+    signal.throwIfAborted();
+    // Index synchronously; release the FileList before the manifest read settles.
+    return readFolder(picker.files!);
+  } finally {
+    picker.onchange = picker.oncancel = null;
+    picker.value = '';
+    picker.remove();
+  }
 }
 
 function rebuildCheck(input: Review, id: string) {
   const {repository, revision, tree, root, paths, signal} = input;
-  if (!repository?.startsWith('https://github.com/') || !revision || !tree) return [];
+  const remote = repository?.startsWith('https://github.com/') && revision && tree ? {repository, revision, tree} : undefined;
+  if (!remote && (repository || revision || tree)) return [];
+  const direct = !remote && directorySupported();
+  if (!remote && !direct && !('webkitdirectory' in document.createElement('input'))) return [];
 
   const help = document.createElement('p');
   help.id = id + '-rebuild';
-  help.textContent = 'Read the pinned revision from GitHub again. Check the last successful build locally, not pending edits. ' +
-    'Up to 32 changed files. No edits are sent.';
+  if (paths.length > editLimit) {
+    help.textContent = 'More than 32 changed files. Check the patch in a clean regional checkout instead.';
+    return [help];
+  }
+  help.textContent = (remote ? 'Read the pinned revision from GitHub again. ' :
+    'Choose a clean copy of the original folder containing region.json, before your edits. ' +
+    (direct ? 'Only the files used by this build are read. ' : 'Your browser may say “upload”. Files stay on this device. ') +
+    'No files are written and your project stays open. ') +
+    'Check the last successful build, not pending edits. Up to 32 changed files. No edits are sent.';
   const buttons = document.createElement('div');
   buttons.className = 'pickers';
   const rebuild = document.createElement('button'), cancel = document.createElement('button');
   rebuild.id = 'rebuildReview';
-  rebuild.textContent = 'Rebuild from clean sources';
+  rebuild.textContent = remote ? 'Rebuild from clean sources' : 'Rebuild from original folder';
   rebuild.setAttribute('aria-describedby', help.id);
   cancel.id = 'cancelRebuild';
   cancel.textContent = 'Cancel rebuild';
@@ -109,21 +145,29 @@ function rebuildCheck(input: Review, id: string) {
   }
   signal.addEventListener('abort', stop, {once: true});
   cancel.addEventListener('click', stop, {signal});
-  rebuild.addEventListener('click', async () => {
-    if (active || !rebuild.isConnected) return;
+  rebuild.addEventListener('click', async event => {
+    if (active || !rebuild.isConnected || (!remote && !event.isTrusted)) return;
     const request = active = new AbortController();
     rebuild.setAttribute('aria-disabled', 'true');
     cancel.hidden = false;
-    status.textContent = 'Rebuilding locally from the pinned GitHub revision…';
+    status.textContent = remote ? 'Rebuilding locally from the pinned GitHub revision…' : 'Choose the original regional folder…';
     let message: string;
     try {
-      await reproduce({...input, repository, revision, tree}, request.signal);
-      message = 'Reproduced the last successful build. Patch and package match byte for byte.\n' +
-        `Pinned revision: ${revision}\nCompiled root: ${root}\nChanged paths: ${paths.join(', ')}\n` +
+      if (remote) await reproduce({...input, ...remote}, request.signal);
+      else {
+        const original = await (direct ? pickOriginal(input.inputs.keys(), request.signal) : chooseOriginal(buttons, request.signal));
+        request.signal.throwIfAborted();
+        status.textContent = 'Checking the selected files and rebuilding locally…';
+        await reproduce({...input, original}, request.signal);
+      }
+      message = (remote ? 'Reproduced the last successful build.' : 'Reproduced from selected files.') +
+        ' Patch and package match byte for byte.\n' + (remote ? `Pinned revision: ${revision}` : 'Git revision unknown.') +
+        `\nCompiled root: ${root}\nChanged paths: ${paths.join(', ')}\n` +
         'Not a freshness check. Nothing was submitted or approved.';
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Could not reproduce the build.';
-      message = reason + ' Choose Rebuild from clean sources to retry.';
+      message = error instanceof DOMException && error.name === 'AbortError' ? 'Rebuild cancelled.' :
+        reason + ' Choose ' + rebuild.textContent + ' to retry.';
     }
     if (active === request && rebuild.isConnected) finish(message);
   }, {signal});

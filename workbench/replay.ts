@@ -1,12 +1,14 @@
 import {runBuild} from './compile.ts';
 import {reopenReview, type ReviewSource} from './github.ts';
+import {reopenFolder, type ReviewInputs} from './review-source.ts';
+import type {Snapshot} from './sources.ts';
 
 export interface BuiltProject {
   region: string; district: string; kind: 'court' | 'city'; destination: string;
   root: string; package: Blob; paths: string[]; upstream: string; branch: string;
 }
 
-type Replay = BuiltProject & ReviewSource & {patch: Blob};
+type Replay = BuiltProject & {patch: Blob} & (ReviewSource | ReviewInputs & {original: Snapshot});
 
 async function matches(expected: Blob, actual: Blob | Uint8Array) {
   if (expected.size !== (actual instanceof Blob ? actual.size : actual.length)) return false;
@@ -21,10 +23,10 @@ export async function reproduce(input: Replay, signal: AbortSignal): Promise<voi
   const {paths, changes} = input;
   if (!input.patch.size || !paths.length || paths.length !== changes.size || paths.some(path => !changes.has(path)))
     throw Error('Choose a successful source edit to rebuild.');
-  const selection = await reopenReview(input, signal);
+  const selection = 'original' in input ? await reopenFolder(input, input.original, signal) : await reopenReview(input, signal);
   const {draft, patch, paths: rebuilt, sources, used} = await runBuild(selection, signal);
   signal.throwIfAborted();
-  if (used.size !== input.inputs.size || [...used].some(path => !input.inputs.has(path)))
+  if (used.size !== input.inputs.size || [...used.keys()].some(path => !input.inputs.has(path)))
     throw Error('The rebuilt inputs differ from the reviewed build.');
   if (rebuilt.length !== paths.length || rebuilt.some((path, i) => path !== paths[i]) || sources.size !== paths.length)
     throw Error('The rebuilt source paths differ from the reviewed edits.');

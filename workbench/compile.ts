@@ -11,7 +11,7 @@ export function guestCourt(draft: Draft) {
 export interface BuildResult {
   draft: Draft;
   inputs: Map<string, string>;
-  used: Set<string>;
+  used: Map<string, File>;
   sources: Map<string, File>;
   patch: Blob;
   paths: string[];

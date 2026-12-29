@@ -505,10 +505,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (!patch.size) return;
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
     const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
-    const inputs = new Map<string, File>();
-    if (project?.tree) for (const path of used) inputs.set(path, project.snapshot.index.get(path)!);
     checking = new AbortController();
-    review.append(reviewChanges({...context, inputs, changes, patch, highlights, signal: checking.signal,
+    review.append(reviewChanges({...context, inputs: used, changes, patch, highlights, signal: checking.signal,
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()}));
   }
   return {clear, stop, retire, show, preview, sync, readFolder, attaching, offerFailed, edit: actions.edit,

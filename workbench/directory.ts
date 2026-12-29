@@ -1,5 +1,5 @@
 import {sourceLimit} from '../src/source.ts';
-import {sourcePath} from './folder.ts';
+import {entryLimit, folderFile, sourcePath} from './folder.ts';
 import {repository, type Snapshot} from './sources.ts';
 
 export class SaveConflict extends Error {
@@ -68,10 +68,17 @@ async function text(file: File) {
   try { return utf8.decode(bytes); } catch { return; }
 }
 
-async function check(root: Directory, path: string, handle: SourceHandle, expected: string, modified?: number) {
+async function fileHandle(root: Directory, path: string, signal?: AbortSignal) {
   const parts = path.split('/'), name = parts.pop()!;
-  for (const part of parts) root = await root.getDirectoryHandle(part);
-  const current = await root.getFileHandle(name);
+  for (const part of parts) {
+    root = await root.getDirectoryHandle(part);
+    signal?.throwIfAborted();
+  }
+  return root.getFileHandle(name);
+}
+
+async function check(root: Directory, path: string, handle: SourceHandle, expected: string, modified?: number) {
+  const current = await fileHandle(root, path);
   if (!await handle.isSameEntry(current)) throw new SaveConflict('replaced', expected);
   const file = await current.getFile();
   if ((modified !== undefined && modified !== file.lastModified) || await text(file) !== expected)
@@ -79,16 +86,15 @@ async function check(root: Directory, path: string, handle: SourceHandle, expect
   return file.lastModified;
 }
 
+type FolderFile = ReturnType<typeof folderFile>;
+
 async function indexDirectory(root: Directory) {
-  type FolderFile = File & {webkitRelativePath: string};
   const files: FolderFile[] = [];
   const targets = new Map<string, {handle: SourceHandle; modified: number; saved?: string}>();
-  let remaining = 20000;
+  let remaining = entryLimit;
   async function add(path: string, handle: SourceHandle) {
     const file = await handle.getFile();
-    // Supply the same relative paths as a folder input without copying file contents.
-    Object.defineProperty(file, 'webkitRelativePath', {value: 'root/' + path});
-    files.push(file as FolderFile);
+    files.push(folderFile(path, file));
     if (path !== 'region.json') targets.set(path, {handle, modified: file.lastModified});
   }
   async function scan(dir: Directory, prefix: string, depth: number) {
@@ -113,6 +119,40 @@ async function indexDirectory(root: Directory) {
   const snapshot = await repository(files);
   if (!snapshot.districts.length) targets.clear();
   return {snapshot, targets};
+}
+
+export async function pickOriginal(paths: Iterable<string>, signal: AbortSignal): Promise<Snapshot> {
+  signal.throwIfAborted();
+  requireClick();
+  const requested = new Set<string>();
+  for (const path of paths) {
+    if (requested.size >= entryLimit) throw Error('Too many original files. Use the CLI for this workspace.');
+    if (typeof path !== 'string' || (path !== 'region.json' && !sourcePath.test(path)))
+      throw Error('Invalid original source path.');
+    if (requested.has(path)) throw Error('Duplicate source path: ' + path);
+    requested.add(path);
+  }
+  if (!requested.has('region.json')) throw Error('The original inputs must include region.json.');
+
+  signal.throwIfAborted();
+  const root = await window.showDirectoryPicker({mode: 'read'});
+  signal.throwIfAborted();
+  const files: FolderFile[] = [];
+  for (const path of requested) {
+    try {
+      const handle = await fileHandle(root, path, signal);
+      signal.throwIfAborted();
+      const file = await handle.getFile();
+      signal.throwIfAborted();
+      files.push(folderFile(path, file));
+    } catch {
+      signal.throwIfAborted();
+      throw Error(`Could not read ${path}. Choose the original repository folder.`);
+    }
+  }
+  const snapshot = await repository(files);
+  signal.throwIfAborted();
+  return snapshot;
 }
 
 export async function pickDirectory(): Promise<LocalProject> {

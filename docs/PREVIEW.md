@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.153 checkout,
+**Local only, not public Build.** Use a trusted World dev.154 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -464,20 +464,27 @@ means there's more to check. Open **View exact source patch** or **View
 follow-up patch** for the full [downloadable diff](#save-a-source-patch).
 Check nearby source lines for private material.
 
-For a [public GitHub project](#public-github-source), choose **Rebuild
-from clean sources** (dev.140). Build reads the original commit and tree
-again, including the manifest and only the inputs used by the successful
-draft. For a fork it reads the fork, not upstream. A fresh local compiler
-worker applies the reviewed files, not pending edits. **Reproduced** means
-the input bytes matched and the worker produced the same edited files,
-patch, destination, package and root. It doesn't mean the branch is current
-or anyone approved the change.
+Check the **last successful build**, not pending edits:
+
+- Local project: **Rebuild from original folder** (dev.154). Choose a
+  clean copy of the regional folder containing `region.json`, as it was
+  **before** your edits. If you saved changes there, use another copy.
+  The picker is read-only. Even if the browser says “upload”, the files
+  stay on this device. This checks file contents, not a Git revision.
+- [Public GitHub project](#public-github-source): **Rebuild from clean
+  sources** (dev.140). Build reads the pinned commit and tree again.
+  For a fork it reads the fork, not upstream.
+
+Build compares the manifest and every input used by the edited build,
+including the originals of files you changed. It ignores unused neighbours.
+**Reproduced** means those bytes matched and a fresh compiler worker
+produced the same edited files, patch, destination, package and root.
+It doesn't mean the branch is current or anyone approved the change.
 
 The check supports 1–32 changed files and 4 MiB of original and changed
-file pairs. It doesn't upload edits, apply a Git patch to disk or replace
-your walk. Cancel or retry without losing your PR text. If a file differs,
-keep your draft and inspect the base before sharing it. For local folders,
-[check the patch on a clean checkout](#save-a-source-patch).
+file pairs. It sends no edits and writes nothing. Cancel or retry without
+losing your walk, save destination or PR text. If a file differs, keep
+your draft and [inspect the patch in a clean checkout](#save-a-source-patch).
 
 For a repository opened directly rather than via a branch or PR link,
 **Check for updates** (dev.134) lets you compare
