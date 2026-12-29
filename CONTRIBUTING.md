@@ -71,7 +71,9 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    branch, [check it against your patch](docs/PREVIEW.md#check-a-pushed-branch).
    Compare with regional `main` and open the PR yourself. If you lack access,
    [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
-   without attaching private source.
+   without attaching private source. If someone sends back a public PR link,
+   [check it against your GitHub draft](docs/PREVIEW.md#check-a-pull-request-against-my-patch)
+   without switching projects.
 
 Already reviewing a [branch](docs/PREVIEW.md#open-a-public-branch) or
 [PR](docs/PREVIEW.md#open-a-public-pull-request)? Paste its public link

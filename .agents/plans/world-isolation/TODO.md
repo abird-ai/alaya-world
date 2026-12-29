@@ -342,6 +342,14 @@ typing stopped only the comparison launch. A mock companion reply survived
 a refused Solo replacement; successful retry retired the old request.
 No model, PR or submission.
 
+World dev.159: [check a returned PR](../../../docs/PREVIEW.md#check-a-pull-request-against-my-patch).
+Both type checks, 13 registrations, 146 tests and four profiles passed.
+L5 Chromium, simulated GitHub: matched a two-file Singapore patch and
+refused a same-size amendment in the same Solo walk. A late main check
+did not overwrite the result. At 375 px, cancellation, retry and declining
+an amended PR preserved the draft without leaving a stale link. No real PR,
+submission or approval.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

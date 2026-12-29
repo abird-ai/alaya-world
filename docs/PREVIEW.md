@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.158 checkout,
+**Local only, not public Build.** Use a trusted World dev.159 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -542,6 +542,33 @@ and **Copy description** copy only their respective fields. If denied,
 select and copy manually. Copy before rebuilding, undoing, replacing
 or clearing the draft. **Compare your branch on GitHub** opens the upstream
 compare page. Build doesn't send the patch, post the text or open a PR.
+
+### Check a pull request against my patch
+
+Did someone send you a PR link after you shared your patch? Keep your
+current walk and draft open. In a private dev.159 workspace:
+
+1. Start from a public GitHub project at the registered upstream’s exact
+   `main` revision. Build your edits and inspect the patch.
+2. Choose **Prepare for review → Check a pull request against my patch**.
+   Paste the public `https://github.com/owner/repo/pull/123` link for
+   that upstream. Pasting alone reads nothing.
+3. Choose **Check pull request**. Build reads public metadata and changed
+   files anonymously. It compares the PR with the **last successful patch**,
+   not unbuilt text. It never sends your patch, title or description.
+
+The PR must be open, target `main` and contain one commit directly on
+your starting revision. The head can come from upstream or a direct
+public fork. Build checks both trees, all changed paths, modes and exact
+file bytes, including whitespace. It rechecks the PR and both branch
+tips. Cancel or retry without replacing your project.
+
+A match shows both commit IDs and a GitHub link for 60 seconds.
+Starting another PR, branch or update check clears the old result.
+Check again if the PR changes. This checks source, not a fresh build,
+approval or publication. No reviewer note is made from this check.
+To [review the PR itself](#open-a-public-pull-request), save your work
+first, then open the PR as a project instead.
 
 ### Check a pushed branch
 

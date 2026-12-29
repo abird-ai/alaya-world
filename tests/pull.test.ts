@@ -1,5 +1,5 @@
 import {expect, spyOn, test} from 'bun:test';
-import {checkPull, openGitHub} from '../workbench/github.ts';
+import {checkPull, openGitHub, verifyPull} from '../workbench/github.ts';
 import {example, json, manifest, regions} from '../workbench/sources.ts';
 
 const http: {fetch(url: string, init?: RequestInit): Promise<Response>} = globalThis;
@@ -9,32 +9,33 @@ const url = upstream + '/pull/7', branch = 'review/orchard', signal = new AbortC
 const base = 'a'.repeat(40), head = 'b'.repeat(40), root = 'c'.repeat(40), amendment = 'd'.repeat(40);
 const sg = regions.find(region => region.id === 'earth/sg')!, region = json(manifest(sg));
 const path = 'districts/orchard/court.json', court = json(example(sg));
+const revised = json({...example(sg), paving: ['#123456', '#654321']});
 const ref = (name: string, sha: string) => ({ref: 'refs/heads/' + name, object: {type: 'commit', sha}});
 const blob = (path: string, text: string, sha: string) => ({path, type: 'blob', mode: '100644', size: Buffer.byteLength(text), sha});
 
-function github(name = fork) {
+function github(name = fork, proposed = court) {
   const main = {id: 1, full_name: origin, private: false, fork: false, default_branch: 'main'};
   const topic = name === origin ? main : {...main, id: 2, full_name: name, fork: true};
   const repo = {...topic, parent: {id: main.id, full_name: origin}};
   const pull = {number: 7, id: 70, html_url: url, merged: false, state: 'open', merge_commit_sha: 'e'.repeat(40),
     base: {ref: 'main', sha: base, repo: main}, head: {ref: branch, sha: head, repo: topic as typeof main | null}};
   const target = ref('main', base), source = ref(branch, head);
-  const routes = new Map<string, unknown>([
-    [api + origin + '/pulls/7', pull], [api + origin + '/git/ref/heads/main', target],
-    [api + name + '/git/ref/heads/' + branch, source],
-  ]);
+  const pullUrl = api + origin + '/pulls/7', mainUrl = api + origin + '/git/ref/heads/main';
+  const topicUrl = api + name + '/git/ref/heads/' + branch;
+  const routes = new Map<string, unknown>([[pullUrl, pull], [mainUrl, target], [topicUrl, source]]);
   if (topic.fork) routes.set(api + name, repo);
-  function pin(sha: string, tree: string, text: string) {
-    const raw = `https://raw.githubusercontent.com/${name}/${sha}/`;
-    routes.set(api + name + '/commits?per_page=1&sha=' + sha, [{sha, commit: {tree: {sha: tree}}}]);
-    routes.set(api + name + '/git/trees/' + tree + '?recursive=1', {sha: tree, truncated: false, tree: [
-      blob('region.json', region, '1'.repeat(40)), blob(path, text, tree.slice(0, 39) + '2'),
-      blob('library/unused/model.json', '{}', '3'.repeat(40)),
+  function pin(sha: string, tree: string, text: string, project = name) {
+    const raw = `https://raw.githubusercontent.com/${project}/${sha}/`;
+    const unused = blob('library/unused/model.json', '{}', '3'.repeat(40));
+    routes.set(api + project + '/commits?per_page=1&sha=' + sha, [{sha, commit: {tree: {sha: tree}}}]);
+    routes.set(api + project + '/git/trees/' + tree + '?recursive=1', {sha: tree, truncated: false, tree: [
+      blob('region.json', region, '1'.repeat(40)), blob(path, text, tree.slice(0, 39) + '2'), unused,
     ]});
     routes.set(raw + 'region.json', region);
     routes.set(raw + path, text);
+    return {raw: raw + path, unused};
   }
-  pin(head, root, court);
+  const after = pin(head, root, proposed);
   function offline(afterCourt?: () => void) {
     return spyOn(http, 'fetch').mockImplementation(async (address, options) => {
       const body = routes.get(address);
@@ -53,7 +54,7 @@ function github(name = fork) {
       return address;
     });
   }
-  return {pull, repo, target, source, routes, pin, offline, reads};
+  return {pull, repo, target, source, routes, pin, after, offline, reads, status: [pullUrl, mainUrl, topicUrl]};
 }
 
 test('open only the pinned fork head, then fetch an amendment only on explicit reopen', async () => {
@@ -75,7 +76,6 @@ test('open only the pinned fork head, then fetch an amendment only on explicit r
   expect(await checkPull(pull, signal)).toBe('amended');
   git.source.object.sha = amendment;
   for (const address of git.reads(requests.mock.calls)) expect(address).not.toMatch(/commits|trees|raw\.githubusercontent/);
-  const revised = json({...example(sg), paving: ['#123456', '#654321']});
   git.pin(amendment, 'f'.repeat(40), revised);
   const reopened = await openGitHub(url, signal);
   expect(reopened.revision).toBe(amendment);
@@ -148,4 +148,75 @@ test('refuse closed pulls, deleted heads and forks with a different parent ident
   unrelated.repo.parent.id = 99;
   hidden.repo.private = true;
   for (const git of [closed, deleted, unrelated, hidden]) await refused(git);
+});
+
+function review(name = fork) {
+  const git = github(name, revised), tree = 'f'.repeat(40);
+  const before = git.pin(base, tree, court, origin);
+  const topic = {sha: head, tree: {sha: root}, parents: [{sha: base}]};
+  git.routes.set(api + origin + '/git/commits/' + base, {sha: base, tree: {sha: tree}, parents: []});
+  git.routes.set(api + name + '/git/commits/' + head, topic);
+  const changes = new Map([[path, {before: court, after: new File([revised], 'court.json')}]]);
+  const input = {upstream, revision: base, tree, url, changes};
+  return {...git, input, topic, before};
+}
+
+test('check the PR and both refs before and after matching the patch on upstream or a renamed fork', async () => {
+  for (const name of [origin, fork]) {
+    const git = review(name);
+    using requests = git.offline();
+    expect(await verifyPull(git.input, signal)).toEqual({url, number: 7, id: 70, base, head, branch,
+      upstream, upstreamId: 1, repository: site + name, repositoryId: name === origin ? 1 : 2});
+    const urls = git.reads(requests.mock.calls);
+    if (name === fork) expect(urls).toContain(api + fork);
+    for (const {raw} of [git.before, git.after]) {
+      expect(urls).toContain(raw);
+      for (const check of git.status) {
+        expect(urls.indexOf(check)).toBeLessThan(urls.indexOf(raw));
+        expect(urls.lastIndexOf(check)).toBeGreaterThan(urls.indexOf(raw));
+      }
+    }
+  }
+});
+
+test('refuse a non-PR link, a different registered upstream or no reviewed edits without reads', async () => {
+  const git = review(), {input} = git;
+  using requests = git.offline();
+  const other = regions.find(region => region.id === 'earth/us')!.repository;
+  for (const invalid of [{...input, url: upstream + '/tree/' + branch}, {...input, upstream: other},
+    {...input, changes: new Map()}])
+    await expect(verifyPull(invalid, signal)).rejects.toThrow();
+  expect(requests).not.toHaveBeenCalled();
+});
+
+async function mismatch(git: ReturnType<typeof review>, afterCourt?: () => void) {
+  using requests = git.offline(afterCourt);
+  await expect(verifyPull(git.input, signal)).rejects.toThrow();
+  git.reads(requests.mock.calls);
+}
+
+test('require the exact original commit and tree, a direct child and only the reviewed bytes', async () => {
+  const stale = review(), changed = review(), indirect = review(), whitespace = review(), extra = review();
+  stale.input.revision = amendment;
+  changed.input.tree = amendment;
+  indirect.topic.parents[0].sha = amendment;
+  whitespace.routes.set(whitespace.after.raw, revised.replace('\n', ' '));
+  extra.after.unused.sha = '4'.repeat(40);
+  for (const git of [stale, changed, indirect, whitespace, extra]) await mismatch(git);
+});
+
+test('refuse PR amendments, replacement or either stale ref during verification', async () => {
+  const amended = review(), replaced = review(), main = review(), topic = review(), detached = review();
+  await mismatch(detached, () => { detached.repo.parent.id = 99; });
+  await mismatch(amended, () => { amended.pull.head.sha = amendment; });
+  await mismatch(replaced, () => { replaced.pull.id = 71; });
+  await mismatch(main, () => { main.target.object.sha = amendment; });
+  await mismatch(topic, () => { topic.source.object.sha = amendment; });
+});
+
+test('propagate cancellation during the pinned PR reads', async () => {
+  const git = review(), stop = new AbortController(), reason = Error('Cancelled');
+  using requests = git.offline(() => stop.abort(reason));
+  await expect(verifyPull(git.input, stop.signal)).rejects.toBe(reason);
+  expect(git.reads(requests.mock.calls).at(-1)).toBe(git.before.raw);
 });

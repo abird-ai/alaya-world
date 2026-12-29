@@ -3,7 +3,7 @@ import {agentBrief} from './brief.ts';
 import type {BuildResult} from './compile.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {folderSaves} from './folder-saves.ts';
-import {openGitHub, reviewLink, type Branch, type Pull} from './github.ts';
+import {openGitHub, reviewLink, sameRevision, type Branch, type Pull} from './github.ts';
 import {compareLayout, type Comparison} from './incoming.ts';
 import {noteLimit, parseNote, type LayoutNote} from './note.ts';
 import {revisionStatus} from './revision.ts';
@@ -270,12 +270,12 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   let revisionCheck: AbortController | undefined, info: ReturnType<typeof revisionStatus> | undefined;
   let author: ReturnType<typeof reviewChanges> | undefined;
   const revision = () => project?.pull ?? project?.topic;
-  function invalidateLink(input: string) {
+  function invalidateLink(input: string, observed?: Pull | Branch) {
     // A malformed note can still identify which previous check to retire. Never open a prefix.
     const url = input.split('\n', 1)[0].replace(/\/$/, '');
     const previous = revision();
-    if (previous && reviewLink(previous) === url) info?.invalidate();
-    author?.invalidateLink?.(url);
+    if (previous && reviewLink(previous) === url && (!observed || !sameRevision(previous, observed))) info?.invalidate();
+    author?.invalidateLink(url, observed);
   }
   function refreshBase() {
     const comparison = info?.comparison;
@@ -420,13 +420,15 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
         {snapshot: await repository(source)};
       if (!current()) return;
       let review: Comparison | undefined;
+      const {pull, topic, tree}: Project = next;
+      const observed = pull ?? topic;
       if (note) {
-        const revision = 'tree' in next && (next.pull ?? next.topic);
-        if (!revision || !next.tree) throw Error('Expected a branch or pull request for this note.');
+        if (!observed || !tree) throw Error('Expected a branch or pull request for this note.');
         name.textContent = 'Comparing both public builds with the shared note…';
-        review = await compareLayout(revision, next.snapshot, next.tree, request.signal, note);
+        review = await compareLayout(observed, next.snapshot, tree, request.signal, note);
         if (!current()) return;
       }
+      if (observed) invalidateLink(input, observed);
       if (visit) {
         name.textContent = 'Checking ' + placeName(visit.city) + '…';
         cancel.hidden = false;

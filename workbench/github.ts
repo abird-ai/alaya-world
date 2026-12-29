@@ -197,8 +197,10 @@ async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) =
   }
 }
 
+type PullTarget = Pick<Pull, 'upstream' | 'number'>;
+
 // Match the original spelling, before any trimming or URL normalization.
-function reviewAddress(input: string): Pick<Pull, 'upstream' | 'number'> | Pick<Branch, 'repository' | 'branch'> | undefined {
+function reviewAddress(input: string): PullTarget | Pick<Branch, 'repository' | 'branch'> | undefined {
   const match = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/pull\/([1-9]\d{0,15})\/?$/.exec(input);
   if (match) return {upstream: match[1], number: Number(match[2])};
   const link = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/tree\/(.+?)\/?$/.exec(input);
@@ -227,9 +229,7 @@ export async function openGitHub(input: string, signal: AbortSignal, expected?: 
   signal.throwIfAborted();
   const target = reviewAddress(input);
   if (target && 'number' in target) return withDeadline(signal, async active => {
-    const pull = await readPull(target, active);
-    if (pull === 'closed') throw Error('This pull request is closed or merged.');
-    if (pull === 'retargeted') throw Error('Choose a pull request targeting the registered upstream’s main branch.');
+    const pull = await openPull(target, active);
     checkRevision(expected, pull.head, pull.base);
     const result = await open(unpinned(pull.repository), pull.head, active, pull.upstream);
     if (await pullStatus(pull, active) !== 'unchanged')
@@ -308,6 +308,15 @@ export interface Pull {
   branch: string; base: string; head: string;
 }
 
+// Reopening a public link may observe a different revision before the user
+// decides whether to replace the draft.
+export function sameRevision(a: Branch | Pull, b: Branch | Pull) {
+  if (a.repository !== b.repository || a.branch !== b.branch) return false;
+  if ('revision' in a) return 'revision' in b && a.revision === b.revision;
+  return 'id' in b && a.url === b.url && a.id === b.id && a.repositoryId === b.repositoryId &&
+    a.upstreamId === b.upstreamId && a.base === b.base && a.head === b.head;
+}
+
 // Only emit links the public project reader will reopen as the same kind of review.
 export function reviewLink(source: Pull | Pick<Branch, 'repository' | 'branch'>) {
   if ('number' in source) return source.url;
@@ -324,13 +333,24 @@ function pullRef(value: unknown) {
   return {name: unpinned(site + value.repo.full_name), id: value.repo.id, branch: value.ref, sha: value.sha};
 }
 
-async function readPull(target: Pick<Pull, 'upstream' | 'number'> | Pull,
-  signal: AbortSignal): Promise<Pull | 'closed' | 'retargeted'> {
-  const {upstream, number} = target;
-  if (!positive(number) || !regions.some(region => region.repository === upstream && region.branch === 'main'))
-    throw Error('Use the exact pull request URL of a registered upstream repository.');
+function registeredPull({upstream, number}: PullTarget) {
+  if (positive(number) && regions.some(region => region.repository === upstream && region.branch === 'main'))
+    return {upstream, number, url: `${upstream}/pull/${number}`};
+}
+
+export function pullAddress(upstream: string, url: string) {
+  if (typeof url !== 'string') return;
+  const target = reviewAddress(url);
+  if (target && 'number' in target && target.upstream === upstream) return registeredPull(target);
+}
+
+async function readPull(target: PullTarget | Pull, signal: AbortSignal): Promise<Pull | 'closed' | 'retargeted'> {
+  const address = registeredPull(target);
+  if (!address) throw Error('Use the exact pull request URL of a registered upstream repository.');
+  const {upstream, number} = address;
   const data = await metadata(`${api}${unpinned(upstream)}/pulls/${number}`, 256 * 1024, signal);
-  if (!record(data) || data.number !== number || !positive(data.id) || typeof data.merged !== 'boolean' ||
+  if (!record(data) || data.number !== number || !positive(data.id) ||
+      (data.html_url !== undefined && data.html_url !== address.url) || typeof data.merged !== 'boolean' ||
       (data.state !== 'open' && data.state !== 'closed'))
     throw Error('Could not verify the GitHub pull request.');
   const base = pullRef(data.base);
@@ -355,18 +375,22 @@ async function readPull(target: Pick<Pull, 'upstream' | 'number'> | Pull,
         (fork.parent.private !== undefined && fork.parent.private !== false))
       throw Error('Expected a direct public fork of the registered upstream.');
   }
-  return {url: `${upstream}/pull/${number}`, number, id: data.id, upstream, upstreamId: base.id,
-    repository, repositoryId: head.id, branch: head.branch, base: base.sha, head: head.sha};
+  return {...address, id: data.id, upstreamId: base.id, repository, repositoryId: head.id,
+    branch: head.branch, base: base.sha, head: head.sha};
+}
+
+async function openPull(target: PullTarget, signal: AbortSignal) {
+  const pull = await readPull(target, signal);
+  if (pull === 'closed') throw Error('This pull request is closed or merged.');
+  if (pull === 'retargeted') throw Error('Choose a pull request targeting the registered upstream’s main branch.');
+  return pull;
 }
 
 async function pullStatus(pull: Pull, signal: AbortSignal): Promise<PullStatus> {
   const current = await readPull(pull, signal);
   signal.throwIfAborted();
   if (typeof current === 'string') return current;
-  const [head, base] = await Promise.all([
-    branchHead(unpinned(current.repository), current.branch, signal),
-    branchHead(unpinned(current.upstream), 'main', signal),
-  ]);
+  const [base, head] = await branchRefs(unpinned(current.upstream), unpinned(current.repository), current.branch, signal);
   signal.throwIfAborted();
   // Either observation can lead the other while GitHub updates the PR.
   const amended = current.head !== pull.head || head !== pull.head;
@@ -404,12 +428,14 @@ function branchRefs(upstream: string, name: string, branch: string, signal: Abor
 }
 
 async function sourceChanges(upstream: string, base: string, name: string, head: string,
-  signal: AbortSignal, expectedTree?: string) {
+  signal: AbortSignal, expected: {base?: string; head?: string} = {}) {
   if (head === base) throw Error('The review branch has no commit beyond main.');
   const [original, proposed] = await Promise.all([
     commitRoot(upstream, base, signal), commitRoot(name, head, signal, base),
   ]);
-  if (expectedTree !== undefined && proposed !== expectedTree)
+  if (expected.base !== undefined && original !== expected.base)
+    throw Error('The upstream main tree differs from the opened project. Reopen main and review the edits again.');
+  if (expected.head !== undefined && proposed !== expected.head)
     throw Error('The head tree differs from the opened project. Reopen the branch or pull request.');
   if (original === proposed) throw Error('The review commit contains no changes.');
   const [before, after] = await Promise.all([tree(upstream, original, signal), tree(name, proposed, signal)]);
@@ -474,7 +500,7 @@ export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapsho
     }
     const base = await currentBase();
     if (expectedBase !== undefined && base !== expectedBase) throw Error(baseChanged);
-    const {changes, beforeTree} = await sourceChanges(upstream, base, name, head, active, headTree);
+    const {changes, beforeTree} = await sourceChanges(upstream, base, name, head, active, {head: headTree});
     const paired = changes.length === 2;
     if (paired && changes[1].path.endsWith('/city.json')) changes.reverse();
     const [primary, partner] = changes;
@@ -518,10 +544,14 @@ export interface ReviewSource extends ReviewInputs {
   repository: string; revision: string; tree: string;
 }
 
+function checkSourcePin(revision: string, tree: string) {
+  if (!sha(revision) || !sha(tree)) throw Error('Expected the full GitHub commit and source tree IDs.');
+}
+
 export async function reopenReview(input: ReviewSource, signal: AbortSignal) {
   signal.throwIfAborted();
   const {revision, tree} = input, name = unpinned(input.repository);
-  if (!sha(revision) || !sha(tree)) throw Error('Expected the full GitHub commit and source tree IDs.');
+  checkSourcePin(revision, tree);
   const check = reviewOriginals(input);
   return withDeadline(signal, async active => {
     const remote = await openSource(name, revision, active, tree);
@@ -529,26 +559,17 @@ export async function reopenReview(input: ReviewSource, signal: AbortSignal) {
   });
 }
 
-export async function verifyBranch(input: {
-  upstream: string; revision: string; repository: string; branch: string; changes: ReadonlyMap<string, Change>;
-}, signal: AbortSignal): Promise<{head: string; compare: string}> {
-  signal.throwIfAborted();
-  const {revision, branch, upstream} = input, base = unpinned(upstream), name = unpinned(input.repository);
-  const [owner, repo] = name.split('/');
-  if (repo !== base.split('/')[1]) throw Error('Use a fork with the same repository name as upstream.');
-  if (!sha(revision)) throw Error('Open a GitHub project at a full commit ID before checking a branch.');
-  if (typeof branch !== 'string' || branch.length > 100 || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(branch) || branch === 'main')
-    throw Error('Choose a branch other than main. Use up to 100 letters, digits, hyphens or underscores, with / between parts.');
-  const files = reviewFiles(input.changes);
-  return withDeadline(signal, async active => {
-    if (branch === await checkRepository(name, base, active)) throw Error('Choose a review branch, not the default branch.');
-    async function refs() {
-      const [main, head] = await branchRefs(base, name, branch, active);
-      if (main !== revision) throw Error('Upstream main differs from the opened revision. Reopen main and review the edits again.');
-      return head;
-    }
-    const head = await refs();
-    const {changes} = await sourceChanges(base, revision, name, head, active);
+async function reviewHead(base: string, revision: string, name: string, branch: string, signal: AbortSignal) {
+  const [main, head] = await branchRefs(base, name, branch, signal);
+  if (main !== revision) throw Error('Upstream main differs from the opened revision. Reopen main and review the edits again.');
+  return head;
+}
+
+// Pin the successful edits before the first GitHub read.
+function reviewEdits(base: string, revision: string, edits: ReadonlyMap<string, Change>, tree?: string) {
+  const files = reviewFiles(edits);
+  return async (name: string, head: string, active: AbortSignal) => {
+    const {changes} = await sourceChanges(base, revision, name, head, active, {base: tree});
     if (changes.length !== files.size) throw Error('The branch does not match the set of reviewed edits.');
     for (const {path, before, after} of changes) {
       const edit = files.get(path);
@@ -566,6 +587,46 @@ export async function verifyBranch(input: {
       if (equal(start, end) || !equal(end, new Uint8Array(await after.arrayBuffer())))
         throw Error('The branch does not contain the exact edited file: ' + path);
     });
+  };
+}
+
+export async function verifyPull(input: {
+  upstream: string; revision: string; tree: string; url: string; changes: ReadonlyMap<string, Change>;
+}, signal: AbortSignal): Promise<Pull> {
+  signal.throwIfAborted();
+  const {upstream, revision, tree, url} = input, target = pullAddress(upstream, url);
+  if (!target) throw Error('Use the exact pull request URL for this project’s registered upstream.');
+  checkSourcePin(revision, tree);
+  const base = unpinned(upstream), verify = reviewEdits(base, revision, input.changes, tree);
+  return withDeadline(signal, async active => {
+    const pull = await openPull(target, active);
+    if (pull.base !== revision) throw Error('The pull request base differs from the opened revision. Reopen main and review the edits again.');
+    const name = unpinned(pull.repository);
+    const changed = 'The pull request or one of its branches changed during verification. Check it again.';
+    if (await reviewHead(base, revision, name, pull.branch, active) !== pull.head) throw Error(changed);
+    await verify(name, pull.head, active);
+    if (await pullStatus(pull, active) !== 'unchanged') throw Error(changed);
+    active.throwIfAborted();
+    return pull;
+  });
+}
+
+export async function verifyBranch(input: {
+  upstream: string; revision: string; repository: string; branch: string; changes: ReadonlyMap<string, Change>;
+}, signal: AbortSignal): Promise<{head: string; compare: string}> {
+  signal.throwIfAborted();
+  const {revision, branch, upstream} = input, base = unpinned(upstream), name = unpinned(input.repository);
+  const [owner, repo] = name.split('/');
+  if (repo !== base.split('/')[1]) throw Error('Use a fork with the same repository name as upstream.');
+  if (!sha(revision)) throw Error('Open a GitHub project at a full commit ID before checking a branch.');
+  if (typeof branch !== 'string' || branch.length > 100 || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(branch) || branch === 'main')
+    throw Error('Choose a branch other than main. Use up to 100 letters, digits, hyphens or underscores, with / between parts.');
+  const verify = reviewEdits(base, revision, input.changes);
+  return withDeadline(signal, async active => {
+    if (branch === await checkRepository(name, base, active)) throw Error('Choose a review branch, not the default branch.');
+    const refs = () => reviewHead(base, revision, name, branch, active);
+    const head = await refs();
+    await verify(name, head, active);
     if (await refs() !== head) throw Error('The review branch moved during verification. Check it again.');
     active.throwIfAborted();
     const target = name === base ? branch : owner + ':' + branch;
