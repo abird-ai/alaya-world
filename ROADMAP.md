@@ -241,6 +241,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   for a reviewed colour suggestion. Stop, reject or refine before applying.
   Check public GitHub revisions and prepare an editable PR title and description.
   No provider credentials, file access through MCP, Git writes or submission.
+- [~] [Exact branch handoff](docs/PREVIEW.md#check-a-pushed-branch):
+  match a single public topic commit to the successful source patch before
+  opening GitHub. Real PR, amendment and independent replay still open.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

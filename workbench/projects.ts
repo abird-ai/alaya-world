@@ -189,8 +189,10 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     }, agent);
     el('editor').append(brief.panel);
     if (!patch.size) return;
+    // Freeze only the byte pairs that contributed a hunk to this exact patch.
+    const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
     checking = new AbortController();
-    review.append(reviewChanges({...context, patch, signal: checking.signal,
+    review.append(reviewChanges({...context, changes, patch, signal: checking.signal,
       repository: project?.repository, revision: project?.revision}));
     const disk = local;
     if (!disk) return;

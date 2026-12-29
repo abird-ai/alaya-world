@@ -1,4 +1,4 @@
-import {githubHead} from './github.ts';
+import {githubHead, verifyBranch} from './github.ts';
 
 let nextReview = 0;
 
@@ -10,12 +10,26 @@ function disclosure(title: string) {
   return details;
 }
 
+function field(panel: HTMLElement, hint: HTMLElement, name: string, control: HTMLInputElement | HTMLTextAreaElement) {
+  const label = document.createElement('label');
+  label.htmlFor = control.id;
+  label.textContent = name;
+  control.setAttribute('aria-describedby', hint.id);
+  control.autocomplete = 'off';
+  control.spellcheck = control.translate = false;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'pickers';
+  wrapper.append(control);
+  panel.append(label, wrapper);
+}
+
 interface Review {
   region: string; district: string; root: string; paths: string[]; patch: Blob;
+  changes: ReadonlyMap<string, {before: string; after: File}>;
   repository?: string; revision?: string; upstream: string; branch: string; signal: AbortSignal;
 }
 
-function updateCheck({repository, revision, upstream, branch, signal}: Review, id: string) {
+function updateCheck({repository, revision, upstream, branch, signal}: Review, id: string, invalidate?: () => void) {
   if (!repository || !revision) return [];
   const targets: {label: string; repository: string; branch?: string}[] = [
     {label: `Current destination (${branch})`, repository: upstream, branch},
@@ -37,6 +51,7 @@ function updateCheck({repository, revision, upstream, branch, signal}: Review, i
   current.textContent = targets.map(({label}) => `${label}: unknown (not checked)`).join('\n');
   check.addEventListener('click', async () => {
     if (check.hasAttribute('aria-disabled') || !check.isConnected) return;
+    invalidate?.();
     check.setAttribute('aria-disabled', 'true'); // Keep keyboard focus for retry.
     current.textContent = 'Checking current revisions on GitHub…';
     const results = await Promise.allSettled(targets.map(target => githubHead(target.repository, target.branch, signal)));
@@ -54,6 +69,133 @@ function updateCheck({repository, revision, upstream, branch, signal}: Review, i
     check.removeAttribute('aria-disabled');
   }, {signal});
   return [help, check, current];
+}
+
+function branchCheck({repository, revision, upstream, branch, patch, changes, signal}: Review, id: string) {
+  const site = 'https://github.com/';
+  if (!repository?.startsWith(site) || !upstream.startsWith(site) || branch !== 'main' ||
+      !revision || !/^[a-f0-9]{40}$/.test(revision) || !patch.size || !changes.size) return;
+
+  const panel = disclosure('Verify a pushed branch');
+  const help = document.createElement('p');
+  help.id = id + '-branch';
+  const destination = upstream.slice(site.length);
+  help.textContent = `Use a branch already pushed to ${destination} or a direct public fork with the same repository name. ` +
+    'It must be one commit ahead of the pinned main revision and match this patch exactly.';
+  panel.append(help);
+  const repo = document.createElement('input'), topic = document.createElement('input');
+  repo.id = 'branchRepo';
+  repo.value = repository.slice(site.length);
+  repo.pattern = String.raw`[A-Za-z0-9\-]+/[A-Za-z0-9_.\-]+`;
+  topic.id = 'branchName';
+  for (const input of [repo, topic]) {
+    input.required = true;
+    input.autocapitalize = 'none';
+    input.setAttribute('autocorrect', 'off');
+  }
+  field(panel, help, 'Public repository (owner/repo)', repo);
+  field(panel, help, 'Topic branch', topic);
+  const scope = document.createElement('p');
+  scope.id = id + '-scope';
+  const buttons = document.createElement('div');
+  buttons.className = 'pickers';
+  const verify = document.createElement('button'), cancel = document.createElement('button');
+  verify.id = 'verifyBranch';
+  verify.setAttribute('aria-describedby', scope.id);
+  cancel.id = 'cancelBranch';
+  cancel.textContent = 'Cancel verification';
+  verify.type = cancel.type = 'button';
+  verify.className = cancel.className = 'secondary';
+  buttons.append(verify, cancel);
+  const status = document.createElement('p');
+  status.id = 'branchStatus';
+  status.setAttribute('role', 'status');
+  status.setAttribute('data-value', '');
+  const link = document.createElement('a');
+  link.id = 'openComparison';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'Open comparison on GitHub ↗';
+  panel.append(scope, buttons, status, link);
+
+  let active: AbortController | undefined, timer: number | undefined;
+  function idle() {
+    verify.textContent = 'Verify branch';
+    if (!signal.aborted && (document.activeElement === cancel || document.activeElement === link)) verify.focus();
+    cancel.hidden = true;
+  }
+  function invalidate(message = '') {
+    active?.abort();
+    active = undefined;
+    window.clearTimeout(timer);
+    idle();
+    link.hidden = true;
+    link.removeAttribute('href');
+    status.textContent = message;
+  }
+  function selection() {
+    invalidate();
+    scope.textContent = `${repo.value || 'owner/repo'}:${topic.value || 'branch'} → ${destination}:main. ` +
+      'Verification reads public metadata and changed files from GitHub. No uploads, writes or authentication.';
+  }
+  selection();
+  for (const input of [repo, topic]) {
+    input.addEventListener('input', selection, {signal});
+    input.addEventListener('change', selection, {signal});
+  }
+  signal.addEventListener('abort', () => invalidate(), {once: true});
+  cancel.addEventListener('click', () => invalidate('Verification cancelled.'), {signal});
+  verify.addEventListener('click', async () => {
+    if (!panel.isConnected) return;
+    selection();
+    if (!repo.reportValidity() || !topic.reportValidity()) {
+      status.textContent = 'Enter a public owner/repo and a topic branch.';
+      return;
+    }
+    const ownerRepo = repo.value, branch = topic.value;
+    const request = active = new AbortController();
+    function current() {
+      if (active !== request || !panel.isConnected) return false;
+      if (repo.value === ownerRepo && topic.value === branch) return true;
+      selection(); // Values can change without an input event.
+      return false;
+    }
+    verify.textContent = 'Restart verification';
+    cancel.hidden = false;
+    status.textContent = 'Checking the pushed branch on GitHub…';
+    try {
+      const {head, compare} = await verifyBranch({
+        upstream, revision, repository: site + ownerRepo, branch, changes,
+      }, request.signal);
+      if (!current()) return;
+      if (!compare.startsWith(upstream + '/compare/') || new URL(compare).search !== '?expand=1' || compare.includes('#'))
+        throw Error('Unexpected GitHub comparison link.');
+      idle();
+      status.textContent = 'Verified: the commit matches this patch.\n' +
+        `Base: ${destination}:main @ ${revision}\nHead: ${ownerRepo}:${branch} @ ${head}\n` +
+        'Branches can move. Check both commits and the diff on GitHub. Copy the title and description manually. ' +
+        'Nothing is submitted or approved. This link expires in 60 seconds.';
+      const expires = Date.now() + 60000;
+      const expire = () => {
+        if (active === request) invalidate('Comparison expired. Verify the branch again.');
+      };
+      timer = window.setTimeout(expire, 60000);
+      // Background tabs can delay the expiry timer.
+      const guard = (event: Event) => {
+        if (current() && Date.now() < expires) return;
+        event.preventDefault();
+        expire();
+      };
+      for (const type of ['click', 'auxclick', 'contextmenu']) link.addEventListener(type, guard, {signal: request.signal});
+      link.href = compare;
+      link.hidden = false;
+    } catch (error) {
+      if (!current()) return;
+      const reason = error instanceof Error ? error.message : 'Could not verify the branch.';
+      invalidate(reason + ' Choose Verify branch to retry.');
+    }
+  }, {signal});
+  return {panel, invalidate};
 }
 
 export function reviewChanges(input: Review): HTMLElement {
@@ -96,18 +238,6 @@ export function reviewChanges(input: Review): HTMLElement {
   hint.id = id + '-hint';
   hint.textContent = 'Edit and copy the title and description before rebuilding or clearing the draft. Nothing is posted here.';
   prepare.append(hint);
-  function field(name: string, control: HTMLInputElement | HTMLTextAreaElement) {
-    const label = document.createElement('label');
-    label.htmlFor = control.id;
-    label.textContent = name;
-    control.setAttribute('aria-describedby', hint.id);
-    control.autocomplete = 'off';
-    control.spellcheck = control.translate = false;
-    const wrapper = document.createElement('div');
-    wrapper.className = 'pickers';
-    wrapper.append(control);
-    prepare.append(label, wrapper);
-  }
   const title = document.createElement('input');
   title.type = 'text';
   title.id = id + '-title';
@@ -129,8 +259,10 @@ Source files:
 - [ ] Credit: [authors and original sources]
 - [ ] Licence: [terms and permission to redistribute]
 - [ ] Testing: [what you checked, results and what remains unverified]`;
-  field('Pull request title', title);
-  field('Pull request description', draft);
-  panel.append(warning, view, origin, ...updateCheck(input, id), prepare);
+  field(prepare, hint, 'Pull request title', title);
+  field(prepare, hint, 'Pull request description', draft);
+  const pushed = branchCheck(input, id);
+  panel.append(warning, view, origin, ...updateCheck(input, id, pushed?.invalidate), prepare);
+  if (pushed) panel.append(pushed.panel);
   return panel;
 }

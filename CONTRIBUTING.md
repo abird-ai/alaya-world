@@ -54,8 +54,9 @@ proposal. Discuss new areas and shared boundaries with the regional owner first.
 5. Inspect the exact patch. With public GitHub projects, **Check for updates**
    compares commit IDs, not mergeability. Copy the PR title and description
    before rebuilding. Nothing is posted. Check the diff on disk and rebuild.
-   Commit source, not the compiled download. Compare your branch with
-   regional `main` and open the PR yourself. If you lack access,
+   Commit source, not the compiled download. If you push a public topic
+   branch, [check it against your patch](docs/PREVIEW.md#check-a-pushed-branch).
+   Compare with regional `main` and open the PR yourself. If you lack access,
    [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
    without attaching private source.
 

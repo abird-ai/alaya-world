@@ -158,6 +158,14 @@ Anonymous GitHub checks matched Singapore and US main; simulated fork
 divergence, rate limit, retry and stale response after undo passed.
 No model, provider, Git mutation, PR submission or public activation tested.
 
+World dev.135: [check a pushed branch](../../../docs/PREVIEW.md#check-a-pushed-branch).
+Chromium reproduced the exact Singapore paving edit from public main and
+matched its 454-byte patch against the existing one-commit review branch.
+Changing the branch retired the link. Simulated public fork, cancellation
+and same-size replacement refusal passed. Both type checks, 13 registrations
+and 98 tests passed. Comparison link inspected, not followed; no PR,
+independent decision or publication.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

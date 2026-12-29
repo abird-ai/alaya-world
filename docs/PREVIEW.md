@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.134 checkout,
+**Local only, not public Build.** Use a trusted World dev.135 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -226,6 +226,29 @@ dev.134, the title too). Confirm the base, add credits, licence and checks,
 then copy the text before rebuilding or clearing. **Compare your branch on
 GitHub** opens the upstream compare page. The workspace doesn't send the
 patch, post the text or open a PR for you.
+
+### Check a pushed branch
+
+In a dev.135 private workspace, start at the exact public upstream `main`
+commit. Edit, build and review the patch. If you want to share it, use
+your own Git tools to apply it to a clean copy, test it, then commit and
+push **one** topic commit to the public repository or a direct public
+fork with the same repository name. Never push directly to `main`.
+
+1. Choose **Submit for review → Verify a pushed branch**. Enter the
+   public `owner/repo` and topic branch. **Verify branch** reads public
+   metadata and the changed files, not your credentials or private files.
+2. Build checks both branch tips, parentage, the complete trees and exact
+   source bytes. A moved base, extra change or unavailable comparison
+   leaves the patch available. Recheck on a fresh base if needed.
+3. **Open comparison on GitHub** opens a short-lived link, not a PR.
+   Branches can still move. Match both commit IDs and inspect the diff on
+   GitHub. Check for an existing PR before starting one. Copy the reviewed
+   title and description yourself; neither is in the link. Only submit
+   from GitHub if you intend to publish the contribution for review.
+
+Local projects and other branch arrangements still use manual comparison.
+A matching patch is not a review of rights, quality or release eligibility.
 
 ## Walk a city edit
 

@@ -17,6 +17,12 @@ function project(input: string) {
   return {name, pin: match?.[2]?.toLowerCase()};
 }
 
+function unpinned(input: string) {
+  const {name, pin} = project(input);
+  if (pin || input !== site + name) throw Error('Expected an unpinned https://github.com/owner/repo URL.');
+  return name;
+}
+
 async function read(url: string, limit: number, signal: AbortSignal) {
   signal.throwIfAborted();
   const response = await fetch(url, {signal, mode: 'cors', credentials: 'omit', redirect: 'error',
@@ -48,27 +54,45 @@ async function commit(name: string, ref: string | undefined, signal: AbortSignal
   return {revision, root};
 }
 
-async function tree(name: string, pin: string | undefined, signal: AbortSignal) {
-  const {revision, root} = await commit(name, pin, signal);
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+type TreeEntry = {sha: string; mode: string} & ({type: 'blob'; size: number} | {type: 'tree' | 'commit'});
+const regional = (path: string) => path === 'region.json' || sourcePath.test(path);
+
+async function tree(name: string, root: string, signal: AbortSignal) {
   const data = await metadata(api + name + '/git/trees/' + root + '?recursive=1', 8 * 1024 * 1024, signal);
-  if (!data || typeof data !== 'object' || !('sha' in data) || data.sha !== root ||
-      !('truncated' in data) || data.truncated !== false || !('tree' in data) || !Array.isArray(data.tree))
+  if (!record(data) || data.sha !== root || data.truncated !== false || !Array.isArray(data.tree))
     throw Error('GitHub returned a truncated or invalid tree. Open a local folder instead.');
   if (data.tree.length > 20000) throw Error('GitHub tree exceeds 20,000 entries. Open a smaller repository.');
-  const files: {webkitRelativePath: string; size: number}[] = [];
+  const entries = new Map<string, TreeEntry>();
   for (const item of data.tree) {
     if (typeof item?.path !== 'string' || !item.path || !sha(item.sha)) throw Error('Invalid GitHub tree entry.');
     const {path, type, mode, size} = item;
-    const source = path === 'region.json' || sourcePath.test(path);
-    if (source && (type !== 'blob' || mode !== '100644'))
+    if (entries.has(path)) throw Error('Duplicate path in the GitHub tree.');
+    if (regional(path) && (type !== 'blob' || mode !== '100644'))
       throw Error('Expected a regular, non-executable source file: ' + path);
-    if (type === 'tree' && mode === '040000' || type === 'commit' && mode === '160000') continue;
-    if (type !== 'blob' || !['100644', '100755', '120000'].includes(mode) || !Number.isSafeInteger(size) || size < 0)
+    if (!(type === 'tree' && mode === '040000' || type === 'commit' && mode === '160000' ||
+        type === 'blob' && ['100644', '100755', '120000'].includes(mode) && Number.isSafeInteger(size) && size >= 0))
       throw Error('Invalid GitHub file type or size.');
-    if (source) files.push({webkitRelativePath: 'root/' + path, size});
+    entries.set(path, item);
   }
-  if (!files.length) throw Error('Choose a regional repository with region.json at the root.');
-  return {revision, ...folderIndex(files)};
+  return entries;
+}
+
+async function raw(name: string, revision: string, path: string, size: number, signal: AbortSignal) {
+  const bytes = await read(`https://raw.githubusercontent.com/${name}/${revision}/${path}`, size, signal);
+  if (bytes.length !== size) throw Error('Incomplete GitHub source: ' + path);
+  return bytes;
+}
+
+async function download<T>(batch: T[], load: (item: T) => Promise<void>) {
+  const queue = batch.values();
+  async function worker() {
+    for (const item of queue) await load(item);
+  }
+  await Promise.all(Array.from({length: Math.min(6, batch.length)}, worker));
 }
 
 function file(path: string, bytes: Uint8Array<ArrayBuffer>) {
@@ -78,8 +102,13 @@ function file(path: string, bytes: Uint8Array<ArrayBuffer>) {
 }
 
 async function open(name: string, pin: string | undefined, signal: AbortSignal) {
-  const {revision, index, districts} = await tree(name, pin, signal);
-  const raw = `https://raw.githubusercontent.com/${name}/${revision}/`;
+  const {revision, root} = await commit(name, pin, signal);
+  const files: {webkitRelativePath: string; size: number}[] = [];
+  for (const [path, entry] of await tree(name, root, signal)) {
+    if (entry.type === 'blob' && regional(path)) files.push({webkitRelativePath: 'root/' + path, size: entry.size});
+  }
+  if (!files.length) throw Error('Choose a regional repository with region.json at the root.');
+  const {index, districts} = folderIndex(files);
   const inputs = new Map<string, Uint8Array<ArrayBuffer>>();
   let remaining = sourceBudget;
   async function load(paths: Iterable<string>) {
@@ -90,15 +119,9 @@ async function open(name: string, pin: string | undefined, signal: AbortSignal) 
       if ((remaining -= entry.size) < 0) throw Error('Source exceeds 4 MiB. Open a local folder instead.');
       return {path, size: entry.size};
     });
-    const queue = batch.values();
-    async function download() {
-      for (const {path, size} of queue) {
-        const bytes = await read(raw + path, size, signal);
-        if (bytes.length !== size) throw Error('Incomplete GitHub source: ' + path);
-        inputs.set(path, bytes);
-      }
-    }
-    await Promise.all(Array.from({length: Math.min(6, batch.length)}, download));
+    await download(batch, async ({path, size}) => {
+      inputs.set(path, await raw(name, revision, path, size, signal));
+    });
   }
 
   await load(['region.json']);
@@ -165,9 +188,110 @@ export async function openGitHub(input: string, signal: AbortSignal): Promise<{
 
 export async function githubHead(repository: string, branch: string | undefined, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
-  const {name, pin} = project(repository);
-  if (pin || repository !== site + name) throw Error('Expected an unpinned https://github.com/owner/repo URL.');
+  const name = unpinned(repository);
   if (branch !== undefined && branch !== 'main') throw Error('Expected main or the default GitHub branch.');
   const {revision} = await withDeadline(signal, active => commit(name, branch, active));
   return revision;
+}
+
+async function checkRepository(name: string, upstream: string, branch: string, signal: AbortSignal) {
+  const data = await metadata(api + name, sourceLimit, signal);
+  if (!record(data) || data.full_name !== name || data.private !== false ||
+      typeof data.default_branch !== 'string' || !data.default_branch.trim())
+    throw Error('Use the exact URL of a public GitHub repository.');
+  if (name !== upstream && (data.fork !== true || !record(data.parent) || data.parent.full_name !== upstream))
+    throw Error('Choose the upstream repository or a direct public fork of it.');
+  if (branch === data.default_branch) throw Error('Choose a review branch, not the default branch.');
+}
+
+async function branchHead(name: string, branch: string, signal: AbortSignal) {
+  const data = await metadata(api + name + '/git/ref/heads/' + branch, sourceLimit, signal);
+  if (!record(data) || data.ref !== 'refs/heads/' + branch || !record(data.object) ||
+      data.object.type !== 'commit' || !sha(data.object.sha))
+    throw Error('Could not verify the GitHub branch: ' + branch);
+  return data.object.sha;
+}
+
+async function commitRoot(name: string, revision: string, signal: AbortSignal, parent?: string) {
+  const data = await metadata(api + name + '/git/commits/' + revision, sourceLimit, signal);
+  if (!record(data) || data.sha !== revision || !record(data.tree) || !sha(data.tree.sha))
+    throw Error('Could not verify the GitHub commit and its source tree.');
+  if (parent && (!Array.isArray(data.parents) || data.parents.length !== 1 || data.parents[0]?.sha !== parent))
+    throw Error('The review branch must have exactly one commit directly on upstream main.');
+  return data.tree.sha;
+}
+
+type Change = {before: string; after: File};
+
+function reviewFiles(changes: ReadonlyMap<string, Change>) {
+  if (!changes.size || changes.size > 32) throw Error('Choose 1–32 changed source files to verify.');
+  const files = new Map<string, Change & {size: number}>(), encoder = new TextEncoder();
+  let remaining = sourceBudget;
+  for (const [path, {before, after}] of changes) {
+    if (typeof path !== 'string' || !sourcePath.test(path)) throw Error('Only district and library source edits can be verified.');
+    const size = before.length <= sourceLimit ? encoder.encode(before).length : Infinity;
+    if (size > sourceLimit || after.size > sourceLimit) throw Error('Source exceeds 64 KiB: ' + path);
+    if ((remaining -= size + after.size) < 0) throw Error('Combined original and edited source exceeds 4 MiB.');
+    files.set(path, {before, after, size});
+  }
+  return files;
+}
+
+function equal(a: Uint8Array, b: Uint8Array) {
+  return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+export async function verifyBranch(input: {
+  upstream: string; revision: string; repository: string; branch: string; changes: ReadonlyMap<string, Change>;
+}, signal: AbortSignal): Promise<{head: string; compare: string}> {
+  signal.throwIfAborted();
+  const {revision, branch, upstream} = input, base = unpinned(upstream), name = unpinned(input.repository);
+  const [owner, repo] = name.split('/');
+  if (repo !== base.split('/')[1]) throw Error('Use a fork with the same repository name as upstream.');
+  if (!sha(revision)) throw Error('Open a GitHub project at a full commit ID before checking a branch.');
+  if (typeof branch !== 'string' || branch.length > 100 || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(branch) || branch === 'main')
+    throw Error('Choose a branch other than main. Use up to 100 letters, digits, hyphens or underscores, with / between parts.');
+  const files = reviewFiles(input.changes);
+  return withDeadline(signal, async active => {
+    await checkRepository(name, base, branch, active);
+    async function refs() {
+      const [main, head] = await Promise.all([branchHead(base, 'main', active), branchHead(name, branch, active)]);
+      if (main !== revision) throw Error('Upstream main differs from the opened revision. Reopen main and review the edits again.');
+      return head;
+    }
+    const head = await refs();
+    if (head === revision) throw Error('The review branch has no commit beyond main.');
+    const [original, proposed] = await Promise.all([
+      commitRoot(base, revision, active), commitRoot(name, head, active, revision),
+    ]);
+    if (original === proposed) throw Error('The review commit contains no changes.');
+    const [beforeTree, afterTree] = await Promise.all([tree(base, original, active), tree(name, proposed, active)]);
+    if (beforeTree.size !== afterTree.size) throw Error('The branch adds or removes files or directories.');
+    // Directory IDs change with their children. Compare membership and every leaf instead.
+    for (const [path, a] of beforeTree) {
+      const b = afterTree.get(path);
+      if (!b || a.type !== b.type || a.mode !== b.mode || (a.type !== 'tree' && !files.has(path) && a.sha !== b.sha))
+        throw Error('The branch changes paths, file modes or content outside the reviewed edits.');
+    }
+    for (const [path, {size, after}] of files) {
+      const a = beforeTree.get(path), b = afterTree.get(path);
+      if (a?.type !== 'blob' || b?.type !== 'blob' || a.sha === b.sha || a.size !== size || b.size !== after.size)
+        throw Error('The branch does not match the reviewed change: ' + path);
+    }
+    const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+    await download([...files], async ([path, {before, after, size}]) => {
+      const start = await raw(base, revision, path, size, active);
+      let text;
+      try { text = utf8.decode(start); }
+      catch (cause) { throw Error('Expected UTF-8 source on main: ' + path, {cause}); }
+      if (text !== before) throw Error('The original source differs from main: ' + path);
+      const end = await raw(name, head, path, after.size, active);
+      if (equal(start, end) || !equal(end, new Uint8Array(await after.arrayBuffer())))
+        throw Error('The branch does not contain the exact edited file: ' + path);
+    });
+    if (await refs() !== head) throw Error('The review branch moved during verification. Check it again.');
+    active.throwIfAborted();
+    const target = name === base ? branch : owner + ':' + branch;
+    return {head, compare: `${upstream}/compare/main...${target}?expand=1`};
+  });
 }
