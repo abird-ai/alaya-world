@@ -6,6 +6,36 @@ wire names use underscores for aw. [City compilation](CITIES.md) is an
 SDK and CLI operation, not an MCP tool. Remote operations remain design.
 See [preview](PREVIEW.md) and [roadmap](../ROADMAP.md).
 
+## Private paint companion
+
+Optional dev.134 loopback workflow, separate from court control and public
+Build. Use a matching [private workspace](PREVIEW.md#open-a-private-workspace)
+with `--assist http://127.0.0.1:4292`. Configure your own local MCP client
+to launch this dedicated **stdio** process from outside all repositories,
+with a minimal environment. Use the editor origin (not Solo) and companion
+port. Don't add `--workspace` or `--preview`.
+
+```sh
+bun --no-env-file --no-install /absolute/path/to/src/cli.ts mcp --assist http://127.0.0.1:4290 4292
+```
+
+- Before launch, generate 16 fresh random bytes locally and encode them as
+  **32 lowercase hex digits**. Set `ALAYA_WORLD_PAIR` temporarily in the
+  companion's environment only. Never save, commit, log or send the code
+  to the agent. Keep provider and GitHub credentials out of both the editor
+  and the companion.
+- Within 3 minutes of launch, enter the code in the local editor and choose
+  **Pair agent**. Both ends require `build-paint:1` at pairing. The session
+  lasts up to 15 minutes or 64 requests. Once you [share a
+  request](PREVIEW.md#prepare-a-brief-and-review), your agent has 90 seconds
+  to read `{requestId, intent, selection, before}` with `build_brief({})`
+  and propose one new `#rrggbb` value with `build_propose_colour({requestId, after})`.
+  Neither tool applies the change, reads project files or controls Solo.
+  If pairing fails, use the manual prompt instead.
+- You're responsible for your agent's privileges, costs and data-sharing
+  policy. Your agent may forward the request beyond loopback. This describes
+  the local protocol, not a verified provider or model-vision integration.
+
 ## 1. One public capability surface
 
 Expose world authoring and preview through a public SDK, CLI and thin MCP adapter.

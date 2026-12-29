@@ -1,8 +1,10 @@
 import {z} from 'zod';
 import {sourceLimit} from '../src/source.ts';
 import {folderIndex, sourcePath} from './folder.ts';
+import {boundedBytes} from './response.ts';
 import {repository, type Snapshot} from './sources.ts';
 
+const site = 'https://github.com/', api = 'https://api.github.com/repos/';
 const sourceBudget = 4 * 1024 * 1024;
 const sha = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 
@@ -15,7 +17,6 @@ function project(input: string) {
   return {name, pin: match?.[2]?.toLowerCase()};
 }
 
-// Limit decoded bytes even when Content-Length is absent or describes compressed data.
 async function read(url: string, limit: number, signal: AbortSignal) {
   signal.throwIfAborted();
   const response = await fetch(url, {signal, mode: 'cors', credentials: 'omit', redirect: 'error',
@@ -27,21 +28,7 @@ async function read(url: string, limit: number, signal: AbortSignal) {
   if (response.status === 401 || response.status === 404 || response.status === 422)
     throw Error('Repository or revision not found. For private repositories, open a local folder.');
   if (response.status !== 200 || !response.body) throw Error(`GitHub could not supply the source (HTTP ${response.status}).`);
-  const reader = response.body.getReader(), bytes = new Uint8Array(limit);
-  let length = 0;
-  try {
-    for (;;) {
-      const {done, value} = await reader.read();
-      signal.throwIfAborted();
-      if (done) return bytes.subarray(0, length);
-      if (value.byteLength > limit - length) throw Error('GitHub response exceeds the expected size.');
-      bytes.set(value, length);
-      length += value.byteLength;
-    }
-  } catch (error) {
-    void reader.cancel().catch(() => {});
-    throw error;
-  } finally { reader.releaseLock(); }
+  return boundedBytes(response.body, limit, signal, 'GitHub response exceeds the expected size.');
 }
 
 async function metadata(url: string, limit: number, signal: AbortSignal): Promise<unknown> {
@@ -50,14 +37,20 @@ async function metadata(url: string, limit: number, signal: AbortSignal): Promis
   catch (cause) { throw Error('Invalid GitHub metadata. Try again or open a local folder.', {cause}); }
 }
 
-async function tree(name: string, pin: string | undefined, signal: AbortSignal) {
-  const api = 'https://api.github.com/repos/' + name;
-  // List one commit, without a diff, on the fork's default branch or at the requested pin.
-  const commits = await metadata(api + '/commits?per_page=1' + (pin ? '&sha=' + pin : ''), sourceLimit, signal);
+// List one commit without a diff. Omitting sha selects the repository's default branch.
+async function commit(name: string, ref: string | undefined, signal: AbortSignal) {
+  const url = new URL(api + name + '/commits?per_page=1');
+  if (ref !== undefined) url.searchParams.set('sha', ref);
+  const commits = await metadata(url.href, sourceLimit, signal);
   const head = Array.isArray(commits) && commits.length === 1 ? commits[0] : undefined;
   const revision = head?.sha, root = head?.commit?.tree?.sha;
-  if (!sha(revision) || !sha(root) || (pin && revision !== pin)) throw Error('Could not verify the requested GitHub revision.');
-  const data = await metadata(api + '/git/trees/' + root + '?recursive=1', 8 * 1024 * 1024, signal);
+  if (!sha(revision) || !sha(root) || (sha(ref) && revision !== ref)) throw Error('Could not verify the requested GitHub revision.');
+  return {revision, root};
+}
+
+async function tree(name: string, pin: string | undefined, signal: AbortSignal) {
+  const {revision, root} = await commit(name, pin, signal);
+  const data = await metadata(api + name + '/git/trees/' + root + '?recursive=1', 8 * 1024 * 1024, signal);
   if (!data || typeof data !== 'object' || !('sha' in data) || data.sha !== root ||
       !('truncated' in data) || data.truncated !== false || !('tree' in data) || !Array.isArray(data.tree))
     throw Error('GitHub returned a truncated or invalid tree. Open a local folder instead.');
@@ -146,16 +139,12 @@ async function open(name: string, pin: string | undefined, signal: AbortSignal) 
   snapshot.districts = districts;
   for (const [path, bytes] of inputs) if (path !== 'region.json') snapshot.index.set(path, file(path, bytes));
   signal.throwIfAborted();
-  return {snapshot, revision, repository: 'https://github.com/' + name};
+  return {snapshot, revision, repository: site + name};
 }
 
-export async function openGitHub(input: string, signal: AbortSignal): Promise<{
-  snapshot: Snapshot; revision: string; repository: string;
-}> {
-  signal.throwIfAborted();
-  const {name, pin} = project(input);
+async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) => Promise<T>) {
   const stop = new AbortController(), timeout = AbortSignal.timeout(60000);
-  try { return await open(name, pin, AbortSignal.any([signal, timeout, stop.signal])); }
+  try { return await run(AbortSignal.any([signal, timeout, stop.signal])); }
   catch (cause) {
     stop.abort(); // Cancel sibling reads on the first failure.
     signal.throwIfAborted();
@@ -164,4 +153,21 @@ export async function openGitHub(input: string, signal: AbortSignal): Promise<{
       throw Error('Could not read GitHub. Check your connection and the current public URL, or open a local folder.', {cause});
     throw cause;
   }
+}
+
+export async function openGitHub(input: string, signal: AbortSignal): Promise<{
+  snapshot: Snapshot; revision: string; repository: string;
+}> {
+  signal.throwIfAborted();
+  const {name, pin} = project(input);
+  return withDeadline(signal, active => open(name, pin, active));
+}
+
+export async function githubHead(repository: string, branch: string | undefined, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted();
+  const {name, pin} = project(repository);
+  if (pin || repository !== site + name) throw Error('Expected an unpinned https://github.com/owner/repo URL.');
+  if (branch !== undefined && branch !== 'main') throw Error('Expected main or the default GitHub branch.');
+  const {revision} = await withDeadline(signal, active => commit(name, branch, active));
+  return revision;
 }

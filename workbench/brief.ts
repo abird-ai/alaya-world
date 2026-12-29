@@ -1,12 +1,14 @@
+import type {localAgent} from './assist.ts';
 import {prepareBrief, proposedColour, replyLimit, type Context} from './proposal.ts';
 
-export function agentBrief(read: () => Context | undefined, propose?: (colour: string) => void): HTMLElement {
+export function agentBrief(read: () => Context | undefined, propose: (colour: string) => void,
+  agent?: ReturnType<typeof localAgent>) {
   const panel = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = 'Prepare a prompt for your own AI';
+  summary.textContent = agent ? 'Use my agent or copy a prompt' : 'Prepare a prompt for your own AI';
   const help = document.createElement('p');
   help.id = 'briefHelp';
-  help.textContent = 'Nothing is sent. Leave out secrets, local paths and file contents. Review the prompt before sharing.';
+  help.textContent = 'Preview sends nothing. Leave out secrets, local paths and file contents. Review the prompt before sharing.';
   const intent = document.createElement('textarea');
   const label = document.createElement('label');
   label.htmlFor = intent.id = 'briefIntent';
@@ -21,7 +23,7 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
   const output = document.createElement('textarea');
   const title = document.createElement('label');
   title.htmlFor = output.id = 'briefPrompt';
-  title.textContent = 'Prompt to review';
+  title.textContent = agent ? 'Manual prompt · includes the path and build digest' : 'Prompt to review';
   output.rows = 12;
   output.readOnly = true;
   output.translate = false;
@@ -56,15 +58,18 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
   const accept = document.createElement('button');
   accept.textContent = 'Accept and stage';
   accept.setAttribute('aria-describedby', change.id);
-  check.type = accept.type = 'button';
-  handoff.append(paste, reply, check, change, accept);
+  const reject = document.createElement('button');
+  reject.textContent = 'Reject and refine';
+  reject.className = 'secondary';
+  check.type = accept.type = reject.type = 'button';
+  handoff.append(paste, reply, check, change, accept, reject);
   review.hidden = true;
   review.append(title, output, copy);
   panel.append(summary, help, label, intent, preview, review, status);
 
-  let reviewed = '';
+  let reviewed = '', requestId = '';
   function resetReply() {
-    accept.hidden = true;
+    reject.hidden = accept.hidden = true;
     accept.onclick = null;
     change.textContent = '';
     reply.removeAttribute('aria-invalid');
@@ -72,10 +77,11 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
   }
   function clear(message = '') {
     if (message && (review.contains(document.activeElement) || handoff.contains(document.activeElement))) preview.focus();
+    agent?.reset();
     review.hidden = true;
     handoff.remove();
     resetReply();
-    reply.value = output.value = reviewed = '';
+    reply.value = output.value = reviewed = requestId = '';
     status.textContent = message;
   }
   intent.addEventListener('input', () => {
@@ -83,15 +89,12 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
     intent.removeAttribute('aria-invalid');
     clear();
   });
-  panel.addEventListener('focusout', event => {
-    if (event.relatedTarget instanceof Node && !panel.contains(event.relatedTarget)) clear();
-  });
   panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
 
   function current() {
     try {
       const context = read();
-      if (context) return prepareBrief(context, intent.value, !!propose);
+      if (context && requestId) return prepareBrief(context, intent.value, requestId);
     } catch { /* A failed read must block both copy and staging. */ }
   }
   preview.addEventListener('click', () => {
@@ -103,13 +106,29 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
       intent.reportValidity();
       return;
     }
+    requestId = crypto.randomUUID();
     const brief = current();
     if (!brief) return clear('Choose a source file from a successful build, then preview again.');
-    output.value = reviewed = brief.text;
-    if (brief.paint) panel.append(handoff);
+    const text = output.value = reviewed = brief.text;
+    const {paint} = brief;
+    if (paint) {
+      if (agent) {
+        // The transport sees only the reviewed request and named colour. Bind the
+        // result back to the private path and exact revision in this document.
+        review.prepend(agent.preview(requestId, intent.value, paint.selection, paint.before,
+          () => !!confirmed(text)?.paint, after => {
+            const raw = JSON.stringify({...paint, after});
+            if (!proposedColour(raw, paint)) throw Error('Invalid proposal');
+            resetReply();
+            reply.value = raw;
+            if (panel.contains(document.activeElement)) check.focus();
+          }));
+      }
+      panel.append(handoff);
+    }
     review.hidden = false;
     output.setSelectionRange(0, 0);
-    output.focus();
+    if (agent && paint) agent.focus(); else output.focus();
   });
 
   // Recheck the entire prompt, including the paint target, before copy, review or staging.
@@ -136,12 +155,16 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
     }
   });
 
-  reply.addEventListener('input', resetReply);
+  reject.onclick = () => {
+    clear('Proposal rejected. Adjust your request and preview it again.');
+    intent.focus();
+  };
+  reply.addEventListener('input', () => { agent?.reset(); resetReply(); });
   check.addEventListener('click', () => {
     resetReply();
     const text = reviewed;
     const paint = confirmed(text)?.paint;
-    if (!paint || !propose) return;
+    if (!paint) return;
     const raw = reply.value;
     const after = proposedColour(raw, paint);
     if (!after) {
@@ -152,7 +175,7 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
       return;
     }
     change.textContent = `${paint.path}\n${paint.selection}: ${paint.before} → ${after}\nStaging changes the editor only. Nothing is built or saved.`;
-    accept.hidden = false;
+    reject.hidden = accept.hidden = false;
     accept.onclick = () => {
       if (!confirmed(text)?.paint) return;
       if (reply.value !== raw) return clear('The reply changed. Preview the prompt again.');
@@ -160,5 +183,5 @@ export function agentBrief(read: () => Context | undefined, propose?: (colour: s
       clear('Colour staged. Choose Apply colour to check it.');
     };
   });
-  return panel;
+  return {panel, clear};
 }

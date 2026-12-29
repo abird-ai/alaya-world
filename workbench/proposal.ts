@@ -1,19 +1,19 @@
 import {sourcePath} from './folder.ts';
 
 export type Context = {region: string; district: string; root: string; path: string; selection?: string; colour?: string};
-type Paint = {root: string; path: string; selection: string; before: string};
+type Paint = {requestId: string; root: string; path: string; selection: string; before: string};
 
 function hex(value: unknown): value is string {
   return typeof value === 'string' && value.length === 7 && /^#[a-f\d]{6}$/i.test(value);
 }
 
-export function prepareBrief({region, district, root, path, selection, colour}: Context, request: string, allowPaint: boolean) {
+export function prepareBrief({region, district, root, path, selection, colour}: Context, request: string, requestId: string) {
   if (typeof region !== 'string' || !/^earth\/[a-z]{2}$/.test(region) ||
       typeof district !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(district) ||
       typeof root !== 'string' || !/^[a-f0-9]{64}$/.test(root) ||
       typeof path !== 'string' || !sourcePath.test(path) ||
       selection !== undefined && (typeof selection !== 'string' || !/^[a-z][a-z0-9 .:_·\[\]-]{0,159}$/i.test(selection))) return;
-  const paint = allowPaint && selection && hex(colour) ? {root, path, selection, before: colour} : undefined;
+  const paint = selection && hex(colour) ? {requestId, root, path, selection, before: colour} : undefined;
   const text = [
     'Propose a minimal Ālaya World edit for review.',
     `Region: ${region}`, `District: ${district}`, `Build SHA-256: ${root}`, `Source: ${path}`,
@@ -31,7 +31,7 @@ export function prepareBrief({region, district, root, path, selection, colour}: 
 }
 
 export const replyLimit = 1024;
-const keys = ['root', 'path', 'selection', 'before', 'after'];
+const keys = ['requestId', 'root', 'path', 'selection', 'before', 'after'];
 
 export function proposedColour(text: string, paint: Paint): string | undefined {
   if (text.length > replyLimit) return;
@@ -40,7 +40,7 @@ export function proposedColour(text: string, paint: Paint): string | undefined {
   // JSON.parse collapses duplicate keys. None of the allowed values can contain quotes.
   if (!value || typeof value !== 'object' || Array.isArray(value) || text.match(/"\s*:/g)?.length !== keys.length ||
       Object.keys(value).length !== keys.length || !keys.every(key => Object.hasOwn(value, key))) return;
-  if (value.root !== paint.root || value.path !== paint.path || value.selection !== paint.selection ||
+  if (value.requestId !== paint.requestId || value.root !== paint.root || value.path !== paint.path || value.selection !== paint.selection ||
       value.before !== paint.before || !hex(value.before) || !hex(value.after) ||
       value.after.toLowerCase() === value.before.toLowerCase()) return;
   return value.after;

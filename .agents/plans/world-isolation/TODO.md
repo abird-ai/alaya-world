@@ -150,6 +150,14 @@ failed project switch preserved the working draft. Portable and paired
 fallbacks, both type checks, registry and 88 tests passed. Reviewed AI
 text and PR description only. No service, grant or public Build change.
 
+World dev.134: [private paint companion](../../../docs/SDK_MCP.md#private-paint-companion).
+Both type checks, 13 registrations, 92 tests and packaged stdio passed.
+Chromium: real local MCP client, single-use sharing, stop, manual takeover,
+rejection, refinement and explicit same-visit apply on a Singapore bench.
+Anonymous GitHub checks matched Singapore and US main; simulated fork
+divergence, rate limit, retry and stale response after undo passed.
+No model, provider, Git mutation, PR submission or public activation tested.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

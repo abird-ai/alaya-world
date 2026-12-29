@@ -1,3 +1,4 @@
+import {localAgent} from './assist.ts';
 import {agentBrief} from './brief.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {openGitHub} from './github.ts';
@@ -5,6 +6,7 @@ import {reviewChanges} from './review.ts';
 import {soloViewer} from './viewer.ts';
 import type {Snapshot} from './sources.ts';
 
+declare const __ASSIST__: string;
 interface Project {snapshot: Snapshot; repository?: string; revision?: string}
 
 export function projects(viewer: string, walks: {link: string; city: string}[], actions: {
@@ -20,7 +22,17 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   const play = el<HTMLButtonElement>('playDraft'), saves = el('saveSource'), review = el('reviewChanges');
   const panel = el('projects');
   const main = document.querySelector('main')!;
+  const agent = __ASSIST__ ? localAgent(__ASSIST__, message => { status.textContent = message; }) : undefined;
+  if (agent) panel.prepend(agent.disconnect);
+  let brief: ReturnType<typeof agentBrief> | undefined, checking: AbortController | undefined;
+  // Invalidate on actual selection and source changes, not keyboard focus changes.
+  const withdraw = (event: Event) => {
+    if (event.target instanceof Node && !brief?.panel.contains(event.target)) brief?.clear();
+  };
+  el('choices').addEventListener('input', withdraw);
+  el('choices').addEventListener('change', withdraw);
   const preview = soloViewer(viewer, (city, slot) => {
+    brief?.clear();
     if (actions.edit(city, slot)) return;
     if (city === 'zurich') {
       name.textContent = 'Use a local Swiss project to edit this private edition.';
@@ -96,6 +108,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   let local: LocalProject | undefined, project: Project | undefined, pending: AbortController | undefined;
   const label = () => project?.repository ? project.repository + ' @ ' + project.revision : project ? 'Local folder · ' + project.snapshot.region.name : '';
   function stop() {
+    brief?.clear();
     pending?.abort();
     pending = undefined;
     folder.disabled = fetchButton.disabled = false;
@@ -104,12 +117,14 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   }
   function clear() {
     stop();
+    agent?.close();
     project = local = undefined;
     github.value = name.textContent = '';
     preview.close();
   }
   async function open(disk: boolean) {
     if (pending || actions.busy()) return;
+    brief?.clear();
     const request = pending = new AbortController();
     cancel.hidden = disk;
     folder.disabled = fetchButton.disabled = true;
@@ -119,6 +134,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
       if (pending !== request) return;
       stop();
       actions.open(next.snapshot, () => {
+        agent?.close();
         project = next;
         local = 'save' in next ? next : undefined;
         name.textContent = label();
@@ -133,41 +149,48 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   }
   folder.onclick = () => void open(true);
   fetchButton.onclick = () => void open(false);
+  github.oninput = () => { if (!cancel.hidden) stop(); };
   github.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) fetchButton.click(); };
   cancel.onclick = stop;
 
   function retire() {
     saves.replaceChildren();
+    checking?.abort();
+    checking = undefined;
     review.replaceChildren();
-    el('editor').querySelector('#briefIntent')?.closest('details')?.remove();
+    brief?.clear();
+    brief?.panel.remove();
+    brief = undefined;
     play.hidden = true;
     play.onclick = null;
     preview.comparison();
     preview.stop();
   }
-  function show(context: {region: string; district: string; root: string}, patch: Blob,
-    originals: Map<string, string>, edits: Map<string, File>, city?: Blob) {
-    const {district, root} = context;
+  function show(context: {region: string; district: string; root: string; paths: string[]; upstream: string; branch: string},
+    patch: Blob, originals: Map<string, string>, edits: Map<string, File>, city?: Blob) {
+    const {region, district, root} = context;
     if (city) {
       play.hidden = false;
       play.onclick = () => preview.open(district, root, city);
       el('next').textContent = 'Play this draft without saving a package. Other paints and drawings need a new visit.';
     }
-    el('editor').append(agentBrief(() => {
+    brief = agentBrief(() => {
       const path = el<HTMLSelectElement>('part').value;
       if (!originals.has(path)) return;
       const value = (id: string) => el<HTMLSelectElement>(id).value;
       const selection = !el('paints').hidden ? value('palette') + '.' + value('slot') :
         !el('drawings').hidden ? value('drawing') : undefined;
       if (actions.dirty() || actions.busy()) return;
-      return {...context, path, selection, colour: el('paints').hidden ? undefined : colour.value};
+      return {region, district, root, path, selection, colour: el('paints').hidden ? undefined : colour.value};
     }, next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
       colour.focus();
-    }));
+    }, agent);
+    el('editor').append(brief.panel);
     if (!patch.size) return;
-    review.append(reviewChanges({...context, patch, paths: [...edits.keys()],
+    checking = new AbortController();
+    review.append(reviewChanges({...context, patch, signal: checking.signal,
       repository: project?.repository, revision: project?.revision}));
     const disk = local;
     if (!disk) return;

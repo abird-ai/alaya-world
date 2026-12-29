@@ -237,6 +237,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   folder with explicit per-file saves or read a pinned public GitHub fork.
   Review a pasted AI paint reply, inspect the diff and copy a PR description.
   No connected AI, submission or hosting. Public Build remains dev.125.
+- [x] Dev.134: [pair a local MCP client](docs/SDK_MCP.md#private-paint-companion)
+  for a reviewed colour suggestion. Stop, reject or refine before applying.
+  Check public GitHub revisions and prepare an editable PR title and description.
+  No provider credentials, file access through MCP, Git writes or submission.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

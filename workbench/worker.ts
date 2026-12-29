@@ -46,7 +46,8 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
         if (data.before) {
           const before = data.before.get(path);
           if (before === undefined) throw new CourtError('Build the original before editing ' + path);
-          changes.set(path, sourcePatch(path, before, utf8.decode(bytes)));
+          const change = sourcePatch(path, before, utf8.decode(bytes));
+          if (change) changes.set(path, change);
         }
       }
       return bytes;
@@ -54,8 +55,9 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     for (const path of data.edits.keys()) {
       if (!sources.has(path)) throw new CourtError('This build no longer uses ' + path + '. Check your edits.');
     }
-    const patch = new Blob([...changes.keys()].sort().map(path => changes.get(path)!), {type: 'text/x-patch'});
-    self.postMessage({draft, inputs, sources, patch}, {transfer: [draft.data.buffer]});
+    const paths = [...changes.keys()].sort();
+    const patch = new Blob(paths.map(path => changes.get(path)!), {type: 'text/x-patch'});
+    self.postMessage({draft, inputs, sources, patch, paths}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
       'Could not read this selection. Check permissions and choose the source again.'});

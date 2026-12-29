@@ -74,9 +74,10 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.133 checkout,
-frozen dependencies and Bun 1.4.5. Supply the editor origin first, then
-the viewer. Both must be `http://127.0.0.1` with distinct non-default ports:
+**Local only, not public Build.** Use a trusted World dev.134 checkout,
+frozen dependencies and Bun 1.4.5. Supply the editor origin
+first, then the viewer. Both must be `http://127.0.0.1` with distinct
+non-default ports:
 
 ```sh
 bun --no-env-file --no-install tools/workbench.ts /absolute/new-workspace.html \
@@ -88,6 +89,11 @@ host checks both origins and the city profile. The command above pairs
 with `sg,sf`. For `sg,sf,zurich`, append `--zurich` **after the viewer
 origin** on the World command only. The viewer must already include the
 approved Zürich edition. The flag doesn't supply city data.
+
+For the optional dev.134 [agent handoff](#prepare-a-brief-and-review),
+append `--assist http://127.0.0.1:4292` last, after `--zurich` if used.
+Reserve this third loopback port for the companion. Omit `--assist` for
+manual copy and paste.
 
 Open the editor URL directly in a fresh Chromium tab without a service
 worker, not as a file or iframe. Without the private host, use the
@@ -177,25 +183,49 @@ code or writes to GitHub.
 
 ### Prepare a brief and review
 
-No model is connected. From a successful build, select a named paint and
-open **Prepare a prompt for your own AI**. Describe the change and choose
-**Preview prompt**. Check the path, selection and build digest. Leave out
-secrets and private source. **Copy prompt** and share it yourself.
+After a successful build, use **Edit** → **Palette** → **Paint** to select
+a named paint. Open **Use my agent or copy a prompt** with `--assist`, or
+**Prepare a prompt for your own AI** without it. Describe the change, leaving
+out secrets, local paths and private source. Choose **Preview prompt** and
+check the path, selection and build digest. Choose one route:
 
-Paste only the JSON reply for that one paint (up to 1,024 characters).
-Keep `root`, `path`, `selection` and `before` unchanged. Only `after` may
-change, to a different `#rrggbb` value. Choose **Review change** and check
-the path, paint and both colours. **Accept and stage** changes the editor
-only, not Git or disk. Choose **Apply colour** to build it. For drawings
-or lake water, review suggestions and make the edit yourself.
+- **Manual (the only route in dev.133).** No pairing needed. **Copy prompt**
+  and share it yourself. Paste only the JSON reply (up to 1,024 characters).
+  Keep every field except `after` unchanged, including the new `requestId`
+  in dev.134. Supply a different `#rrggbb` colour. Each preview needs its
+  own reply; a pasted reply stops any outstanding local request.
+- **Your own agent (dev.134 with `--assist`).** [Start the dedicated
+  companion](SDK_MCP.md#private-paint-companion). Enter the **One-time local
+  pairing code** and choose **Pair agent**. Pairing alone shares no request.
+  Check the exact payload: `{requestId, intent, selection, before}`. Choose
+  **Share this request**. In your MCP client, ask your agent to call
+  `build_brief({})`, then `build_propose_colour({requestId, after})` with
+  that ID and one different `#rrggbb` colour. **Stop request** cancels the
+  wait, not data already shared. **Disconnect agent** ends the session.
+
+For either reply, choose **Review change** and check the path, paint and
+both colours. **Accept and stage** changes the editor only, not Git or disk.
+Choose **Apply colour** to build it. **Reject and refine** takes you back
+to your request without changing the paint. For drawings or lake water, review
+suggestions and make the edit yourself.
+
+### Check the base and prepare a PR
 
 After a folder or GitHub edit builds, open **Submit for review**.
 **View exact source patch** shows the [downloadable diff](#save-a-source-patch).
+
+For a GitHub project in dev.134, choose **Check for updates** to compare
+the pinned commit with the registered upstream's `main` and, for a distinct
+fork, its default branch. This metadata check doesn't refetch files, change
+the draft or write to GitHub. Retry `unknown`. For `different`, compare the
+changes before sharing; a different commit alone doesn't mean a conflict.
+
 **Prepare a pull request description** lists the build root, paths and
-GitHub repository and commit when known. Confirm the base, add credits,
-licence and checks, then copy the text before rebuilding or clearing.
-**Compare your branch on GitHub** opens the upstream compare page.
-The workspace doesn't send the patch or open a PR for you.
+GitHub repository and commit when known. Edit the description (and in
+dev.134, the title too). Confirm the base, add credits, licence and checks,
+then copy the text before rebuilding or clearing. **Compare your branch on
+GitHub** opens the upstream compare page. The workspace doesn't send the
+patch, post the text or open a PR for you.
 
 ## Walk a city edit
 

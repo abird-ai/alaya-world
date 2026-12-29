@@ -15,6 +15,7 @@ const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] rejoin <district> <candidate> <new-directory>
   alaya-world catalog <region> <district> [<region> <district> ...]
   alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
+  alaya-world mcp --assist <editor-origin> <port>
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]` +
   (pinnedGuestOrigin ? `\n  Pinned guest alternative to <loopback-origin>: ${pinnedGuestOrigin}` : '');
 const errorText = (error: unknown) => error instanceof CourtError ? error.message : 'Court operation failed';
@@ -99,6 +100,12 @@ async function watchPreview(run: ReturnType<typeof workspace>, app: string, dist
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.includes('--assist')) {
+    if (args.length !== 4 || args[0] !== 'mcp' || args[1] !== '--assist') throw new CourtError(usage);
+    const {serveAssist} = await import('./preview/assist.ts');
+    serveAssist(args[2], args[3]);
+    return;
+  }
   const root = args[0] === '--workspace' ? args.splice(0, 2)[1] : process.cwd();
   const [command, district, ...extra] = args;
   if (!root) throw new CourtError(usage);

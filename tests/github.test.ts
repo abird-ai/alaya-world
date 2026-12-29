@@ -1,6 +1,6 @@
 import {expect, spyOn, test} from 'bun:test';
 import {buildDraft} from '../src/browser.ts';
-import {openGitHub} from '../workbench/github.ts';
+import {githubHead, openGitHub} from '../workbench/github.ts';
 import {example, json, manifest, regions} from '../workbench/sources.ts';
 
 const fork = 'someone/world-fork', url = 'https://github.com/' + fork;
@@ -9,7 +9,7 @@ const api = 'https://api.github.com/repos/' + fork, raw = `https://raw.githubuse
 const sg = regions.find(region => region.id === 'earth/sg')!;
 const region = json(manifest(sg));
 const entry = (path: string, size: number) => ({path, size, type: 'blob', mode: '100644', sha: 'c'.repeat(40)});
-const head = () => Response.json([{sha: revision, commit: {tree: {sha: root}}}]);
+const head = (sha = revision, treeSha = root) => Response.json([{sha, commit: {tree: {sha: treeSha}}}]);
 const tree = (files: unknown[], truncated = false) => Response.json({sha: root, truncated, tree: files});
 const http: {fetch(url: string, init?: RequestInit): Promise<Response>} = globalThis;
 const open = (input = fork, signal = new AbortController().signal) => openGitHub(input, signal);
@@ -17,6 +17,52 @@ const open = (input = fork, signal = new AbortController().signal) => openGitHub
 function offline() {
   return spyOn(http, 'fetch').mockImplementation(async url => { throw Error('Unexpected request: ' + url); });
 }
+
+function expectAnonymous(options?: RequestInit) {
+  expect(options?.method ?? 'GET').toBe('GET');
+  expect(options).toMatchObject({credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store'});
+  expect(options?.headers).toBeUndefined();
+  expect(options?.signal).toBeDefined();
+}
+
+test('head checks read only commit metadata for upstream main and the fork default', async () => {
+  using requests = offline();
+  const signal = new AbortController().signal, upstream = 'd'.repeat(40);
+  requests.mockResolvedValueOnce(head(upstream)).mockResolvedValueOnce(head());
+  expect(await githubHead(sg.repository, sg.branch, signal)).toBe(upstream);
+  expect(await githubHead(url, undefined, signal)).toBe(revision);
+  expect(requests.mock.calls.map(([address]) => address)).toEqual([
+    'https://api.github.com/repos/abird-ai/alaya-world-sg/commits?per_page=1&sha=main',
+    api + '/commits?per_page=1',
+  ]);
+  for (const [, options] of requests.mock.calls) expectAnonymous(options);
+});
+
+test('head checks reject pins, other branches and unverifiable commit metadata', async () => {
+  using requests = offline();
+  const signal = new AbortController().signal;
+  await expect(githubHead(fork, undefined, signal)).rejects.toThrow(/https/);
+  await expect(githubHead(url + '@' + revision, undefined, signal)).rejects.toThrow(/unpinned/);
+  await expect(githubHead(url, 'next', signal)).rejects.toThrow(/branch/);
+  expect(requests).not.toHaveBeenCalled();
+  for (const response of [Response.json([]), head('main'), head(revision, 'bad-tree')]) {
+    requests.mockResolvedValueOnce(response);
+    await expect(githubHead(url, undefined, signal)).rejects.toThrow(/revision/);
+  }
+  requests.mockResolvedValueOnce(new Response(new Uint8Array(65537)));
+  await expect(githubHead(url, undefined, signal)).rejects.toThrow(/size/);
+});
+
+test('head checks refuse private access and propagate cancellation without retrying', async () => {
+  using requests = offline();
+  const controller = new AbortController();
+  requests.mockResolvedValueOnce(new Response(null, {status: 401}));
+  await expect(githubHead(url, undefined, controller.signal)).rejects.toThrow(/private/);
+  requests.mockImplementationOnce(async () => { controller.abort(); return head(); });
+  await expect(githubHead(url, undefined, controller.signal)).rejects.toBe(controller.signal.reason);
+  await expect(githubHead(url, undefined, controller.signal)).rejects.toBe(controller.signal.reason);
+  expect(requests).toHaveBeenCalledTimes(2);
+});
 
 test('a public fork uses its own pinned bytes, the registered upstream and only resolver dependencies', async () => {
   const files = new Map(Object.entries({
@@ -56,11 +102,7 @@ test('a public fork uses its own pinned bytes, the registered upstream and only 
   expect(snapshot.districts.map(d => d.district)).toEqual(['city', 'estate', 'orchard']);
   expect([...snapshot.index.keys()].sort()).toEqual([...files.keys()].sort());
   expect(requests).toHaveBeenCalledTimes(files.size + 2);
-  for (const [, options] of requests.mock.calls) {
-    expect(options).toMatchObject({credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', mode: 'cors'});
-    expect(options?.headers).toBeUndefined();
-    expect(options?.signal).toBeDefined();
-  }
+  for (const [, options] of requests.mock.calls) expectAnonymous(options);
   const bytes = new Map(await Promise.all([...snapshot.index].map(async ([path, file]) => [path, await file.bytes()] as const)));
   expect((await buildDraft(path => bytes.get(path)!, 'orchard', 'court')).destination).toBe('sg-orchard');
 });

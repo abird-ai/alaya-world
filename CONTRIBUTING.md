@@ -36,7 +36,7 @@ permission to copy photographs, scans or models.
 proposal. Discuss new areas and shared boundaries with the regional owner first.
 
 1. Use the [portable editor](docs/PREVIEW.md#open-a-regional-folder) or the
-   [private dev.133 workspace](docs/PREVIEW.md#open-a-private-workspace).
+   [private workspace](docs/PREVIEW.md#open-a-private-workspace).
    For a public fork, keep the registered upstream in `region.json` and
    note the fork's displayed commit. For private source, use a local folder.
 2. Try your edit in memory. In the workspace, choose **Edit** to compare
@@ -44,13 +44,15 @@ proposal. Discuss new areas and shared boundaries with the regional owner first.
    in the same visit. Check other uses of the paint, not just the marked
    object. Other palettes and drawings need a new visit.
 3. Optional: [review a reply from your own AI](docs/PREVIEW.md#prepare-a-brief-and-review)
-   in the workspace. Paste the JSON for one named paint. **Accept and stage**
-   changes only the editor, not Git. Choose **Apply colour** to build it.
+   in the workspace. Paste the JSON or pair your local MCP agent for one
+   named paint. **Accept and stage** changes only the editor, not Git.
+   Choose **Apply colour** to build it.
 4. Under **Submit for review**, download the last successful edits as a
    [patch](docs/PREVIEW.md#save-a-source-patch) or individual files. With
    **Open folder**, you can instead choose **Save to folder** for each file.
    Undo doesn't reverse a save.
-5. In the workspace, inspect the exact patch and copy the PR description
+5. Inspect the exact patch. With public GitHub projects, **Check for updates**
+   compares commit IDs, not mergeability. Copy the PR title and description
    before rebuilding. Nothing is posted. Check the diff on disk and rebuild.
    Commit source, not the compiled download. Compare your branch with
    regional `main` and open the PR yourself. If you lack access,

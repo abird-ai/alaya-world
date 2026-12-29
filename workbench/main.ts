@@ -159,7 +159,7 @@ function changedParts(before: City['areas'], after: City['areas']) {
   const keys = new Set([...before.keys(), ...after.keys()]);
   return [...keys].filter(key => before.get(key)?.sha256 !== after.get(key)?.sha256);
 }
-function show(draft: Draft, changes: Blob, district: string) {
+function show(draft: Draft, changes: Blob, paths: string[], district: string) {
   releaseDownloads();
   if (changes.size) {
     sourcePatch.href = URL.createObjectURL(changes);
@@ -224,7 +224,8 @@ function show(draft: Draft, changes: Blob, district: string) {
     next.textContent = 'Play opens the original. To try colour or drawing edits, save the .bin file, choose it in the new Solo tab, then select Walk draft. More → Undo draft restores the original.';
   }
   const playable = draft.kind === 'city' && cityWalk(draft.region, draft.destination);
-  workspace?.show({region: draft.region, root: draft.root, district}, changes, originals, edits, playable ? bundle : undefined);
+  workspace?.show({region: draft.region, root: draft.root, district, paths, upstream: region.repository, branch: region.branch},
+    changes, originals, edits, playable ? bundle : undefined);
   if (workspace && playable) {
     const candidate = {city: district, root: draft.root, file: bundle};
     if (!edits.size) baseline = candidate;
@@ -415,7 +416,7 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
     const worker = active = new Worker(workerURL);
     worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
     worker.onmessage = async ({data, ports}: MessageEvent<
-      {draft: Draft; inputs: Map<string, string>; sources: Map<string, File>; patch: Blob} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
+      {draft: Draft; inputs: Map<string, string>; sources: Map<string, File>; patch: Blob; paths: string[]} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
     >) => {
       if (worker !== active) return;
       if ('digest' in data) {
@@ -475,7 +476,7 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
       undo.hidden = !edits.size;
       undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
       combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
-      show(data.draft, data.patch, entry.district);
+      show(data.draft, data.patch, data.paths, entry.district);
       if (opening?.play) document.querySelector<HTMLButtonElement>('#playDraft')!.click();
       else if (workspace && inView && data.draft.kind === 'city') {
         workspace.preview.update({city: entry.district, root: data.draft.root, file: new Blob([data.draft.data])});

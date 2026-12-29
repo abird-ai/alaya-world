@@ -18,11 +18,13 @@ visit are three different things.
   with a link to the spot, what you see today and what should change.
   Separate observations from estimates. You don't need a 3D model or code.
 - **Have regional source?** [Build it locally](docs/PREVIEW.md#open-a-regional-folder).
-  In the [private dev.133 workspace](docs/PREVIEW.md#open-a-private-workspace),
+  In the [private workspace](docs/PREVIEW.md#open-a-private-workspace),
   repaint Singapore's Promontory benches or San Francisco's toll canopy.
   The optional three-city edition also lets you tint Lake Zürich. Compare
   colours in the same Solo visit, then review the diff and save a
-  [Git patch](docs/PREVIEW.md#save-a-source-patch).
+  [Git patch](docs/PREVIEW.md#save-a-source-patch). You can also ask
+  [your own local agent](docs/SDK_MCP.md#private-paint-companion) to suggest
+  a colour. You decide whether to apply it.
 - **Make 3D art?** Start with one editable element: a shopfront, a
   staircase or a tree. Include the source, relative textures, dimensions,
   credits and a licence that lets others share and improve it. See the
