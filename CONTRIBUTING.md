@@ -34,6 +34,8 @@ permission to copy photographs, scans or models.
 
 [Choose a place](https://alaya.town/build) to find its repository or start a
 proposal. Discuss new areas and shared boundaries with the regional owner first.
+To practise without a repository, [create a fictional courtyard](docs/PREVIEW.md#create-a-world)
+in the private workspace. Save its source locally; it isn't a regional PR.
 
 1. Use the [portable editor](docs/PREVIEW.md#open-a-regional-folder) or the
    [private workspace](docs/PREVIEW.md#open-a-private-workspace).

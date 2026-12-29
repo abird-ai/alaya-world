@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.136 checkout,
+**Local only, not public Build.** Use a trusted World dev.137 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -111,6 +111,28 @@ worker, not as a file or iframe. Without the private host, use the
 - **Back to play** hides the editor and resumes the current view. In
   **Edit**, **Close view** ends the visit but keeps the project and draft.
   **Clear draft** discards them.
+
+### Create a world
+
+In the private workspace, choose **Create a world**. Walk straight into
+Orchard Court, a fictional MIT example in local metres. No repository,
+sign-in, file picker or download needed.
+
+1. Walk across to the seat or choose **Walk to meditate**. **Edit paving**
+   selects the tile underfoot in the matching draft. Or open **Edit** and
+   choose **Paving → Arrival** or **Meditation**. Under **Screens**, try
+   `lacquer` for the gate. Repeated screens share a colour.
+2. Choose **Build edit**. **Back to play** resumes the old walk;
+   **Play this draft** starts a fresh one with the changed layout.
+   Undo and Redo also wait for Play. The view shows the code of the
+   layout actually on screen. A rejected build keeps the last good one.
+3. **Save court.json** downloads the last successful editable source, not
+   unbuilt text. To continue, choose **Open files** and select just that
+   JSON. The separate `.court` download is a compiled preview, not source.
+
+Only a standalone `earth/us` layout for `us-orchard` in `orchard-v1` gets
+this walk. Other layouts and repository examples remain source-only.
+The starter has no folder save target, Git patch or submission.
 
 ### Compare colours in the same visit
 

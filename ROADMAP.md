@@ -247,6 +247,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.136: [change mounted drawings in place](docs/PREVIEW.md#change-a-shape-in-the-same-visit).
   Compare the Marina Barrage lamp band and Golden Gate canopy crown with
   their originals, combine with paint and retry a refused visual update.
+- [x] Dev.137: [create a fictional courtyard](docs/PREVIEW.md#create-a-world)
+  in the private workspace. Select paving underfoot, edit screens, replay
+  explicitly and reopen the saved source without a repository.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

@@ -17,6 +17,9 @@ visit are three different things.
 - **Know the neighbourhood?** [Open an issue](https://github.com/abird-ai/alaya-world/issues/new)
   with a link to the spot, what you see today and what should change.
   Separate observations from estimates. You don't need a 3D model or code.
+- **Want to try building without a repository?** In the private workspace,
+  [create a world](docs/PREVIEW.md#create-a-world), walk to the Orchard
+  Court seat, repaint the paving and save your editable `court.json`.
 - **Have regional source?** [Build it locally](docs/PREVIEW.md#open-a-regional-folder).
   In the [private workspace](docs/PREVIEW.md#open-a-private-workspace),
   repaint Singapore's Promontory benches, change the light band on

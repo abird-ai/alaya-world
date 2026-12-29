@@ -174,6 +174,13 @@ Retry preserved redo and reused the same package and patch. Manual spacing
 survived reselection. Portable and paired scripts excluded the controls.
 No regional write or public change.
 
+World dev.137: [Orchard Court](../../../docs/PREVIEW.md#create-a-world).
+Both type checks, 13 registrations and 102 tests passed. Private Chromium:
+keyboard and 375 px touch entry, both paving selections, screen repaint,
+undo/redo and explicit replay. Declined, cancelled and wrong-root switches
+retained a Singapore folder save. A fresh profile reopened the exact saved
+layout with Internet blocked and the local pair running. No public change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

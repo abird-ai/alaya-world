@@ -104,6 +104,12 @@ test('the country picker uses registered sources; independent layouts and manife
   const file = (value: unknown, name: string) => new File([JSON.stringify(value)], name);
   const entry = file(layout, 'my courtyard.json');
   const solo = await looseFiles([entry]);
+  const us = regions.find(r => r.id === 'earth/us')!, orchard = example(us);
+  const starter = file(orchard, 'court.json');
+  expect((await looseFiles([starter])).orchard).toBe(true);
+  expect((await looseFiles([starter], file(manifest(us), 'region.json'))).orchard).toBe(false);
+  expect((await looseFiles([file({...orchard, frame: {...orchard.frame, id: 'other'}}, 'court.json')])).orchard).toBe(false);
+  expect(solo.orchard).toBe(false);
   const selected = await looseFiles([file(metadata, 'region.json')]);
   expect(selected.districts).toEqual([]);
   const paired = await looseFiles([entry], selected.index.get('region.json'));

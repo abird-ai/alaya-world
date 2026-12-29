@@ -70,7 +70,7 @@ body.walking{width:100%;overflow:hidden}
 .walking #stage{height:100dvh}
 body.editing{display:grid;width:100%;height:100dvh;grid-template-columns:minmax(0,1fr) clamp(22rem,34%,30rem);overflow:hidden}
 .editing :is(header,footer,.guide,.heading,#play){display:none}
-.editing main{overflow:auto;min-width:0;overscroll-behavior:contain;scroll-padding-block:1rem}
+.editing main{position:relative;overflow:auto;min-width:0;overscroll-behavior:contain;scroll-padding-block:1rem}
 .editing main .hero{display:block;padding:0}
 .editing .panel{border-radius:0;box-shadow:none;border:0;padding:1.3rem;min-height:100dvh}
 .editing .panel,.editing #choices,.editing #replace[open]{display:flex;flex-direction:column}
@@ -93,7 +93,7 @@ body:not(.editing) #visitFeature,#visitFeature:disabled:not([data-ready]){displa
 #history button{padding:.65rem .75rem;min-height:44px}
 .workspace #editor label{font-size:1rem}
 .workspace summary{align-content:center;min-height:44px}
-@media(max-width:52rem){body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}.editing .panel{padding:.9rem 1.1rem}.editing #previewBar{padding:.35rem .65rem}.editing #previewNote{line-height:1.25}.editing #paints{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:52rem){body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}.editing .panel{padding:.9rem 1.1rem}.editing #previewBar{padding:.35rem .65rem}.editing #previewNote{line-height:1.25;flex-basis:100%}.editing #previewBar{row-gap:.25rem}.editing #paints{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .workspace .hero{align-items:start}
 .workspace .heading{position:sticky;top:6rem}
 .workspace #title{font-size:1.5rem}
@@ -157,6 +157,8 @@ pre{font-size:.77rem}
   </section>
 <section id="projects" aria-labelledby="projectTitle" hidden>
   <h2 id="projectTitle">Open a project</h2>
+  <button type="button" id="playOrchard" class="secondary" aria-describedby="orchardHelp" disabled>Create a world</button>
+  <p id="orchardHelp">Start in Orchard Court, a fictional courtyard you can edit. No files or account needed.</p>
   <p id="access">Open a regional folder on this device. Only Save asks to write. No files are uploaded.</p>
   <button type="button" id="openDirectory" aria-describedby="access">Open folder</button>
   <details id="remote"><summary>Open a public GitHub repository</summary>
@@ -251,6 +253,7 @@ pre{font-size:.77rem}
     <p id="impact" data-value></p>
     <p id="change" data-value></p>
     <details id="places"><summary>Places in this city</summary><p data-value></p></details>
+    <a id="saveOrchard" class="action" download="court.json" hidden>Save court.json</a>
     <a id="download" class="action" download></a>
     <p id="next" data-value></p>
     <a id="cityPreview" class="action secondary" target="_blank" rel="noopener noreferrer" aria-describedby="next" hidden>Open Solo city preview ↗</a>

@@ -15,7 +15,7 @@ const places: Record<string, string[]> = {
   JP: ['osaka', 'tokyo'], KR: ['jeju', 'seoul'], SG: ['singapore', 'promontory', 'toa-payoh-apex'],
   US: ['chicago', 'new-london', 'new-york', 'san-francisco'],
 };
-const labels = new Map([['zurich', 'Zürich'], ['promontory', 'The Promontory'], ['new-london', 'New London, CT']]);
+const labels = new Map([['orchard', 'Orchard Court'], ['zurich', 'Zürich'], ['promontory', 'The Promontory'], ['new-london', 'New London, CT']]);
 export function placeName(id: string) {
   return labels.get(id) ?? id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
@@ -47,7 +47,7 @@ function identify(value: unknown) {
   return region;
 }
 
-export type Snapshot = SourceIndex<File> & {region: SourceRegion; folder?: true};
+export type Snapshot = SourceIndex<File> & {region: SourceRegion; folder?: true; orchard?: boolean};
 export async function repository(files: ArrayLike<File & {webkitRelativePath: string}>): Promise<Snapshot> {
   const folder: SourceIndex<File> = folderIndex(files);
   const {input, file} = await header(folder.index.get('region.json')!);
@@ -91,5 +91,10 @@ export async function looseFiles(list: ArrayLike<File>, pending?: File): Promise
     if (!/^[a-z][a-z0-9-]{0,47}\.(?:geo)?json$/.test(name)) throw Error('Use original file names or open the folder.');
     index.set(dir + name, file);
   }
-  return {region, index, districts: [{district, kind}]};
+  // Only the standalone fictional starter, never a repository named after it.
+  const frame = input.frame;
+  const orchard = !metadata && files.length === 1 && input.kind === 'court-layout' &&
+    region.id === 'earth/us' && destination === 'us-orchard' && !!frame && typeof frame === 'object' &&
+    'id' in frame && frame.id === 'orchard-v1';
+  return {region, index, districts: [{district, kind}], orchard};
 }

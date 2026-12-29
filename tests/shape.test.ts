@@ -1,4 +1,5 @@
 import {expect, test} from 'bun:test';
+import {orchardPaintOffsets} from '../workbench/paint.ts';
 import {shapePreset} from '../workbench/shape.ts';
 
 const sf = 'districts/san-francisco/art/details.json';
@@ -42,6 +43,21 @@ function lamp(seam: string) {
   "other": {"place":"pier","model":{"parts":[{"a":[0,3.45,0],"b":[0,2.95,0]}]}}
 }`;
 }
+
+test('Orchard paints distinguish equal literals by screen ID, skip escapes and reject duplicate keys', () => {
+  const court = (east: string) => String.raw`{"paving":["#abc123", "#abc123"], "screens":[
+    {"color":"#abc123", "id":"slats"}, {"id":"east", "color": "${east}"}, {"id":"rail", "color":"\u0023abc123"}]}`;
+  const text = court('#abc123'), groups = orchardPaintOffsets(text);
+  expect([...groups].map(([name, slots]) => [name, ...slots.keys()])).toEqual([
+    ['Paving', 'Arrival', 'Meditation'], ['Screens', 'slats', 'east'],
+  ]);
+  const paving = groups.get('Paving')!;
+  expect(paving.get('Arrival')).toBe(text.indexOf('#abc123'));
+  expect(paving.get('Meditation')).toBe(text.indexOf('#abc123', paving.get('Arrival')! + 1));
+  const at = groups.get('Screens')!.get('east')!;
+  expect(text.slice(0, at) + '#001122' + text.slice(at + 7)).toBe(court('#001122'));
+  expect(orchardPaintOffsets(text.replace('"color":', '"color":"#000000","col\\u006fr":')).size).toBe(0);
+});
 
 test('only the fourth oxide box top changes, preserving BOM, CRLF, final newline and equal literals', () => {
   const low = canopy('1.63'), high = canopy('2.43');

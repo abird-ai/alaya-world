@@ -1,5 +1,5 @@
 import {sourceLimit} from '../src/source.ts';
-import {paintOffsets} from './paint.ts';
+import {orchardPaintOffsets, paintOffsets} from './paint.ts';
 import {shapePreset} from './shape.ts';
 
 declare const __WORKSPACE__: false | object;
@@ -172,7 +172,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     tint.focus();
     return true;
   }
-  async function open(key: string, file: File | string, mounted = false) {
+  async function open(key: string, file: File | string, mounted = false, orchard = false) {
     const request = ++revision;
     try {
       const text = typeof file === 'string' ? file :
@@ -202,18 +202,22 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
       finder.hidden = !drawing.length;
       report('Editing ' + path + '. Apply your edit to check it.');
       if (mounted && shapes?.open(path)) return;
-      if (path.endsWith('/city.json')) {
-        try { groups = paintOffsets(source.value); } catch { /* Keep malformed JSON editable. */ }
-      }
-      const paving = /"paving"\s*:\s*(?:\[\s*)?"(#[a-f\d]{6})"/i.exec(source.value);
+      try {
+        if (__WORKSPACE__ && orchard) groups = orchardPaintOffsets(source.value);
+        else if (path.endsWith('/city.json')) groups = paintOffsets(source.value);
+      } catch { /* Keep malformed JSON editable. */ }
       if (groups.size) {
-        const first = groups.has('promontoryWalk') ? 'promontoryWalk' : 'gatePlaza';
+        const [first, paint] = __WORKSPACE__ && orchard ? ['Paving', 'Arrival'] :
+          groups.has('promontoryWalk') ? ['promontoryWalk', 'tile'] : ['gatePlaza', 'red'];
         palette.replaceChildren(...[...groups.keys()].sort().map(key => new Option(key, key)));
         paints.hidden = false;
         if (groups.has(first)) palette.value = first;
-        pickPalette(first === 'promontoryWalk' ? 'tile' : 'red');
+        pickPalette(paint);
         palette.focus();
-      } else if (paving) showColour(paving.index + paving[0].lastIndexOf(paving[1]));
+        return;
+      }
+      const paving = !(__WORKSPACE__ && orchard) && /"paving"\s*:\s*(?:\[\s*)?"(#[a-f\d]{6})"/i.exec(source.value);
+      if (paving) showColour(paving.index + paving[0].lastIndexOf(paving[1]));
       else if (path !== 'districts/zurich/townscape.json' || !document.body.classList.contains('workspace') || !lakeWater())
         (finder.hidden ? source : drawing).focus();
     } catch {

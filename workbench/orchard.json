@@ -7,8 +7,24 @@
   "arrival": {"x": -6, "z": 1},
   "seat": {"id": "shade", "point": {"x": 5, "z": 0}},
   "screens": [
-    {"id": "slats", "rect": [-6, -5.75, -4, -3], "height": 2.25, "color": "#905838",
-     "repeat": {"count": 12, "step": {"x": 1, "z": 0}}},
-    {"id": "east", "rect": [7, 7.5, -2, 3], "height": 1.5, "color": "#527963"}
+    {"id": "slats", "rect": [-5, -4.6875, -4, -3.5], "height": 2.25, "color": "#905838",
+     "repeat": {"count": 10, "step": {"x": 1, "z": 0}}},
+    {"id": "east", "rect": [9.5, 10, -6.5, 6.5], "height": 1.5, "color": "#527963"},
+    {"id": "sandstone", "rect": [-10, 10, -7, -6.5], "height": 1.25, "color": "#e6b983",
+     "repeat": {"count": 2, "step": {"x": 0, "z": 13.5}}},
+    {"id": "hedge", "rect": [-10, 9.5, -6.5, -5.75], "height": 1, "color": "#789353",
+     "repeat": {"count": 2, "step": {"x": 0, "z": 12.25}}},
+    {"id": "plaster", "rect": [8.75, 9.5, -3, 3], "height": 2.25, "color": "#ffdfac"},
+    {"id": "lacquer", "rect": [8.5, 8.75, -1.5, 1.5], "height": 2.75, "color": "#ad4832"},
+    {"id": "cedar", "rect": [8.25, 8.75, -2, -1.5], "height": 3, "color": "#694134",
+     "repeat": {"count": 2, "step": {"x": 0, "z": 3.5}}},
+    {"id": "brass", "rect": [8.375, 8.5, -0.25, -0.125], "height": 2.375, "color": "#f1bd67",
+     "repeat": {"count": 2, "step": {"x": 0, "z": 0.375}}},
+    {"id": "cypress", "rect": [6.6875, 7.8125, -4.8125, -3.6875], "height": 2.75, "color": "#447a5a",
+     "repeat": {"count": 2, "step": {"x": 0, "z": 8.5}}},
+    {"id": "crowns", "rect": [6.75, 7.75, -4.75, -3.75], "height": 3.75, "color": "#65925a",
+     "repeat": {"count": 2, "step": {"x": 0, "z": 8.5}}},
+    {"id": "myrtle", "rect": [-7, -5.5, 3.75, 5.75], "height": 1.5, "color": "#89a356",
+     "repeat": {"count": 4, "step": {"x": 3.5, "z": 0}}}
   ]
 }
