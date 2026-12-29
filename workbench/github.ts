@@ -284,6 +284,12 @@ export interface Pull {
   branch: string; base: string; head: string;
 }
 
+// Only emit links the public project reader will reopen as the same kind of review.
+export function reviewLink(source: Pull | Pick<Branch, 'repository' | 'branch'>) {
+  if ('number' in source) return source.url;
+  if (topicBranch(source.branch)) return source.repository + '/tree/' + source.branch;
+}
+
 type PullStatus = 'unchanged' | 'amended' | 'base-moved' | 'both-moved' | 'closed' | 'retargeted';
 const positive = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 

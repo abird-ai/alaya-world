@@ -1,4 +1,5 @@
-import {githubHead, verifyBranch, type Branch, type Pull} from './github.ts';
+import {copyField} from './copy.ts';
+import {githubHead, reviewLink, verifyBranch, type Branch, type Pull} from './github.ts';
 import {reproduce, type BuiltProject} from './replay.ts';
 
 let nextReview = 0;
@@ -22,6 +23,47 @@ function field(panel: HTMLElement, hint: HTMLElement, name: string, control: HTM
   wrapper.className = 'pickers';
   wrapper.append(control);
   panel.append(label, wrapper);
+}
+
+interface LayoutNote {
+  url: string; path: string; upstream: string; base: string; head: string; root: string; original?: string;
+}
+
+// Only public revision metadata and build expectations. Never derive the
+// handoff from the editable PR description, patch text or displayed walk.
+export function reviewerHandoff({url, path, upstream, base, head, root, original}: LayoutNote, current: () => boolean) {
+  const prefix = original ? 'incoming' : 'branch';
+  const panel = disclosure('Share with a reviewer');
+  panel.id = prefix + 'Handoff';
+  const hint = document.createElement('p');
+  hint.id = prefix + 'Hint';
+  hint.textContent = 'Check the note before copying. It includes no source text or private notes. Nothing is posted.';
+  panel.append(hint);
+  const note = document.createElement('textarea');
+  note.id = prefix + 'Note';
+  note.rows = 10;
+  note.readOnly = true;
+  const text = note.value = [
+    url, '',
+    'In the private Ālaya Build workspace, paste the first line into “Open from public GitHub”.',
+    'If a walk starts, choose Review. Then choose “Compare proposed layout”.',
+    'Check “View source change” and “Commits and build roots”.',
+    'Stop if comparison fails or any revision, layout or root differs.', '',
+    `Layout: ${path}`, `Base: ${upstream} main @ ${base}`, `Head: ${head}`,
+    ...(original ? [`Original root: ${original}`, `Proposed root: ${root}`] :
+      [`Expected proposed root (contributor’s local build): ${root}`]),
+  ].join('\n');
+  field(panel, hint, 'Reviewer note', note);
+  const copy = document.createElement('button'), status = document.createElement('p');
+  copy.id = original ? 'copyIncomingNote' : 'copyBranchNote';
+  copy.type = 'button';
+  copy.className = 'secondary';
+  copy.textContent = 'Copy for reviewer';
+  status.setAttribute('role', 'status');
+  panel.append(copy, status);
+  copyField(copy, note, status, value => panel.isConnected && panel.open && current() &&
+    value === text && note.value === text, 'Reviewer note copied.');
+  return panel;
 }
 
 interface Review extends BuiltProject {
@@ -134,7 +176,8 @@ function updateCheck({repository, revision, upstream, branch, signal}: Review, i
   return [help, check, current];
 }
 
-function branchCheck({repository, revision, upstream, branch, patch, changes, signal}: Review, id: string) {
+function branchCheck(input: Review, id: string) {
+  const {repository, revision, upstream, branch, patch, changes, signal} = input;
   const site = 'https://github.com/';
   if (!repository?.startsWith(site) || !upstream.startsWith(site) || branch !== 'main' ||
       !revision || !/^[a-f0-9]{40}$/.test(revision) || !patch.size || !changes.size) return;
@@ -182,9 +225,11 @@ function branchCheck({repository, revision, upstream, branch, patch, changes, si
   panel.append(scope, buttons, status, link);
 
   let active: AbortController | undefined, timer: number | undefined;
+  let handoff: HTMLDetailsElement | undefined;
   function idle() {
     verify.textContent = 'Verify branch';
-    if (!signal.aborted && (document.activeElement === cancel || document.activeElement === link)) verify.focus();
+    if (!signal.aborted && (document.activeElement === cancel || document.activeElement === link ||
+        handoff?.contains(document.activeElement))) verify.focus();
     cancel.hidden = true;
   }
   function invalidate(message = '') {
@@ -192,6 +237,8 @@ function branchCheck({repository, revision, upstream, branch, patch, changes, si
     active = undefined;
     window.clearTimeout(timer);
     idle();
+    handoff?.remove();
+    handoff = undefined;
     link.hidden = true;
     link.removeAttribute('href');
     status.textContent = message;
@@ -244,14 +291,21 @@ function branchCheck({repository, revision, upstream, branch, patch, changes, si
       };
       timer = window.setTimeout(expire, 60000);
       // Background tabs can delay the expiry timer.
-      const guard = (event: Event) => {
-        if (current() && Date.now() < expires) return;
-        event.preventDefault();
+      const fresh = () => {
+        if (current() && Date.now() < expires) return true;
         expire();
+        return false;
       };
+      const guard = (event: Event) => { if (!fresh()) event.preventDefault(); };
       for (const type of ['click', 'auxclick', 'contextmenu']) link.addEventListener(type, guard, {signal: request.signal});
       link.href = compare;
       link.hidden = false;
+      const url = reviewLink({repository: site + ownerRepo, branch});
+      const path = `districts/${input.district}/${input.kind}.json`;
+      if (url && changes.size === 1 && changes.has(path)) {
+        handoff = reviewerHandoff({url, path, upstream, base: revision, head, root: input.root}, fresh);
+        panel.append(handoff);
+      }
     } catch (error) {
       if (!current()) return;
       const reason = error instanceof Error ? error.message : 'Could not verify the branch.';

@@ -1,4 +1,5 @@
 import type {localAgent} from './assist.ts';
+import {copyField} from './copy.ts';
 import {intentLimit, paintScope, prepareBrief, proposedColour, replyLimit, type Context} from './proposal.ts';
 import {sceneImage} from './scene-image.ts';
 import type {Scene} from './viewer.ts';
@@ -93,6 +94,7 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     reply.removeAttribute('aria-describedby');
   }
   function retire(message = '') {
+    cancelCopy();
     if (resetOnRetire) {
       include.checked = resetOnRetire = false;
       labelIntent();
@@ -195,22 +197,7 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     if (output.value === text && brief?.text === text) return brief;
     retire('The selection or request changed. Preview the prompt again.');
   }
-  output.addEventListener('copy', event => {
-    if (!confirmed(reviewed)) event.preventDefault();
-  });
-  copy.addEventListener('click', async () => {
-    const text = reviewed;
-    if (!confirmed(text)) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      if (confirmed(text)) status.textContent = 'Prompt copied.';
-    } catch {
-      if (!confirmed(text)) return;
-      output.focus();
-      output.select();
-      status.textContent = 'Clipboard unavailable. Copy the selected text manually.';
-    }
-  });
+  const cancelCopy = copyField(copy, output, status, text => !!confirmed(text), 'Prompt copied.');
 
   reject.onclick = () => {
     retire('Proposal rejected. Adjust your request and preview it again.');

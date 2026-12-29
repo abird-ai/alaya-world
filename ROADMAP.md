@@ -274,6 +274,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.145: [review shared paint effects](docs/PREVIEW.md#prepare-a-brief-and-review)
   before asking for or staging a colour. Including them in the manual or
   MCP request is optional, off by default.
+- [x] Dev.146: [pass one layout to a reviewer](docs/PREVIEW.md#share-with-a-reviewer).
+  Copy its public branch or PR link, exact commit IDs and expected build
+  roots. Reopen and compare in an independent workspace. No publication.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

@@ -1,6 +1,7 @@
 import {guestCourt, runBuild, type Draft} from './compile.ts';
-import {incomingLayout, type Branch, type Pull} from './github.ts';
+import {incomingLayout, reviewLink, type Branch, type Pull} from './github.ts';
 import {sourcePatch} from './patch.ts';
+import {reviewerHandoff} from './review.ts';
 import {placeName, type Snapshot} from './sources.ts';
 
 // Build both pinned versions before the closing ref check. Never include the author's overlay.
@@ -14,7 +15,8 @@ export function compareLayout(source: Branch | Pull, snapshot: Snapshot, tree: s
         a.kind === 'court' && b.kind === 'court' && (a.reader !== b.reader || a.frame !== b.frame))
       throw Error('The two builds do not describe the same layout. Review the files on GitHub.');
     const head = 'head' in source ? source.head : source.revision;
-    return {a, b, path, left, right, base, head, upstream: snapshot.region.repository, repository: source.repository,
+    return {a, b, path, left, right, base, head, url: reviewLink(source),
+      upstream: snapshot.region.repository, repository: source.repository,
       title: placeName(district) + (kind === 'court' ? ' · standalone court' : ' · city')};
   });
 }
@@ -35,7 +37,7 @@ function paving(text: string) {
 }
 
 export function showLayout(result: HTMLElement, comparison: Awaited<ReturnType<typeof compareLayout>>) {
-  const {a, b, path, left, right, base, head, upstream, repository, title} = comparison;
+  const {a, b, path, left, right, base, head, upstream, repository, title, url} = comparison;
   const heading = document.createElement('h3');
   heading.textContent = title;
   result.append(heading);
@@ -60,6 +62,8 @@ export function showLayout(result: HTMLElement, comparison: Awaited<ReturnType<t
   label.textContent = 'Commits and build roots';
   pins.append(label);
   result.append(details, pins);
+  if (url) result.append(reviewerHandoff({url, path, upstream, base, head, original: a.root, root: b.root},
+    () => !result.hidden));
   if (a.root === b.root) result.append(paragraph('The source changed but the compiled root is identical.'));
   const downloads = document.createElement('div');
   downloads.className = 'pickers';

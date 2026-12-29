@@ -1,6 +1,6 @@
 import {expect, spyOn, test} from 'bun:test';
 import {buildDraft} from '../src/browser.ts';
-import {checkBranch, githubHead, openGitHub, reopenReview, verifyBranch} from '../workbench/github.ts';
+import {checkBranch, githubHead, openGitHub, reopenReview, reviewLink, verifyBranch} from '../workbench/github.ts';
 import {example, json, manifest, regions} from '../workbench/sources.ts';
 
 const fork = 'someone/world-fork', url = 'https://github.com/' + fork;
@@ -95,6 +95,7 @@ test('a named branch brackets pinned source reads with the exact ref; explicit c
   expect(opened).toMatchObject({repository: url, revision, tree: root});
   expect(opened.pull).toBeUndefined();
   expect(topic).toEqual({repository: url, branch, revision});
+  expect(reviewLink(topic)).toBe(link);
   expect(await opened.snapshot.index.get(court)!.text()).toBe(orchard.get(court)!);
   expect(reads(requests)).toEqual([ref, ...pinnedReads, ref]);
 
@@ -209,6 +210,8 @@ test('only canonical named tree links can open branches, not project or verifica
     url + '/tree/review/../main', url + '/tree/review//paint', url + '/tree/review.lock/paint',
     url + '/tree/HEAD/districts', url + '/tree/' + revision + '/districts/orchard', sg.repository + '/pull/7/tree/' + branch])
     await expect(open(input)).rejects.toThrow();
+  for (const branch of ['HEAD', 'HEAD/districts', '-paint', revision, revision.toUpperCase() + '/paint'])
+    expect(reviewLink({repository: url, branch})).toBeUndefined();
   await expect(githubHead(link, undefined, signal)).rejects.toThrow();
   await expect(reopenReview({...review, repository: link}, signal)).rejects.toThrow();
   await expect(verifyBranch({...review, repository: sg.repository, branch}, signal)).rejects.toThrow();

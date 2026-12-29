@@ -244,6 +244,14 @@ worked in the same walk. At 375 px, the San Francisco manual editor kept
 overlong text intact, cleared a scene image on withdrawal and refused a
 stale reply. No provider, image transfer or public Build change.
 
+World dev.146: [reviewer notes](../../../docs/PREVIEW.md#share-with-a-reviewer).
+Both type checks, 13 registrations, 119 tests and four profiles passed.
+Two Chromium profiles, simulated GitHub and clipboard: a verified Singapore
+city edit reopened at the same root and compared against the same original.
+Moving refs, silent field changes and expiry retired the note. At 375 px,
+a simulated PR excluded private edits and prompts. Manual copy after denial
+and late permission replies passed. No submission or independent approval.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

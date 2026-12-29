@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.145 checkout,
+**Local only, not public Build.** Use a trusted World dev.146 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -323,6 +323,20 @@ replace the walk, include your own edits or submit a review.
   review the latest changes before trying again. A matching comparison
   doesn't establish authorship, approval or release eligibility.
 
+### Share with a reviewer
+
+After comparing a layout, open **Share with a reviewer**. Check the
+note, then choose **Copy for reviewer**. If the browser refuses, copy
+the selected text manually. Send it yourself. The note contains the
+public GitHub link, layout path, commit IDs and both build roots, not
+your patch, PR description, private workspace address or local edits.
+
+The reviewer pastes **only the first line** into **Open from public
+GitHub** in their own private workspace. Choose **Open from GitHub**,
+then [compare the proposed layout](#compare-a-proposed-layout). Stop if
+the layout, commits or roots differ or comparison fails. A link follows
+a branch or PR; it doesn't freeze it or record approval.
+
 ### Prepare a brief and review
 
 After a successful build, choose **Edit → Palette → Paint**. Check what
@@ -433,6 +447,13 @@ fork with the same repository name. Never push directly to `main`.
    GitHub. Check for an existing PR before starting one. Copy the reviewed
    title and description yourself; neither is in the link. Only submit
    from GitHub if you intend to publish the contribution for review.
+
+When only the built district's own `city.json` or `court.json` changed
+and the branch can be reopened by name, you can also [copy a reviewer
+note](#share-with-a-reviewer) within 60 seconds. Its expected proposed
+root comes from your local build. Branch verification checks the source,
+not a fresh build of the public head. Ask the reviewer to compare both
+versions. If the controls expire, verify again.
 
 Local projects and other branch arrangements still use manual comparison.
 A matching patch is not a review of rights, quality or release eligibility.

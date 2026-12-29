@@ -61,7 +61,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   hint.id = 'citySourceHelp';
   citySource.setAttribute('aria-describedby', heading.id + ' ' + hint.id);
   // A held Enter can follow focus from Edit to Open, or Preview to Share.
-  for (const area of [panel, el('editor')]) area.addEventListener('keydown', event => {
+  for (const area of [panel, el('editor'), review]) area.addEventListener('keydown', event => {
     if (event.repeat && event.key === 'Enter' && event.target instanceof HTMLButtonElement) event.preventDefault();
   });
   const readOnly = el<HTMLInputElement>('folder'), readLabel = readOnly.nextElementSibling!, files = el<HTMLInputElement>('files');
