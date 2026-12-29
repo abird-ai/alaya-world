@@ -1,5 +1,6 @@
 import {heightChoice} from '../src/preview/heights.ts';
 import {sourcePath} from './folder.ts';
+import {reviewedPaint} from './paint.ts';
 
 export type Context = {
   region: string; district: string; root: string; path: string;
@@ -31,6 +32,13 @@ export function paintScope({region, district, path, selection, colour, orchard}:
       return 'Plaza columns, guardrails and bridge landing posts. Also the canopy fascia and booths where they use this paint. Not the suspension cables.';
   }
   return 'Every surface that uses this named paint changes together.';
+}
+
+export function paintChange(layout: Pick<Context, 'region' | 'district' | 'path' | 'root'>, before: string, after: string) {
+  const paint = reviewedPaint(layout.region, layout.path, before, after);
+  if (!paint) return;
+  const scope = paintScope({...layout, selection: paint.selection, colour: paint.after});
+  if (scope) return {...paint, scope};
 }
 
 const scopeNote = (scope?: string) => scope ? '\nPaint effects: ' + scope : '';

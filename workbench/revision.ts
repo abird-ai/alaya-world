@@ -52,8 +52,8 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
     controls('checkSourceBranch', 'cancelSourceBranch', 'sourceBranchStatus', 'Check source branch', help);
   const hint = document.createElement('p');
   hint.id = 'incomingHelp';
-  hint.textContent = 'Compare one city.json, court.json or supported lamp or canopy height change in a single commit on upstream main. ' +
-    'Reads GitHub and builds both versions here, without your edits.';
+  hint.textContent = 'Compare one city or court layout, or a lamp or canopy height with an optional paint change. ' +
+    'Use one commit based on upstream main. Reads GitHub and builds both versions here, without your edits.';
   panel.append(hint);
   const compare = controls('findLayout', 'cancelLayout', 'incomingStatus', 'Compare proposed layout', hint);
   const result = document.createElement('div');
@@ -74,8 +74,10 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
     if (comparison) stopLaunch(comparison.button);
     if (!signal.aborted && result.contains(document.activeElement)) check.button.focus();
     for (const link of result.querySelectorAll<HTMLAnchorElement>('a[download]')) URL.revokeObjectURL(link.href);
-    if (comparison) comparison.button.onclick = null;
-    if (comparison?.visit) comparison.visit.onclick = null;
+    if (comparison) {
+      comparison.button.onclick = null;
+      for (const visit of comparison.visits) visit.onclick = null;
+    }
     comparison = undefined;
     result.replaceChildren();
     result.hidden = true;

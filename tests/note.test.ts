@@ -22,6 +22,33 @@ test('copy the public link first and reopen a whole note with local or compared 
   }
 });
 
+test('paired notes require dev.158, whole-note checking and both listed files, with no first-line fallback', () => {
+  for (const note of [{...branch, drawing: lamp.path},
+    {...canopy, path: 'districts/san-francisco/city.json', drawing: canopy.path}]) {
+    const {drawing, ...single} = note;
+    const text = formatNote(note), line = `Drawing: ${drawing}\n`;
+    expect(text).toContain('requires dev.158 or later');
+    expect(text).toContain('paste the whole note into “Open from public GitHub” and choose “Check and open note”');
+    expect(text).not.toContain('first line');
+    expect(text).toContain('“View source change” must show both listed files.');
+    expect(text).toContain(`\nLayout: ${note.path}\n${line}Base: `);
+    expect(parseNote(text.replaceAll('\n', '\r\n'))).toEqual(note);
+    expect(() => parseNote(text.replace(line, ''))).toThrow();
+    expect(() => parseNote(formatNote(single).replace('Base: ', line + 'Base: '))).toThrow();
+  }
+});
+
+test('reject reversed, unsupported or mismatched pairs and edited pair directions', () => {
+  const text = formatNote({...branch, drawing: lamp.path});
+  for (const input of [
+    text.replace(branch.path, 'districts/singapore/court.json'), text.replace(lamp.path, canopy.path),
+    text.replaceAll('districts/singapore/', 'districts/promontory/'), text.replace(upstream, us),
+    text.replace('dev.158', 'dev.157'), text.replace('Drawing: ', `Drawing: ${lamp.path}\nDrawing: `),
+  ]) expect(() => parseNote(input)).toThrow();
+  expect(() => formatNote({...lamp, drawing: branch.path})).toThrow();
+  expect(() => formatNote({...branch, drawing: ''})).toThrow();
+});
+
 test('only accept the exact drawing path for the registered upstream', () => {
   const text = formatNote(lamp);
   for (const path of [canopy.path, 'districts/promontory/art/details.json', 'districts/singapore/details.json',
@@ -42,6 +69,7 @@ Stop if comparison fails or any revision, layout or root differs.`;
   expect(parseNote(local)).toEqual(branch);
   expect(parseNote(compared + '\n')).toEqual(pull);
   expect(() => parseNote(local.replace('Stop if', 'Continue if'))).toThrow();
+  expect(() => parseNote(local.replace('Base: ', `Drawing: ${lamp.path}\nBase: `))).toThrow();
 });
 
 test('reject changed instructions, injected fields, extra text and noncanonical spacing', () => {

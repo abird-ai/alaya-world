@@ -437,16 +437,17 @@ async function sourceChanges(upstream: string, base: string, name: string, head:
   return {changes, beforeTree: before};
 }
 
-// A drawing is built through its city, but reviewed by its own path.
-export function reviewEntry(region: string, path: string): Snapshot['districts'][number] | undefined {
+// A standalone drawing keeps its own path. A pair always names the city first.
+export function reviewEntry(region: string, path: string, drawing?: string): Snapshot['districts'][number] | undefined {
   const layout = /^districts\/([a-z][a-z0-9-]{0,47})\/(court|city)\.json$/.exec(path);
-  if (layout) return {district: layout[1], kind: layout[2] === 'court' ? 'court' : 'city'};
-  const preset = presets.find(p => p.region === region && path === `districts/${p.district}/art/details.json`);
+  if (drawing === undefined && layout) return {district: layout[1], kind: layout[2] === 'court' ? 'court' : 'city'};
+  const preset = presets.find(p => p.region === region && (drawing ?? path) === `districts/${p.district}/art/details.json` &&
+    (drawing === undefined || path === `districts/${p.district}/city.json`));
   if (preset) return {district: preset.district, kind: 'city'};
 }
 
 interface IncomingLayout {
-  base: string; path: string; district: string; kind: 'court' | 'city'; files: Map<string, File>;
+  base: string; path: string; drawing?: string; district: string; kind: 'court' | 'city'; files: Map<string, File>;
 }
 
 export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapshot, headTree: string, signal: AbortSignal,
@@ -474,29 +475,39 @@ export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapsho
     const base = await currentBase();
     if (expectedBase !== undefined && base !== expectedBase) throw Error(baseChanged);
     const {changes, beforeTree} = await sourceChanges(upstream, base, name, head, active, headTree);
-    const layout = changes.length === 1 && reviewEntry(region.id, changes[0].path);
+    const paired = changes.length === 2;
+    if (paired && changes[1].path.endsWith('/city.json')) changes.reverse();
+    const [primary, partner] = changes;
+    const layout = (changes.length === 1 || paired) && reviewEntry(region.id, primary.path, partner?.path);
     const entry = layout && snapshot.districts.find(d => d.district === layout.district && d.kind === layout.kind);
-    if (!entry) throw Error('Only one existing district file can be compared here: court.json, city.json or a supported art/details.json. ' +
-      'Review other changes manually on GitHub.');
-    const [{path, before, after}] = changes;
-    if (!before || !after || before > sourceLimit || after > sourceLimit)
-      throw Error('Both layouts must be readable files up to 64 KiB. Review this change manually on GitHub.');
-    const opened = snapshot.index.get(path);
-    if (!opened && path.endsWith('/art/details.json'))
-      throw Error('The city does not use this drawing file. Review the change on GitHub.');
-    const stale = 'The opened layout does not match the pinned head. Reopen the branch or pull request.';
-    if (!opened || opened.size !== after) throw Error(stale);
-    // Resolve just the affected layout at the base. It can require a
-    // component no longer referenced at the head.
+    if (!entry) throw Error('Compare one existing district file (court.json, city.json or supported art/details.json) ' +
+      'or a supported city.json with its art/details.json. Review other changes manually on GitHub.');
+
+    // Only unchanged inputs can be reused when resolving the base. Reserve all head reads first.
     const files = new Map(snapshot.index);
-    files.delete(path);
-    const reader = sourceReader(upstream, base, beforeTree, active, files, sourceBudget - after);
-    const [, end] = await Promise.all([reader.load([path]), raw(name, head, path, after, active)]);
-    if (!equal(end, new Uint8Array(await opened.arrayBuffer()))) throw Error(stale);
-    if (equal(reader.inputs.get(path)!, end)) throw Error('The layout is identical to upstream main. There is no change to compare.');
+    let remaining = sourceBudget;
+    const stale = 'The opened layout does not match the pinned head. Reopen the branch or pull request.';
+    const checked = changes.map(({path, before, after}) => {
+      if (!before || !after || before > sourceLimit || after > sourceLimit)
+        throw Error('Each original and proposed file must be readable and up to 64 KiB. Review this change manually on GitHub.');
+      const opened = files.get(path);
+      if (!opened && path.endsWith('/art/details.json'))
+        throw Error('The city does not use this drawing file. Review the change on GitHub.');
+      if (!opened || opened.size !== after) throw Error(stale);
+      files.delete(path);
+      remaining -= after;
+      return {path, after, opened};
+    });
+    const reader = sourceReader(upstream, base, beforeTree, active, files, remaining);
+    await download(checked, async ({path, after, opened}) => {
+      const [, end] = await Promise.all([reader.load([path]), raw(name, head, path, after, active)]);
+      if (!equal(end, new Uint8Array(await opened.arrayBuffer()))) throw Error(stale);
+      if (equal(reader.inputs.get(path)!, end)) throw Error('The file is identical to upstream main: ' + path);
+    });
     await resolveSources([entry], reader, active);
     for (const [key, bytes] of reader.inputs) if (!files.has(key)) files.set(key, file(key, bytes));
-    const result = await build({base, path, district: entry.district, kind: entry.kind, files}, active);
+    const result = await build({base, path: primary.path, ...(partner ? {drawing: partner.path} : {}),
+      district: entry.district, kind: entry.kind, files}, active);
     if (await currentBase() !== base) throw Error('Upstream main moved during comparison. Check the branch again.');
     active.throwIfAborted();
     return result;

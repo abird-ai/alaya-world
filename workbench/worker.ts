@@ -4,8 +4,7 @@ import {CourtError} from '../src/compiler.ts';
 import {sourceLimit} from '../src/regional.ts';
 import {sourceBudget} from './folder.ts';
 import {sourcePatch} from './patch.ts';
-import {reviewedPaint} from './paint.ts';
-import {paintScope} from './proposal.ts';
+import {paintChange} from './proposal.ts';
 import {reviewedHeight, shapePreset} from './shape.ts';
 
 declare const __WORKSPACE__: boolean;
@@ -40,7 +39,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
-    let mounted = false, heightPath: string | undefined;
+    let mounted = false, heightPath: string | undefined, paintPath: string | undefined;
     const highlights: string[] = [];
     const draft = await buildDraft(path => {
       const original = used.get(path) ?? data.files.get(path);
@@ -99,11 +98,11 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     if (__WORKSPACE__ && draft.kind === 'city' && citySource) {
       const path = folder + 'city.json', before = data.before?.get(path);
       if (before && changes.has(path)) {
-        const paint = reviewedPaint(draft.region, path, before, utf8.decode(citySource));
+        const paint = paintChange({region: draft.region, district: data.district, path, root: draft.root},
+          before, utf8.decode(citySource));
         if (paint) {
-          const scope = paintScope({region: draft.region, district: data.district, path, root: draft.root,
-            selection: paint.selection, colour: paint.after});
-          if (scope) highlights.unshift(paint.selection + ': ' + paint.before + ' → ' + paint.after + '. ' + scope);
+          paintPath = path;
+          highlights.unshift(paint.selection + ': ' + paint.before + ' → ' + paint.after + '. ' + paint.scope);
         }
       }
     }
@@ -112,7 +111,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     }
     const paths = [...changes.keys()].sort();
     const patch = new Blob(paths.map(path => changes.get(path)!), {type: 'text/x-patch'});
-    self.postMessage({draft, inputs, sources, patch, paths, mounted, heightPath, used, highlights}, {transfer: [draft.data.buffer]});
+    self.postMessage({draft, inputs, sources, patch, paths, mounted, heightPath, paintPath, used, highlights}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
       'Could not read this selection. Check permissions and choose the source again.'});

@@ -187,7 +187,7 @@ export function localAgent(origin: string, report: (message: string) => void, ch
     } finally { clearTimeout(timer); }
   };
   function preview({requestId: id, intent, selection, before, alternative}: Suggestion,
-    current: () => boolean, receive: (after: string) => void) {
+    current: (receiving?: boolean) => boolean, receive: (after: string) => void) {
     reset();
     if (!session) setup.move(pairing);
     requestId = id;
@@ -216,7 +216,7 @@ export function localAgent(origin: string, report: (message: string) => void, ch
       const timer = window.setTimeout(() => task.abort(), 95000);
       try {
         const {result} = await post(shape ? 'shape' : 'colour', {session, ...brief}, task.signal);
-        if (task !== pending || id !== requestId || !current()) return;
+        if (task !== pending || id !== requestId || !current(true)) return;
         task.signal.throwIfAborted();
         if (result.requestId !== id || typeof result.after !== 'string' || Object.keys(result).length !== 2) throw Error();
         receive(result.after);

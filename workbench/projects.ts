@@ -268,22 +268,33 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   let local: LocalProject | undefined, project: Project | undefined;
   let pending: {request: AbortController; note?: LayoutNote} | undefined;
   let revisionCheck: AbortController | undefined, info: ReturnType<typeof revisionStatus> | undefined;
+  let author: ReturnType<typeof reviewChanges> | undefined;
   const revision = () => project?.pull ?? project?.topic;
+  function invalidateLink(input: string) {
+    // A malformed note can still identify which previous check to retire. Never open a prefix.
+    const url = input.split('\n', 1)[0].replace(/\/$/, '');
+    const previous = revision();
+    if (previous && reviewLink(previous) === url) info?.invalidate();
+    author?.invalidateLink?.(url);
+  }
   function refreshBase() {
     const comparison = info?.comparison;
     if (!comparison) return;
-    const {button, help, base, head, visit, feature} = comparison;
+    const {button, help, base, head, visits, feature} = comparison;
+    const dirty = actions.dirty();
+    if (dirty) preview.stopLaunch(button);
     const reason = agent?.busy ? 'Finish or stop the assistant request first.' :
       pending || info?.busy || actions.busy() ? 'Wait for the current check to finish.' :
-      actions.dirty() ? 'Finish your unbuilt edit first.' : preview.baseUnavailable(base.city, head);
+      dirty ? 'Finish your unbuilt edit first.' : preview.baseUnavailable(base.city, head);
     const launch = !preview.city;
     button.disabled = !!reason;
-    if (visit) {
+    for (const visit of visits) {
       visit.hidden = !preview.waterfront || preview.city !== base.city;
       visit.disabled = !!reason;
     }
     const hint = reason || (launch ? 'Then choose Review to compare both versions in your walk.' :
-      visit && !visit.hidden ? 'Wait until you arrive to compare the lamps. Return to the proposal to keep working.' :
+      visits.length === 2 ? 'Visit either place and wait for arrival. Both changes switch together. Return to the proposal before travelling again.' :
+      visits.length ? 'Wait until you arrive to compare the lamps. Return to the proposal to keep working.' :
       'Compare here without editing. Return to the proposal to keep working.');
     if (help.textContent !== hint) help.textContent = hint;
     const id = launch ? 'playProposal' : 'showBase';
@@ -294,8 +305,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       refreshBase();
       return !button.disabled && button.id === id && info?.comparison === comparison;
     }
-    if (visit) visit.onclick = () => {
-      if (ready() && !visit.hidden) preview.visitSite('marina-barrage');
+    for (const visit of visits) visit.onclick = () => {
+      if (ready() && !visit.hidden) preview.visitSite(visit.value);
     };
     button.onclick = () => {
       if (!ready()) return;
@@ -375,6 +386,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (!disk && !visit && multiline()) {
       try { note = parseNote(input); }
       catch (error) {
+        invalidateLink(input);
         name.textContent = (error instanceof Error ? error.message : 'Invalid reviewer note.') + ' ' + label();
         return;
       }
@@ -434,8 +446,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       const cancelled = error instanceof DOMException && error.name === 'AbortError';
       const message = error instanceof Error ? error.message : 'Could not open this project.';
       if (visit) return offerFailed(cancelled ? 'Folder selection cancelled.' : message);
-      const previous = revision();
-      if (!cancelled && note && previous && reviewLink(previous) === note.url) info?.invalidate();
+      if (!cancelled && !disk) invalidateLink(input);
       stopOpening();
       if (recover) status.textContent = (cancelled ? 'Reopen cancelled.' : message) + ' Your draft is unchanged.';
       else if (!cancelled) name.textContent = message + ' ' + label();
@@ -473,7 +484,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   function retire() {
     writes.retire();
     checking?.abort();
-    checking = undefined;
+    checking = author = undefined;
     review.replaceChildren();
     brief?.clear();
     brief?.panel.remove();
@@ -511,7 +522,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
         shapeButton.onclick = () => edit(bay ? 'crest-lamp' : 'toll-canopy');
       }
     }
-    // A read-only note check doesn't retire an outstanding reply for this draft.
+    // A checked note can still fail Solo admission. Keep receiving for the unchanged
+    // prompt until replacement commits; sharing and staging still require idle controls.
     brief = agentBrief(() => {
       const path = el<HTMLSelectElement>('part').value;
       if (!originals.has(path) || used.size && !used.has(path)) return;
@@ -520,7 +532,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
         !el('drawings').hidden ? el<HTMLSelectElement>('drawing').value : undefined;
       const height = mounted && !paint ? actions.height(path) : undefined;
       return {region, district, root, path, selection, colour: paint ? colour.value : undefined, height, orchard};
-    }, () => (!pending || !!pending.note) && !actions.dirty() && !actions.busy(), next => {
+    }, receiving => (!pending || !!pending.note) && !actions.dirty() && (receiving || !actions.busy()), next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
       colour.focus();
@@ -537,8 +549,10 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
     const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
     checking = new AbortController();
-    review.append(reviewChanges({...context, inputs: used, changes, patch, highlights, heightPath: built.heightPath, signal: checking.signal,
-      repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()}));
+    author = reviewChanges({...context, inputs: used, changes, patch, highlights,
+      heightPath: built.heightPath, paintPath: built.paintPath, signal: checking.signal,
+      repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()});
+    review.append(author.panel);
   }
   return {clear, stop, retire, show, preview, sync, browse, attaching, offerFailed, edit: actions.edit,
     get saving() { return writes.saving; },

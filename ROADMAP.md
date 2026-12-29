@@ -305,6 +305,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.157: [compare mounted heights](docs/PREVIEW.md#compare-a-height-in-your-walk).
   Check the exact drawing file and its role in each build. Switch views
   in place without changing the proposal or posting a review.
+- [x] Dev.158: [compare paint and height together](docs/PREVIEW.md#compare-paint-and-height-together).
+  Verify both source files and show one complete revision at a time.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

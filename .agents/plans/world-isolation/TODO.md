@@ -332,6 +332,16 @@ travel, rechecking during launch and a second reviewer profile passed.
 Mixed drawing edits, a shared or misplaced canopy and a substituted
 note path refused. No live PR or independent decision.
 
+World dev.158: [paired review](../../../docs/PREVIEW.md#compare-paint-and-height-together).
+Both type checks, 13 registrations and 141 tests passed. L5 Chromium,
+simulated GitHub: verified the contributor note, checked both files in
+a second profile, switched both edits at each Singapore stop and compared
+the canopy and fascia together at 375 px. Extra edits or a shared canopy
+withheld the comparison. Failed same-link checks retired stale handoffs;
+typing stopped only the comparison launch. A mock companion reply survived
+a refused Solo replacement; successful retry retired the old request.
+No model, PR or submission.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

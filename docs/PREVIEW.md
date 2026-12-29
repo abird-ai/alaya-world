@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.157 checkout,
+**Local only, not public Build.** Use a trusted World dev.158 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -323,13 +323,14 @@ approves it, changes a branch or posts anything.
 Open a [branch](#open-a-public-branch) or [PR](#open-a-public-pull-request).
 If a city starts, choose **Review branch** or **Review PR** in the preview
 bar. Otherwise go to the project panel. **Compare proposed layout** asks
-GitHub which file changed and builds both versions locally. It doesn't
+GitHub which files changed and builds both versions locally. It doesn't
 replace the walk, include your own edits or submit a review.
 
 - Supports one commit directly on the registered upstream's current
   `main`, changing one existing district's `court.json` or `city.json`,
   or [one supported height](#compare-a-height-in-your-walk) in its
-  `art/details.json`. Inspect other changes on GitHub.
+  `art/details.json`. You can also [review a paint and height together](#compare-paint-and-height-together).
+  Inspect other changes on GitHub.
 - Check the named layout, **View source change** and **Commits and build
   roots**. The city you entered can be different from the changed layout.
   For the Singapore paving proposal, save the original and proposed
@@ -362,8 +363,8 @@ court needs its own preview.
 
 World dev.157 also compares one **Barrage lamp light band** (23 ↔ 73 cm,
 all 20 lamps) or **Golden Gate toll canopy crown** (27 ↔ 107 cm).
-Both builds must use the drawing in that role alone. Extra edits, even
-elsewhere in the same file, need manual review.
+Both builds must use the drawing in that role alone. Extra edits in
+the same drawing file need manual review.
 
 1. From a public link, choose **Review → Compare proposed layout**.
    From a checked note without a walk, use **Play proposal → Review**.
@@ -373,25 +374,42 @@ elsewhere in the same file, need manual review.
    proposal**. As with paint, the camera stays put. Return or close
    the view before editing. The patch still starts at the proposed head.
 
+#### Compare paint and height together
+
+In dev.158, one commit can change both a supported paint in `city.json`
+and a mounted height in the same city's `art/details.json`. Check **View
+source change** for both files. A second paint, a different drawing edit
+or an extra file rules out the whole comparison.
+
+- **Show upstream changes** switches both edits together, never just
+  the one in view. Choose **Return to proposal** before moving or editing.
+- In Singapore, use **Visit Promontory** for the paint and **Visit Marina
+  Barrage** for the lamps. Wait for arrival before comparing at each stop.
+  At the Golden Gate toll plaza you can inspect both from one position.
+
 ### Share with a reviewer
 
 After comparing a layout, open **Share with a reviewer**. Check the
 note, then choose **Copy for reviewer**. If the browser refuses, copy
 the selected text manually. Send it yourself. The note contains the
-public GitHub link, changed file path, commit IDs and both build roots, not
+public GitHub link, changed paths, commit IDs and both build roots, not
 your patch, PR description, private workspace address or local edits.
 
 **Received a note?** In a private workspace (dev.149 or later), paste the **whole
 note** into **Open from public GitHub**. Check the public address on
 the first line. Choose **Check and open note** to read GitHub and build
 both versions. Pasting alone does nothing. Notes for drawings require
-dev.157 or later. The **Layout** line names the changed drawing file;
-Build locates the city that uses it.
+dev.157 or later. For a height alone, **Layout** names the drawing file.
+For [paired changes](#compare-paint-and-height-together), **Layout** names
+the city file and **Drawing** names the second file. Use dev.158 or later;
+an older editor cannot check both.
 
-- The editor checks the registered upstream, both commits, the changed
-  layout and every supplied root. An amended commit fails even if its
+- The editor checks the registered upstream, both commits, every changed
+  path and every supplied root. An amended commit fails even if its
   contents are identical. If the check fails, keep your draft and ask
   the sender for a fresh note. Don't bypass a mismatch with just the URL.
+  A failed check clears the earlier comparison or verified handoff for
+  that same link, not your draft.
 - On a match, inspect **View source change** and **Commits and build roots**.
   The editor selects the proposed layout, not another city in its region.
   Use **Play this draft** for a supported city. A standalone Promontory
@@ -545,9 +563,10 @@ fork with the same repository name. Never push directly to `main`.
    title and description yourself; neither is in the link. Only submit
    from GitHub if you intend to publish the contribution for review.
 
-For a named topic with just the built district's `city.json`, `court.json`
-or [one supported height](#compare-a-height-in-your-walk) changed, you can
-also [copy a reviewer note](#share-with-a-reviewer) within 60 seconds.
+For a named topic, [copy a reviewer note](#share-with-a-reviewer) within
+60 seconds. This requires just the built district's `city.json`, `court.json`,
+[one supported height](#compare-a-height-in-your-walk) or a
+[paint and height pair](#compare-paint-and-height-together).
 The proposed root comes from your local build. Branch verification checks
 the source, not a fresh build of the public head. Ask the reviewer to
 compare both versions. If the controls expire, verify again.

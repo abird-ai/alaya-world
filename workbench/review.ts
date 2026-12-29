@@ -68,6 +68,7 @@ interface Review extends BuiltProject, ReviewInputs {
   patch: Blob;
   highlights: string[];
   heightPath?: string;
+  paintPath?: string;
   repository?: string; revision?: string; tree?: string; source?: Pull | Branch; signal: AbortSignal;
 }
 
@@ -266,7 +267,7 @@ function branchCheck(input: Review, id: string) {
   panel.append(scope, buttons, status, link);
 
   let active: AbortController | undefined, timer: number | undefined;
-  let handoff: HTMLDetailsElement | undefined;
+  let handoff: HTMLDetailsElement | undefined, address: string | undefined;
   function idle() {
     verify.textContent = 'Verify branch';
     if (!signal.aborted && (document.activeElement === cancel || document.activeElement === link ||
@@ -279,7 +280,7 @@ function branchCheck(input: Review, id: string) {
     window.clearTimeout(timer);
     idle();
     handoff?.remove();
-    handoff = undefined;
+    handoff = address = undefined;
     link.hidden = true;
     link.removeAttribute('href');
     status.textContent = message;
@@ -304,6 +305,7 @@ function branchCheck(input: Review, id: string) {
       return;
     }
     const ownerRepo = repo.value, branch = topic.value;
+    const url = address = reviewLink({repository: site + ownerRepo, branch});
     const request = active = new AbortController();
     function current() {
       if (active !== request || !panel.isConnected) return false;
@@ -341,10 +343,12 @@ function branchCheck(input: Review, id: string) {
       for (const type of ['click', 'auxclick', 'contextmenu']) link.addEventListener(type, guard, {signal: request.signal});
       link.href = compare;
       link.hidden = false;
-      const url = reviewLink({repository: site + ownerRepo, branch});
-      const path = input.heightPath ?? `districts/${input.district}/${input.kind}.json`;
-      if (url && changes.size === 1 && changes.has(path)) {
-        handoff = reviewerHandoff({url, path, upstream, base: revision, head, root: input.root}, fresh);
+      // Only the successful compiler can identify both sides of a paired edit.
+      const {paintPath, heightPath} = input;
+      const path = paintPath ?? heightPath ?? `districts/${input.district}/${input.kind}.json`;
+      const drawing = paintPath ? heightPath : undefined;
+      if (url && changes.has(path) && (drawing ? changes.size === 2 && changes.has(drawing) : changes.size === 1)) {
+        handoff = reviewerHandoff({url, path, drawing, upstream, base: revision, head, root: input.root}, fresh);
         panel.append(handoff);
       }
     } catch (error) {
@@ -353,10 +357,13 @@ function branchCheck(input: Review, id: string) {
       invalidate(reason + ' Choose Verify branch to retry.');
     }
   }, {signal});
-  return {panel, invalidate};
+  function invalidateLink(url: string) {
+    if (url === address) invalidate('Could not recheck this branch. Verify it again before sharing.');
+  }
+  return {panel, invalidate, invalidateLink};
 }
 
-export function reviewChanges(input: Review): HTMLElement {
+export function reviewChanges(input: Review) {
   const {region, district, paths, patch, repository, revision, root, upstream, branch, source, signal} = input;
   const id = 'review-' + ++nextReview;
   const panel = document.createElement('div');
@@ -467,5 +474,5 @@ Source files:
   if (!source) panel.append(...updateCheck(input, id, pushed?.invalidate));
   panel.append(prepare);
   if (pushed) panel.append(pushed.panel);
-  return panel;
+  return {panel, invalidateLink: pushed?.invalidateLink};
 }

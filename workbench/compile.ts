@@ -17,6 +17,7 @@ export interface BuildResult {
   paths: string[];
   mounted: boolean;
   heightPath?: string;
+  paintPath?: string;
   highlights: string[];
 }
 type Reply = BuildResult | {error: string} | {digest: Uint8Array<ArrayBuffer>};

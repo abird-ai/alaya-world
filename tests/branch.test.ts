@@ -174,34 +174,78 @@ test('incoming branch review brackets pinned reads and preserves the exact main 
   }
 });
 
-test('resolve a changed drawing through its city without replacing the opened drawing or the city input', async () => {
+function drawingProject(paired = false) {
   const git = branchProject('city', 'singapore', 'art/details.json');
-  const city = 'districts/singapore/city.json';
-  for (const [path, text] of [[city, json({art: {details: 'art/details.json'}})], ['districts/singapore/places.json', '[]']]) {
-    const file = new File([text], path.split('/').pop()!);
-    git.snapshot.index.set(path, file);
-    for (const side of [git.base, git.topic]) side.tree.tree.push({path, type: 'blob', mode: '100644', size: file.size, sha: other});
+  const city = 'districts/singapore/city.json', places = 'districts/singapore/places.json';
+  const original = json({art: {details: 'art/details.json'}, paint: '#123456'});
+  const proposed = paired ? original.replace('#123456', '#654321') : original;
+  git.snapshot.index.set(city, new File([proposed], 'city.json'));
+  git.snapshot.index.set(places, new File(['[]'], 'places.json'));
+  for (const side of [git.base, git.topic]) {
+    const text = side === git.base ? original : proposed;
+    const sha = paired ? side.layout.sha.slice(0, 39) + '6' : 'f'.repeat(40);
+    side.tree.tree.push({...side.layout, path: city, sha, size: Buffer.byteLength(text)},
+      {...side.layout, path: places, sha: other, size: 2});
+    if (paired) git.routes.set(side.raw.replace(git.path, city), text);
   }
+  return {...git, city, original, proposed};
+}
+
+test('resolve a changed drawing through its city without replacing the opened drawing or the city input', async () => {
+  const git = drawingProject();
   using requests = git.offline();
   const layout = await git.incoming();
   expect(layout).toMatchObject({base: revision, path: git.path, district: 'singapore', kind: 'city'});
+  expect(layout.drawing).toBeUndefined();
   expect(await layout.files.get(git.path)!.bytes()).toEqual(new TextEncoder().encode(before));
-  expect(layout.files.get(city)).toBe(git.snapshot.index.get(city));
+  expect(layout.files.get(git.city)).toBe(git.snapshot.index.get(git.city));
   expect(await git.snapshot.index.get(git.path)!.text()).toBe(after);
   expect(new Set(git.reads(requests.mock.calls))).toEqual(new Set(git.routes.keys()));
 });
 
-test('reject other dependencies, mismatched cities and mixed drawing edits before reading file bytes', async () => {
-  const details = 'art/details.json', mixed = branchProject('city', 'singapore', details);
-  const unused = branchProject('city', 'singapore', details);
-  unused.snapshot.index.delete(unused.path);
-  {
+test('read both pinned versions of a city and its drawing in either tree order, keeping the opened head intact', async () => {
+  for (const cityFirst of [false, true]) {
+    const git = drawingProject(true);
+    (cityFirst ? git.base : git.topic).tree.tree.reverse();
+    using requests = git.offline();
+    const layout = await git.incoming();
+    expect(layout).toMatchObject({base: revision, path: git.city, drawing: git.path, district: 'singapore', kind: 'city'});
+    const urls = git.reads(requests.mock.calls);
+    for (const [path, start, end] of [[git.city, git.original, git.proposed], [git.path, before, after]]) {
+      expect(urls).toContain(git.base.raw.replace(git.path, path));
+      expect(urls).toContain(git.topic.raw.replace(git.path, path));
+      expect(await layout.files.get(path)!.bytes()).toEqual(new TextEncoder().encode(start));
+      expect(await git.snapshot.index.get(path)!.text()).toBe(end);
+    }
+  }
+});
+
+test('refuse same-size drift in either paired file or an unchanged drawing behind a different tree ID', async () => {
+  const git = drawingProject(true);
+  using requests = git.offline();
+  for (const [path, text] of [[git.city, git.proposed], [git.path, after]]) {
+    const url = git.topic.raw.replace(git.path, path);
+    git.routes.set(url, text.replace('6', '9'));
+    await expect(git.incoming()).rejects.toThrow(/pinned head/);
+    git.routes.set(url, text);
+  }
+  git.base.layout.size = Buffer.byteLength(after);
+  git.routes.set(git.base.raw, after);
+  await expect(git.incoming()).rejects.toThrow(/identical/);
+  git.reads(requests.mock.calls);
+});
+
+test('reject unused drawings, mismatched cities and extra changes before reading file bytes', async () => {
+  const details = 'art/details.json', mixed = drawingProject(), extra = drawingProject(true);
+  for (const unused of [drawingProject(), drawingProject(true)]) {
+    unused.snapshot.index.delete(unused.path);
     using requests = unused.offline();
     await expect(unused.incoming()).rejects.toThrow(/does not use this drawing/);
     for (const url of unused.reads(requests.mock.calls)) expect(url).not.toContain('raw.githubusercontent.com');
   }
-  for (const side of [mixed.base, mixed.topic]) side.tree.tree.push({...side.layout, path: 'districts/singapore/city.json'});
-  for (const git of [mixed, branchProject('court', 'singapore', details), branchProject('city', 'san-francisco', details),
+  for (const side of [mixed.base, mixed.topic]) side.tree.tree.push({...side.layout, path: 'districts/promontory/city.json'});
+  for (const side of [extra.base, extra.topic]) side.tree.tree.push({...side.layout, path: 'districts/singapore/art/walls.json'});
+  for (const git of [mixed, extra, branchProject('court', 'singapore', details), branchProject('city', 'san-francisco', details),
     branchProject('city', 'singapore', 'art/walls.json')]) {
     using requests = git.offline();
     await expect(git.incoming()).rejects.toThrow(/one existing/);
@@ -232,7 +276,7 @@ test('refuse a stale opened branch, a different head tree or same-size drift fro
   git.reads(requests.mock.calls);
 });
 
-test('require a public direct child changing only one existing layout and stable refs through the read', async () => {
+test('require a public direct child, existing files and stable refs through the read', async () => {
   const hidden = branchProject(), wrong = branchProject(), extra = branchProject(), added = branchProject();
   hidden.repo.private = true;
   wrong.topic.commit.parents = [{sha: other}];

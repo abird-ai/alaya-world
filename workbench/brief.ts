@@ -4,7 +4,7 @@ import {intentLimit, paintScope, prepareBrief, proposedColour, proposedHeight, r
 import {sceneImage} from './scene-image.ts';
 import type {Scene} from './viewer.ts';
 
-export function agentBrief(read: () => Context | undefined, ready: () => boolean, propose: (colour: string) => void,
+export function agentBrief(read: () => Context | undefined, ready: (receiving?: boolean) => boolean, propose: (colour: string) => void,
   stageHeight: (path: string, selection: string, before: string, after: string) => boolean,
   agent?: ReturnType<typeof localAgent>, scene?: () => Scene | undefined) {
   const panel = document.createElement('details');
@@ -142,9 +142,9 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
   include.addEventListener('change', () => { labelIntent(); invalidate(); });
   panel.addEventListener('toggle', () => { if (panel.isConnected && !panel.open) clear(); });
 
-  function current() {
+  function current(receiving = false) {
     try {
-      if (!requestId || !ready()) return;
+      if (!requestId || !ready(receiving)) return;
       const context = read();
       if (!context || context.selection !== selection) return;
       const brief = prepareBrief(context, intent.value, requestId, include.checked);
@@ -170,7 +170,7 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     const {paint, shape, intent: request} = brief;
     const target = shape?.target ?? paint;
     if (target) {
-      const currentTarget = () => !!confirmed(text);
+      const currentTarget = (receiving = false) => !!confirmed(text, receiving);
       const view = paint && scene?.();
       if (view) image = sceneImage(copy, view, currentTarget);
       if (agent) {
@@ -194,9 +194,9 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
   });
 
   // Recheck the entire prompt and its selected source before acting on it.
-  function confirmed(text: string) {
+  function confirmed(text: string, receiving = false) {
     if (!text || reviewed !== text || !panel.isConnected || !panel.open) return;
-    const brief = current();
+    const brief = current(receiving);
     if (output.value === text && brief?.text === text) return brief;
     retire('The selection or request changed. Preview the prompt again.');
   }
