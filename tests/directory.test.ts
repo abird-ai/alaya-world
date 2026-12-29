@@ -67,7 +67,7 @@ test('only a separate Save can write an indexed input, against exact original th
   expect(directorySupported()).toBe(false);
   await expect(pickDirectory()).rejects.toThrow();
   page.origin = 'https://editor.example';
-  const {save, snapshot} = await pickDirectory();
+  const {save, snapshot, saves} = await pickDirectory();
   expect([...snapshot.index.keys()]).toEqual(['region.json', path]);
   const edit = file('\uFEFF[1]\r\n');
   await expect(save('region.json', before, edit)).rejects.toThrow();
@@ -76,7 +76,9 @@ test('only a separate Save can write an indexed input, against exact original th
   await expect(save(path, before, edit)).rejects.toThrow();
   page.navigator.userActivation.isActive = true;
   expect(disk.modes).toEqual(['read']);
+  expect(saves.size).toBe(0);
   await save(path, before, edit);
+  expect(saves.get(path)).toEqual({original: before, text: '\uFEFF[1]\r\n'});
   expect(disk.modes).toEqual(['read', 'readwrite', 'exclusive']);
   const saved = '\uFEFF[2]\r\n';
   await save(path, before, file(saved));
@@ -87,6 +89,7 @@ test('only a separate Save can write an indexed input, against exact original th
   disk.file = file(saved);
   disk.afterClose = () => { throw new DOMException('Revoked', 'NotAllowedError'); };
   await conflict(save(path, before, edit), 'unverified', saved);
+  expect(saves.get(path)).toEqual({original: before, text: saved});
   await expect(save(path, before, edit)).rejects.toThrow(/successful build/);
 });
 

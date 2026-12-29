@@ -8,7 +8,16 @@ import {editLimit, type ReviewInputs} from './review-source.ts';
 
 let nextReview = 0;
 
-function disclosure(title: string) {
+export function patchRegion(label: string) {
+  const pre = document.createElement('pre');
+  pre.tabIndex = 0;
+  pre.setAttribute('role', 'region');
+  pre.setAttribute('aria-label', label);
+  pre.translate = false;
+  return pre;
+}
+
+export function disclosure(title: string) {
   const details = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = title;
@@ -504,11 +513,7 @@ export function reviewChanges(input: Review) {
   const view = disclosure(source ? 'View follow-up patch' : 'View exact source patch');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
-  const pre = document.createElement('pre');
-  pre.tabIndex = 0;
-  pre.setAttribute('role', 'region');
-  pre.setAttribute('aria-label', 'Source patch');
-  pre.translate = false;
+  const pre = patchRegion('Source patch');
   const code = document.createElement('code');
   pre.append(code);
   view.append(status, pre);

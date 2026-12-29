@@ -1,10 +1,14 @@
-import {SaveConflict, type LocalProject} from './directory.ts';
+import type {BuildResult} from './compile.ts';
+import {SaveConflict, sourceText, type LocalProject} from './directory.ts';
+import {sourcePatch} from './patch.ts';
+import {disclosure, patchRegion} from './review.ts';
 
 // A conflict belongs to this folder and path, not to one build of the draft.
 export function folderSaves(container: HTMLElement, status: HTMLElement, actions: {
   busy: () => boolean;
   stop: () => void;
   unbuilt: () => File | undefined;
+  reuse: (path: string, saved?: File) => void;
   reopen: (path: string) => void;
 }) {
   const main = document.querySelector('main')!;
@@ -45,26 +49,36 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
     conflicts.clear();
     project = next;
   }
-  function show(originals: Map<string, string>, edits: Map<string, File>, paths: string[]) {
+  function show(originals: Map<string, string>, {sources, paths, used}: BuildResult) {
     if (!project) return;
-    // A patch compares with the opened source, not the last verified save.
-    for (const path of new Set([...edits.keys(), ...conflicts.keys()])) {
+    // Unedited builds record their read set in inputs, edited builds in used.
+    for (const path of (used.size ? used : originals).keys()) {
       const before = originals.get(path);
       if (before === undefined) continue;
-      const last = project.lastSave(path), conflict = conflicts.get(path);
-      const edit = edits.get(path);
+      const edit = sources.get(path), conflict = conflicts.get(path);
+      const saved = project.saves.get(path);
       if (conflict) offer(project, path, before, edit ?? conflict.attempted, !edit);
-      else if (edit && (paths.includes(path) || last !== undefined && last !== before))
-        offer(project, path, before, edit, false);
+      else if (saved) offer(project, path, before, edit ?? new File([before], path.split('/').pop()!), false, saved.text);
+      else if (edit && paths.includes(path)) offer(project, path, before, edit, false);
     }
   }
-  function offer(disk: LocalProject, path: string, before: string, file: File, undone: boolean) {
+  function offer(disk: LocalProject, path: string, before: string, file: File, undone: boolean, saved?: string) {
+    const row = document.createElement('div');
+    container.append(row);
     const button = document.createElement('button');
     button.className = 'secondary';
     button.type = 'button';
     button.textContent = 'Save to folder · ' + path;
-    const current = () => button.isConnected && disk === project;
+    const current = () => row.isConnected && disk === project;
+    function matched() {
+      const note = document.createElement('p');
+      note.tabIndex = -1;
+      note.textContent = 'Draft matches last verified save · ' + path;
+      row.replaceChildren(note);
+      return note;
+    }
     function recover(error: SaveConflict) {
+      row.replaceChildren(button);
       button.disabled = true;
       const panel = document.createElement('section');
       panel.dataset.conflict = path;
@@ -90,16 +104,51 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
       button.after(panel);
       return heading;
     }
+    function ready(control: HTMLButtonElement) {
+      if (!current() || !row.contains(control) || control.closest('details:not([open])') ||
+          main.inert || conflicts.has(path) || actions.busy()) return false;
+      if (!actions.unbuilt()) return true;
+      status.textContent = 'Build your latest changes before saving or using a saved file.';
+      return false;
+    }
+    async function compare(last: string) {
+      const draft = await sourceText(file).catch(() => undefined);
+      if (!current()) return;
+      if (draft === undefined) {
+        row.textContent = 'Could not compare the saved file. Rebuild before saving · ' + path;
+        return;
+      }
+      if (draft === last) { matched(); return; }
+      const review = disclosure('Draft differs from last save · ' + path);
+      const help = document.createElement('p');
+      help.textContent = 'Last verified save (−) → draft (+). Choose which whole file to keep. Changes are not merged.';
+      const diff = patchRegion('Last verified save to draft · ' + path);
+      diff.textContent = sourcePatch(path, last, draft);
+      const reuse = document.createElement('button');
+      reuse.type = 'button';
+      reuse.className = 'secondary';
+      reuse.textContent = 'Use last save in draft · ' + path;
+      reuse.onclick = () => {
+        if (!ready(reuse)) return;
+        if (draft !== before && !confirm('Replace the draft of ' + path + ' with the last verified save? Other files stay unchanged.')) return;
+        actions.reuse(path, last === before ? undefined : new File([last], file.name));
+      };
+      button.textContent = (draft === before ? 'Restore original in folder · ' : 'Replace saved file · ') + path;
+      review.append(help, diff, reuse, button);
+      row.append(review);
+    }
     button.onclick = async () => {
-      if (!current() || conflicts.has(path) || actions.busy()) return;
+      if (!ready(button)) return;
       actions.stop(); // A late project read must not switch the editor mid-save.
-      if (actions.unbuilt()) { status.textContent = 'Build your latest changes before saving.'; return; }
       saving = main.inert = button.disabled = true;
       status.textContent = 'Checking the file on disk…';
       let focus: HTMLElement = button;
       try {
         await disk.save(path, before, file, current);
-        if (current()) status.textContent = 'Saved ' + path + '. Undo affects the draft only.';
+        if (current()) {
+          focus = matched();
+          status.textContent = 'Saved ' + path + '. Undo affects the draft only.';
+        }
       } catch (error) {
         if (!current()) return;
         status.textContent = error instanceof Error ? error.message : 'Save failed. Use the download instead.';
@@ -116,9 +165,15 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
         }
       }
     };
-    container.append(button);
     const conflict = conflicts.get(path);
     if (conflict) recover(conflict.error);
+    else if (saved !== undefined) void compare(saved);
+    else row.append(button);
   }
-  return {connect, retire, show, get saving() { return saving; }};
+  return {connect, retire, show, get saving() { return saving; },
+    get hasBackups() {
+      if (conflicts.size) return true;
+      if (project) for (const {original, text} of project.saves.values()) if (original !== text) return true;
+      return false;
+    }};
 }

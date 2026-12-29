@@ -3,7 +3,7 @@ import {incomingLayout, reviewLink, type Branch, type Pull} from './github.ts';
 import type {LayoutNote} from './note.ts';
 import {paintChange} from './proposal.ts';
 import {sourcePatch} from './patch.ts';
-import {reviewerHandoff} from './review.ts';
+import {patchRegion, reviewerHandoff} from './review.ts';
 import {reviewedHeight, shapePreset} from './shape.ts';
 import {placeName, type Snapshot} from './sources.ts';
 
@@ -86,12 +86,8 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
     result.append(paragraph('The court is separate from the Singapore city view. Save both files and open them one at a time in the Promontory preview.'));
   }
   const {paint, height, entry: {district: city}} = comparison;
-  const patch = document.createElement('pre');
+  const patch = patchRegion('Proposed source change');
   patch.id = 'incomingPatch';
-  patch.tabIndex = 0;
-  patch.setAttribute('role', 'region');
-  patch.setAttribute('aria-label', 'Proposed source change');
-  patch.translate = false;
   // Match the contributor patch's path order, not the order of the Git trees.
   patch.textContent = (extra ? sourcePatch(extra.file, extra.left, extra.right) : '') +
     sourcePatch(path, main.left, main.right);

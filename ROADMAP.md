@@ -317,6 +317,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   on the surveyed San Francisco hall. Keep the poles and clock fixed.
 - [x] Dev.163: preserve the choice to [keep other edits](docs/PREVIEW.md#compare-or-retry-a-change)
   through Undo and Redo.
+- [x] Dev.164: [compare the draft with a saved file](docs/PREVIEW.md#other-edits-and-saves).
+  Bring the last verified save into the draft or explicitly replace it.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

@@ -37,6 +37,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   open: (snapshot: Snapshot, connect: () => void, options: {recover?: string; first?: FirstEdit; review?: Comparison}) => void;
   empty: () => boolean;
   unbuilt: () => File | undefined;
+  reuse: (path: string, saved?: File) => void;
   edit: (city: string, slot?: string) => boolean;
   height: (path: string) => string | undefined;
   stageHeight: (path: string, selection: string, before: string, after: string) => boolean;
@@ -61,7 +62,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   const play = el<HTMLButtonElement>('playDraft'), saves = el('saveSource'), review = el('reviewChanges');
   const panel = el('projects');
   const writes = folderSaves(saves, status, {
-    busy: actions.busy, stop, unbuilt: actions.unbuilt, reopen: path => void open('folder', undefined, path),
+    busy: actions.busy, stop, unbuilt: actions.unbuilt, reuse: actions.reuse,
+    reopen: path => void open('folder', undefined, path),
   });
   let brief: ReturnType<typeof agentBrief> | undefined, checking: AbortController | undefined;
   const agent = __ASSIST__ ? localAgent(__ASSIST__, message => {
@@ -82,7 +84,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   hint.id = 'citySourceHelp';
   citySource.setAttribute('aria-describedby', heading.id + ' ' + hint.id);
   // A held Enter can follow focus from Edit to Open, or Preview to Share.
-  for (const area of [el('play'), el('previewBar'), panel, el('editor'), review]) area.addEventListener('keydown', event => {
+  for (const area of [el('play'), el('previewBar'), panel, el('editor'), review, saves]) area.addEventListener('keydown', event => {
     if (event.repeat && event.key === 'Enter' && event.target instanceof Element &&
         event.target.matches('button, summary')) event.preventDefault();
   });
@@ -287,10 +289,10 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   access.textContent = folder.hidden && readLabel.hidden ? 'No folder picker here. Use Open files or a public repository.' :
     'Choose the folder containing region.json, not the file. A matching city opens in Solo. ' +
     (readLabel.hidden ? '' : 'Read-only edits are downloads. Files stay here even if the picker says “upload”. ') +
-    (folder.hidden ? '' : 'Only Save asks to write. Build writes one file even if the browser grants access to the whole folder.');
+    (folder.hidden ? '' : 'Build asks before writing one file, even if the browser grants access to the whole folder.');
   el('help').textContent = (readLabel.hidden ? '' : 'Browse a folder to choose a layout without starting a walk. ') +
     'Use Open files for city.json or court.json and its companions. Nothing is uploaded.';
-  el('temporary').textContent = 'Edits are in memory. Only Save to folder writes a file. Undo changes the draft, not the disk.';
+  el('temporary').textContent = 'Undo changes the draft, not the folder. Review any differences before replacing a saved file.';
 
   let local: LocalProject | undefined, project: Project | undefined;
   let pending: {request: AbortController; note?: LayoutNote} | undefined;
@@ -571,7 +573,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     el('editor').append(brief.panel);
     if (!el('editor').hidden) sync();
     if (orchard) return;
-    writes.show(originals, edits, context.paths);
+    writes.show(originals, built);
     if (revision()) submit.hidden = !patch.size;
     if (!patch.size) return;
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
@@ -585,5 +587,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   return {clear, stop, retire, show, preview, sync, browse, finder, attaching, offerFailed, edit: actions.edit,
     get offering() { return !!first; },
     get saving() { return writes.saving; },
+    get saves() { return local?.saves; },
+    get hasBackups() { return writes.hasBackups; },
     get source() { return revision(); }};
 }

@@ -61,7 +61,8 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    download the last successful edits as a
    [patch](docs/PREVIEW.md#save-a-source-patch) or individual files. With
    **Open folder**, you can instead choose **Save to folder** for each file.
-   Undo doesn't reverse a save. If a file changes on disk,
+   Undo doesn't reverse a save. [Compare with your last save](docs/PREVIEW.md#other-edits-and-saves)
+   before replacing it or bringing it back into your draft. If a file changes on disk,
    [back up your draft](docs/PREVIEW.md#recover-a-folder-edit) before reopening.
 5. Inspect the exact patch. [Rebuild](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
    from an unedited copy of the original folder or the pinned GitHub

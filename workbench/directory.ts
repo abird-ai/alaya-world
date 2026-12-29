@@ -14,7 +14,7 @@ export class SaveConflict extends Error {
 export interface LocalProject {
   readonly snapshot: Snapshot;
   reopen(): Promise<LocalProject>;
-  lastSave(path: string): string | undefined;
+  readonly saves: ReadonlyMap<string, {original: string; text: string}>;
   // Successful builds pin consumed originals in snapshot.index before offering Save.
   save(path: string, before: string, after: File, isCurrent?: () => boolean): Promise<void>;
 }
@@ -61,7 +61,7 @@ function requireClick() {
 
 // Fatal UTF-8 with the BOM retained is one-to-one with the worker's source bytes.
 const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
-async function text(file: File) {
+export async function sourceText(file: File) {
   if (file.size > sourceLimit) return;
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength !== file.size) return;
@@ -81,7 +81,7 @@ async function check(root: Directory, path: string, handle: SourceHandle, expect
   const current = await fileHandle(root, path);
   if (!await handle.isSameEntry(current)) throw new SaveConflict('replaced', expected);
   const file = await current.getFile();
-  if ((modified !== undefined && modified !== file.lastModified) || await text(file) !== expected)
+  if ((modified !== undefined && modified !== file.lastModified) || await sourceText(file) !== expected)
     throw new SaveConflict('changed', expected);
   return file.lastModified;
 }
@@ -90,7 +90,7 @@ type FolderFile = ReturnType<typeof folderFile>;
 
 async function indexDirectory(root: Directory) {
   const files: FolderFile[] = [];
-  const targets = new Map<string, {handle: SourceHandle; modified: number; saved?: string}>();
+  const targets = new Map<string, {handle: SourceHandle; modified: number}>();
   let remaining = entryLimit;
   async function add(path: string, handle: SourceHandle) {
     const file = await handle.getFile();
@@ -162,6 +162,8 @@ export async function pickDirectory(): Promise<LocalProject> {
 
 async function openDirectory(root: Directory): Promise<LocalProject> {
   const {snapshot, targets} = await indexDirectory(root);
+  // A shared file can outlive the layout it was saved from.
+  const saves = new Map<string, {original: string; text: string}>();
   async function reopen() {
     requireClick();
     const selected = await window.showDirectoryPicker({mode: 'read', startIn: root});
@@ -178,8 +180,8 @@ async function openDirectory(root: Directory): Promise<LocalProject> {
     if (!target || !original || typeof before !== 'string' || after?.name !== target.handle.name ||
       original.size > sourceLimit || after.size > sourceLimit) throw Error('Choose a source edit from a successful build.');
     if (saving) throw Error('Wait for the current save to finish.');
-    const {handle, modified, saved} = target;
-    const baseline = saved ?? before;
+    const {handle, modified} = target;
+    const baseline = saves.get(path)?.text ?? before;
     let closing = false;
     saving = true;
     try {
@@ -190,12 +192,12 @@ async function openDirectory(root: Directory): Promise<LocalProject> {
       if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted')
         throw Error('Write permission denied. Use the file download instead.');
       requireCurrent();
-      const next = await text(after);
+      const next = await sourceText(after);
       requireCurrent();
       if (next === undefined) throw Error('Choose a readable UTF-8 source edit.');
       await check(root, path, handle, baseline, modified);
       requireCurrent();
-      if (await text(original) !== before) throw Error('Original input changed. Reopen the folder.');
+      if (await sourceText(original) !== before) throw Error('Original input changed. Reopen the folder.');
       requireCurrent();
       // Older browsers may ignore exclusive mode. A native writer can still race close().
       const stream = await handle.createWritable({mode: 'exclusive'});
@@ -212,7 +214,7 @@ async function openDirectory(root: Directory): Promise<LocalProject> {
         throw error;
       }
       target.modified = await check(root, path, handle, next);
-      target.saved = next;
+      saves.set(path, {original: before, text: next});
     } catch (error) {
       // Once close starts even a permission or abort error leaves the disk state uncertain.
       if (closing) {
@@ -231,5 +233,5 @@ async function openDirectory(root: Directory): Promise<LocalProject> {
       throw error;
     } finally { saving = false; }
   }
-  return {snapshot, save, reopen, lastSave: path => targets.get(path)?.saved};
+  return {snapshot, save, reopen, saves};
 }

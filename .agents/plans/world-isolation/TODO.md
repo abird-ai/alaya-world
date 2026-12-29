@@ -379,6 +379,15 @@ both patch files and the same walk. Opt-out, selective undo, reset,
 failed edits and project switches passed. Both strict checks, 13
 registrations, 147 tests, four editor profiles and 375 px touch passed.
 
+World dev.164: [saved-file review](../../../docs/PREVIEW.md#other-edits-and-saves).
+Reproduced lost bench paint on a second save after switching layouts.
+Chromium disposable storage: reused the bench paint, changed only paving
+on disk, retained both changes in the patch. Verified original restore,
+clean replay, conflicts, uncertain close, Apex court and family edits,
+and Tideglass → Cypress shared drawing recovery through history. Both
+strict checks, 13 registrations, 147 tests and four profiles passed.
+No automatic merge or repeat write.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

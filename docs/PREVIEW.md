@@ -272,6 +272,8 @@ Under **Edit project**, use **Edit JSON** for the current file. Expand
 files, check **Keep edits to other files in the next build** first. For a
 [drawing](#walk-a-city-edit), edit `model.parts` and choose **Build edit**.
 With several files edited, select one to **Undo this file only**.
+Folder layouts without a playable preview also have Undo and Redo.
+Applying without a new edit keeps the other files in the draft.
 
 Edits stay in memory. Only a project opened with **Open folder** offers
 **Save to folder** followed by a path. Choose it separately for each edited
@@ -279,8 +281,19 @@ file from the last successful build. The browser may grant write access
 to the **whole folder**. Build writes only the named file, checks against
 the original or last verified save and reads it back. Avoid other writers:
 this isn't an atomic transaction. Undo and clear never reverse disk writes.
-To restore the original on disk, edit back to it, apply, then save the file.
-The Git patch compares with the original, not with your most recent save.
+
+After Undo or a layout switch, the draft can contain the original file
+even though the folder still has your edit. Open **Draft differs from
+last save** to compare the last verified save (−) with this build (+).
+The Git patch still compares with the files you opened.
+
+- **Use last save in draft** brings that whole file back into the build
+  without writing. Other draft files stay in place. To keep a saved bench
+  colour while changing the paving, bring it back **before** repainting.
+- **Replace saved file** writes the whole draft file. **Restore original
+  in folder** writes the original when that’s what the draft contains.
+  Neither merges edits. Check the changes first. Build checks the file on
+  disk again before writing.
 
 To choose a specific district without starting a walk, use **Other ways
 to open** → **Browse layouts**, select a folder, then **What to build**

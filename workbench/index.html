@@ -53,12 +53,13 @@ textarea,#agentCode,#reviewChanges input{display:block;width:100%;resize:vertica
 #saveSource{overflow-wrap:anywhere}
 #saveSource [data-conflict]{border-left:.25rem solid var(--gold);padding:.6rem 1rem;margin-bottom:1rem}
 #saveSource h3{font-size:1.35rem}
+#saveSource details button{display:block}
 #saveSource .action{min-height:3rem;margin:0 .5rem .6rem 0}
 #agentContext{font-size:1rem}
 #reviewChanges button{margin-block:.6rem}
 #reviewChanges{overflow-wrap:anywhere}
 .workspace #submit summary{min-height:44px;align-content:center}
-#submit pre,#projects pre{max-height:18rem;overflow:auto;font-size:1rem}
+#submit pre,#projects pre,#saveSource pre{max-height:18rem;overflow:auto;font-size:1rem}
 #projects section{overflow-wrap:anywhere}
 #projects[data-walk] :is(#playOrchard,#orchardHelp){display:none}
 #projects[data-walk] button{width:100%;margin:.25rem 0}
