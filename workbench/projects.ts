@@ -7,13 +7,27 @@ import {revisionStatus} from './revision.ts';
 import {reviewChanges} from './review.ts';
 import type {BuiltProject} from './replay.ts';
 import {soloViewer} from './viewer.ts';
-import type {Snapshot} from './sources.ts';
+import {placeName, regions, repository, type Snapshot} from './sources.ts';
 
 declare const __ASSIST__: string;
 interface Project {snapshot: Snapshot; repository?: string; revision?: string; tree?: string; pull?: Pull; topic?: Branch}
 
-export function projects(viewer: string, walks: {link: string; city: string}[], actions: {
-  open: (snapshot: Snapshot, connect: () => void, recover?: string) => void;
+type Offer = {city: string; region: Snapshot['region']; slot?: string; signal: AbortSignal};
+export type FirstEdit = Offer & {request: AbortSignal};
+
+export function cityFeature(city: string, slot?: string) {
+  const bay = city === 'singapore';
+  const shape = slot === (bay ? 'crest-lamp' : 'toll-canopy');
+  const path = 'districts/' + city + (shape ? '/art/details.json' : '/city.json');
+  const label = shape ? (bay ? 'Barrage lamps' : 'Canopy crown') :
+    slot === 'teak' ? 'Promontory bench slats' : slot === 'red' ? 'Golden Gate toll canopy' : placeName(city);
+  return {shape, path, label, palette: bay ? 'promontoryWalk' : 'gatePlaza',
+    paint: bay ? 'tile' : city === 'san-francisco' ? 'red' : undefined};
+}
+
+export function projects(viewer: string, walks: {link: string; city: string; region: string}[], actions: {
+  open: (snapshot: Snapshot, connect: () => void, recover?: string, first?: FirstEdit) => void;
+  empty: () => boolean;
   unbuilt: () => File | undefined;
   edit: (city: string, slot?: string) => boolean;
   dirty: () => boolean;
@@ -26,7 +40,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   const play = el<HTMLButtonElement>('playDraft'), saves = el('saveSource'), review = el('reviewChanges');
   const panel = el('projects');
   const writes = folderSaves(saves, status, {
-    busy: actions.busy, stop, unbuilt: actions.unbuilt, reopen: path => void open(true, path),
+    busy: actions.busy, stop, unbuilt: actions.unbuilt, reopen: path => void open('folder', undefined, path),
   });
   const agent = __ASSIST__ ? localAgent(__ASSIST__, message => { status.textContent = message; }) : undefined;
   if (agent) panel.prepend(agent.disconnect);
@@ -37,9 +51,74 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   };
   el('choices').addEventListener('input', withdraw);
   el('choices').addEventListener('change', withdraw);
-  const preview = soloViewer(viewer, (city, slot) => {
+  const citySource = document.createElement('button'), hint = document.createElement('p');
+  const heading = el('projectTitle'), initialHeading = heading.textContent, access = el('access');
+  citySource.id = 'openCitySource';
+  citySource.type = 'button';
+  hint.id = 'citySourceHelp';
+  citySource.setAttribute('aria-describedby', heading.id + ' ' + hint.id);
+  // A held Enter can follow focus here from Edit or the selected ring.
+  panel.addEventListener('keydown', event => {
+    if (event.repeat && event.key === 'Enter' && event.target instanceof HTMLButtonElement) event.preventDefault();
+  });
+  const readOnly = el<HTMLInputElement>('folder'), readLabel = readOnly.nextElementSibling!, files = el<HTMLInputElement>('files');
+  const remoteTitle = remote.querySelector('summary')!, initialTitle = remoteTitle.textContent;
+  let first: Offer | undefined, opener: HTMLElement | undefined;
+  function dismiss() {
+    first = undefined;
+    panel.removeAttribute('data-walk');
+    heading.textContent = initialHeading;
+    remoteTitle.textContent = initialTitle;
+    hint.remove();
+    citySource.remove();
+    if (readOnly.parentElement === panel) files.before(readOnly, readLabel);
+    remote.before(access, folder);
+    remote.append(cancel);
+    remote.after(name);
+  }
+  function offer(visit: Offer) {
+    first = visit;
+    const {city, slot, signal, region} = visit;
+    const localOnly = city === 'zurich';
+    panel.setAttribute('data-walk', '');
+    heading.textContent = 'Edit ' + cityFeature(city, slot).label;
+    remoteTitle.textContent = 'Open a different GitHub project';
+    const start = slot ? 'Open the project to edit this detail without leaving your walk.' :
+      'Select a ring on the walk or start with the ' + (city === 'singapore' ? 'paving.' : 'canopy paint.');
+    hint.textContent = localOnly ? 'Open the local Swiss project to edit the lake in this walk.' :
+      start + ' Public project: ' + region.repository.slice('https://github.com/'.length) + '. No sign-in.';
+    citySource.textContent = 'Open ' + placeName(city) + ' from GitHub';
+    citySource.hidden = localOnly;
+    heading.after(hint, citySource, folder, name, access);
+    if (folder.hidden && !readOnly.disabled) folder.after(readOnly, readLabel);
+    signal.addEventListener('abort', () => {
+      if (first !== visit) return;
+      stop();
+      dismiss();
+    }, {once: true});
+    heading.scrollIntoView({block: 'start'});
+    const fallback = readOnly.disabled ? files : readOnly;
+    (localOnly ? folder.hidden ? fallback : folder : citySource).focus();
+  }
+  function attaching() {
+    cancel.hidden = true;
+    name.textContent = 'Checking this project in your walk… Close view to stop.';
+  }
+  function offerFailed(message: string) {
+    const target = opener;
+    stop();
+    name.textContent = message;
+    target?.focus();
+  }
+  const preview = soloViewer(viewer, (city, slot, signal) => {
     brief?.clear();
     if (actions.edit(city, slot)) return;
+    if (pending || actions.busy()) return;
+    if (signal && actions.empty()) {
+      stop();
+      const walk = walks.find(w => w.city === city)!;
+      return offer({city, slot, signal, region: regions.find(r => r.id === walk.region)!});
+    }
     if (city === 'orchard') {
       name.textContent = 'Open court.json or create a world to edit Orchard Court.';
       el('playOrchard').focus();
@@ -152,6 +231,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     // Revision checks belong to the project, not to any one successful edit.
     revisionCheck?.abort();
     revisionCheck = undefined;
+    if (first) dismiss();
     project = next;
     const pull = next?.pull, source = revision();
     submitTitle.textContent = pull ? `Review your edits to PR #${pull.number}` : source ? 'Review your branch edits' : defaultTitle;
@@ -181,7 +261,9 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     brief?.clear();
     pending?.abort();
     pending = undefined;
-    folder.disabled = fetchButton.disabled = false;
+    opener = undefined;
+    if (first && 'webkitdirectory' in readOnly) readOnly.disabled = false;
+    folder.disabled = fetchButton.disabled = citySource.disabled = false;
     cancel.hidden = true;
     name.textContent = label();
   }
@@ -194,40 +276,65 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     github.value = name.textContent = '';
     remote.open = false;
   }
-  async function open(disk: boolean, recover?: string) {
-    if (pending || actions.busy() || (recover && !local)) return;
+  async function open(source: 'folder' | 'github' | FileList, visit?: Offer, recover?: string) {
+    if (pending || actions.busy() || (recover && !local) || visit?.signal.aborted) return;
+    if (first && !visit) dismiss();
     preview.stop();
     brief?.clear();
-    const request = pending = new AbortController();
-    cancel.hidden = disk;
-    folder.disabled = fetchButton.disabled = true;
+    const request = pending = new AbortController(), disk = source !== 'github';
+    opener = disk ? source === 'folder' ? folder : readOnly : visit ? citySource : fetchButton;
+    if (visit) {
+      readOnly.disabled = true;
+      name.before(cancel);
+    }
+    cancel.hidden = disk && !visit;
+    folder.disabled = fetchButton.disabled = citySource.disabled = true;
     name.textContent = disk ? 'Reading the folder…' : 'Opening public source from GitHub…';
+    if (visit && !disk) cancel.focus();
     try {
-      const next = recover ? await local!.reopen() : disk ? await pickDirectory() : await openGitHub(github.value, request.signal);
+      const next = recover ? await local!.reopen() : source === 'folder' ? await pickDirectory() :
+        source === 'github' ? await openGitHub(visit?.region.repository ?? github.value, request.signal) :
+        {snapshot: await repository(source)};
       if (pending !== request) return;
-      stop();
+      if (visit) {
+        name.textContent = 'Checking ' + placeName(visit.city) + '…';
+        cancel.hidden = false;
+        cancel.focus();
+      } else stop();
       actions.open(next.snapshot, () => {
+        if (visit) stop();
         agent?.close();
         connect(next);
         local = 'save' in next ? next : undefined;
         writes.connect(local);
         name.textContent = label();
         remote.open = false;
-      }, recover);
+      }, recover, visit && {...visit, slot: visit.slot ?? cityFeature(visit.city).paint, request: request.signal});
     } catch (error) {
       if (pending !== request) return;
-      stop();
       const cancelled = error instanceof DOMException && error.name === 'AbortError';
       const message = error instanceof Error ? error.message : 'Could not open this project.';
+      if (visit) return offerFailed(cancelled ? 'Folder selection cancelled.' : message);
+      stop();
       if (recover) status.textContent = (cancelled ? 'Reopen cancelled.' : message) + ' Your draft is unchanged.';
       else if (!cancelled) name.textContent = message + ' ' + label();
     }
   }
-  folder.onclick = () => void open(true);
-  fetchButton.onclick = () => void open(false);
-  github.oninput = () => { if (!cancel.hidden) stop(); };
-  github.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) fetchButton.click(); };
-  cancel.onclick = stop;
+  function readFolder(files: FileList) {
+    if (!first) return false;
+    void open(files, first);
+    return true;
+  }
+  citySource.onclick = () => { if (first && !citySource.hidden) void open('github', first); };
+  folder.onclick = () => void open('folder', first);
+  fetchButton.onclick = () => void open('github');
+  github.oninput = () => { if (opener === fetchButton) stop(); };
+  github.onkeydown = e => { if (e.key === 'Enter' && !e.repeat && !e.isComposing) fetchButton.click(); };
+  cancel.onclick = () => {
+    const target = opener;
+    stop();
+    target?.focus();
+  };
 
   function retire() {
     writes.retire();
@@ -269,7 +376,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
           brief?.clear();
           actions.edit(district, key);
         };
-        paintButton.onclick = () => edit(bay ? 'tile' : 'red');
+        paintButton.onclick = () => edit(cityFeature(district).paint!);
         shapeButton.onclick = () => edit(bay ? 'crest-lamp' : 'toll-canopy');
       }
     }
@@ -301,6 +408,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     review.append(reviewChanges({...context, inputs, changes, patch, signal: checking.signal,
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()}));
   }
-  return {clear, stop, retire, show, preview, sync, get saving() { return writes.saving; },
+  return {clear, stop, retire, show, preview, sync, readFolder, attaching, offerFailed, edit: actions.edit,
+    get saving() { return writes.saving; },
     get source() { return revision(); }};
 }

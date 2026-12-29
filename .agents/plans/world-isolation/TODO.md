@@ -229,6 +229,13 @@ original and proposed bytes without leaving Solo. Simulated PRs: stale
 after compilation, cancellation, independent local edits, keyboard focus
 and narrow controls. No submission, approval or public activation.
 
+World dev.144: [first edit from Play](../../../docs/PREVIEW.md#start-a-change-from-the-walk).
+Both type checks, 13 registrations, 117 tests and four profiles passed.
+Chromium, offline GitHub responses and real Solo: bench slats, Barrage
+lamp and toll canopy opened in the same walk. Held Enter, cancellation,
+reselection, refusal and retry checked. Zürich: local handle or read-only
+folder, Jade tint, no public requests. Touch emulation, not physical devices.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

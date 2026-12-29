@@ -268,6 +268,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.143: [compare a proposed layout](docs/PREVIEW.md#compare-a-proposed-layout)
   on a branch or PR. Find one changed district layout, show the exact
   diff and build both versions without applying local edits.
+- [x] Dev.144: [start a change from the walk](docs/PREVIEW.md#start-a-change-from-the-walk).
+  Select a feature, open the matching public project or local folder
+  explicitly and keep the same visit through admission. Zürich stays local.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

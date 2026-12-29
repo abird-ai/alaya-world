@@ -1,7 +1,8 @@
 import {example, json, looseFiles, manifest, placeName, regions, repository, targets, type Snapshot} from './sources.ts';
 import {BuildSourceError, guestCourt, runBuild, type BuildResult, type Draft} from './compile.ts';
 import {sourceEditor} from './editor.ts';
-import {projects} from './projects.ts';
+import {paintOffsets} from './paint.ts';
+import {cityFeature, projects, type FirstEdit} from './projects.ts';
 
 declare const __WORKSPACE__: false | {editor: string; viewer: string; zurich: boolean};
 if (__WORKSPACE__ && (!isSecureContext || self !== top || window.opener || navigator.serviceWorker?.controller ||
@@ -86,14 +87,17 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
   dirty: editor.dirty,
   unbuilt: editor.unbuilt,
   busy: (): boolean => !!loading || !!active || !!workspace?.saving,
-  open(next, connect, recover) {
+  empty: () => !snapshot,
+  open(next, connect, recover, first) {
     if (active) return;
-    const walk = cityWalk(next.region.id);
+    const walk = cityWalk(next.region.id, first?.city);
     const match = recover ? next.districts.find(item => item.kind + '/' + item.district === selectedSource?.entry) :
       next.districts.find(item => item.kind === 'city' && item.district === walk?.city);
     if (recover && (!match || next.region.id !== snapshot?.region.id || !next.index.has(recover)))
       return fail('The folder no longer contains the matching project and file.');
     const city = match?.kind === 'city' && match.district === walk?.city ? match : undefined;
+    if (first && (!city || first.region.id !== next.region.id))
+      throw Error('Choose the matching ' + placeName(first.city) + ' project. Your walk is unchanged.');
     if (recover ? !confirm('Reopen this folder and replace your draft with the files on disk? Download any changes you want to keep first.') :
       !discardable(!city)) return;
     function commit() {
@@ -108,7 +112,7 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
       else if (!choices.hidden) selection.focus();
     }
     const entry = match ?? replacementEntry(next, '');
-    if (entry) compile(undefined, {source: next, entry, commit, play: !!city, recover});
+    if (entry) compile(undefined, {source: next, entry, commit, play: !!city, recover, first});
     else commit();
   },
   edit(city, slot) {
@@ -125,10 +129,8 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
     }
     if (city === 'zurich' && !editor.edit.hidden && !editor.dirty() && originals.has('districts/zurich/townscape.json'))
       part.value = 'districts/zurich/townscape.json';
-    const bay = city === 'singapore', palette = bay ? 'promontoryWalk' : 'gatePlaza';
-    const shape = slot === (bay ? 'crest-lamp' : 'toll-canopy');
+    const {path, shape, palette} = cityFeature(city, slot);
     if (slot) {
-      const path = 'districts/' + city + (shape ? '/art/details.json' : '/city.json');
       if (!originals.has(path) || (shape && !mounted)) {
         status.textContent = 'This project doesn’t include the matching source. Choose a different feature.';
         return true;
@@ -438,7 +440,8 @@ function refreshUndo() {
   undoFile.hidden = edits.size < 2 || !edits.has(part.value);
   undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
 }
-type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void; play?: boolean; recover?: string};
+type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void;
+  play?: boolean; recover?: string; first?: FirstEdit};
 async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Opening, replacement = false) {
   const source = opening?.source ?? snapshot;
   const entry = opening?.entry ?? source?.districts.find(item => item.kind + '/' + item.district === selection.value);
@@ -449,7 +452,8 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   if (!opening && !apply && !discardEditor()) return;
   // A late picker or repository read must not replace a newer build.
   loading = undefined;
-  workspace?.stop();
+  const first = __WORKSPACE__ ? opening?.first : undefined;
+  if (!first) workspace?.stop();
   const inView = !opening && !result.hidden && workspace?.preview.city === entry.district;
   // A display retry reuses the successful bytes. It is not another undo step.
   if (inView && apply && !editor.dirty()) {
@@ -468,6 +472,11 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   else if (action instanceof File) next.set(part.value, action);
   const orchard = workspace && source.orchard;
   const request = active = new AbortController();
+  // Release the compiler synchronously so another selection can take its place.
+  first?.request.addEventListener('abort', () => {
+    status.textContent = '';
+    stop();
+  }, {signal: request.signal});
   let data: BuildResult;
   try {
     for (const control of controls) control.disabled = true;
@@ -477,27 +486,41 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
     const before = source.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
     data = await runBuild({...entry, files: source.index, edits: next, before}, request.signal);
     if (request !== active) return;
+    if (__WORKSPACE__ && first?.slot) {
+      const {path, shape, palette} = cityFeature(first.city, first.slot);
+      const text = data.inputs.get(path);
+      if (!text || !(shape ? data.mounted : paintOffsets(text.trimStart()).get(palette)?.has(first.slot)))
+        throw Error('This version doesn’t include the selected feature. Choose a different project.');
+    }
     if (opening?.recover && !data.inputs.has(opening.recover))
       throw Error('The reopened project no longer uses this file. Your draft is unchanged.');
     if (orchard && (data.draft.kind !== 'court' || data.draft.reader !== 1 || data.draft.region !== 'earth/us' ||
         data.draft.destination !== 'us-orchard' || data.draft.frame !== 'orchard-v1'))
       throw Error('Keep the Orchard Court destination and local frame to play this draft.');
-    if (opening?.play && workspace && (orchard || snapshot)) {
+    if (__WORKSPACE__ && opening?.play && workspace && (first || orchard || snapshot)) {
       // Keep the request and previous project until Solo accepts the new one.
       workspace.preview.compiling(false);
+      if (first) workspace.attaching();
       const main = document.querySelector('main')!;
       main.inert = true;
       try {
         const file = new Blob([data.draft.data]);
-        const accepted = await workspace.preview.admit(entry.district, data.draft.root, file);
+        const accepted = first ? await workspace.preview.attach(entry.district, data.draft.root, file, first.signal) :
+          await workspace.preview.admit(entry.district, data.draft.root, file);
         if (request !== active) return;
-        if (!accepted) throw Error('Project not switched.');
+        if (!accepted) throw Error(first ? 'Cannot edit this version in your walk. Stand still and retry, or open it as a separate project.' :
+          'Project not switched.');
       } finally { main.inert = false; }
     }
   } catch (error) {
     if (request !== active) return;
     const undoFailed = restore && error instanceof BuildSourceError;
     const message = error instanceof Error ? error.message : 'Cannot open this snapshot. Try the CLI instead.';
+    if (first && workspace) {
+      stop();
+      status.textContent = '';
+      return workspace.offerFailed(message);
+    }
     fail(undoFailed ? 'Could not undo this file alone. ' + message : message);
     if (document.activeElement === document.body) {
       if (undoFailed) undoFile.focus();
@@ -540,6 +563,10 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
   combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
   show(data, entry.district);
+  if (first && workspace) {
+    workspace.edit(first.city, first.slot);
+    return;
+  }
   if (opening?.play) document.querySelector<HTMLButtonElement>('#playDraft')!.click();
   else if (workspace && inView && data.draft.kind === 'city') {
     workspace.preview.update({city: entry.district, root: data.draft.root, file: new Blob([data.draft.data])});
@@ -578,7 +605,7 @@ selection.onchange = () => {
   status.textContent = 'Ready to build ' + selection.selectedOptions[0].text + '.';
 };
 folder.onchange = () => {
-  if (folder.files?.length) void loadSource(repository(folder.files));
+  if (folder.files?.length && !workspace?.readFolder(folder.files)) void loadSource(repository(folder.files));
   folder.value = '';
 };
 files.onchange = () => {

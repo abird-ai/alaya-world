@@ -73,10 +73,12 @@ adds in-page edits and source downloads. [Pair it with Solo](docs/PREVIEW.md#wal
 to open a saved draft in a separate tab. Only the private loopback workspace
 embeds Solo, opens public GitHub forks, [branches](docs/PREVIEW.md#open-a-public-branch)
 and [pull requests](docs/PREVIEW.md#open-a-public-pull-request) at a pinned
-commit and offers explicit per-file saves to a local folder. You can
+commit and offers explicit per-file saves to a local folder.
+[Select a detail on the walk](docs/PREVIEW.md#start-a-change-from-the-walk)
+and open its project without restarting. You can also
 [compare a proposed layout](docs/PREVIEW.md#compare-a-proposed-layout)
-without leaving your walk or recreating the edit.
-You can [review a pasted AI reply and draft a PR description](docs/PREVIEW.md#prepare-a-brief-and-review).
+without recreating the edit, or
+[review a pasted AI reply and draft a PR description](docs/PREVIEW.md#prepare-a-brief-and-review).
 It doesn't contact an AI or submit a PR.
 
 For the Singapore Promontory study, [download the dev.122 kit](docs/PREVIEW.md#promontory-guest-preview)

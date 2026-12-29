@@ -60,6 +60,10 @@ textarea,#github,#agentCode,#reviewChanges input{display:block;width:100%;resize
 #reviewChanges summary{min-height:44px;align-content:center}
 #submit pre,#projects pre{max-height:18rem;overflow:auto;font-size:1rem}
 #projects section{overflow-wrap:anywhere}
+#projects[data-walk] :is(#playOrchard,#orchardHelp){display:none}
+#projects[data-walk] button{width:100%;margin:.25rem 0}
+#projects[data-walk] #openDirectory{background:transparent;color:var(--ink);border:1px solid currentColor}
+#projects[data-walk] #openDirectory:hover{background:var(--ink);color:white}
 #projects .action{min-height:3rem;align-content:center}
 #projects .pickers+a.action{display:block;text-align:center;margin-top:.7em}
 #projects h3{margin-top:1rem}

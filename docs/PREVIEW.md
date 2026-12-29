@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.143 checkout,
+**Local only, not public Build.** Use a trusted World dev.144 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -101,8 +101,7 @@ worker, not as a file or iframe. Without the private host, use the
 
 - Choose **Play Singapore**, **Play San Francisco** or, when enabled,
   **Play Zürich** to visit the installed original without source files.
-  **Edit** opens the editor alongside the walk. Without a matching project
-  it suggests a repository or asks for local Swiss source. No automatic fetch.
+  Choose **Edit** to [start a change from the walk](#start-a-change-from-the-walk).
 - Or start at **Open a project**. **Open folder** requests read access to
   the regional root containing `region.json`. For public source you can
   also [open a GitHub revision](#public-github-source). A matching city
@@ -111,6 +110,26 @@ worker, not as a file or iframe. Without the private host, use the
 - **Back to play** hides the editor and resumes the current view. In
   **Edit**, **Close view** ends the visit but keeps the project and draft.
   **Clear draft** discards them.
+
+### Start a change from the walk
+
+1. Try **Play Singapore → Edit**. Select the ring on a Promontory bench
+   to edit the slats. The numbered arrow cycles visible targets without
+   selecting one. Neither action contacts GitHub.
+2. Choose **Open Singapore from GitHub** to read the displayed public
+   repository anonymously, or **Open folder** to use a matching local
+   copy. Choose the folder containing `region.json`, not the file.
+   The read-only picker also works; keep changes as downloads.
+3. Once Solo accepts the project, the bench colour opens in the same
+   view. Try **Apply colour** and **Undo**. Without a selection, start
+   with Promontory paving or Golden Gate canopy paint. Zürich uses a
+   local Swiss folder and opens the lake tint.
+
+**Cancel** stops a public read or build. Selecting another ring or
+returning to Play also cancels that request. During the final check,
+**Close view** ends the visit. A mismatched folder or refused change
+doesn't replace the walk. Retry from the editor. To open a fork, branch
+or PR separately, choose **Open a different GitHub project**.
 
 ### Create a world
 
