@@ -620,7 +620,7 @@ async function openEditor(preferred?: {palette: string; slot: string}) {
   const file = edits.get(part.value) ?? originals.get(part.value);
   if (file === undefined) return;
   const orchard = !!workspace && snapshot?.orchard;
-  await editor.open(part.value, file, mounted, orchard);
+  if (!await editor.open(part.value, file, mounted, orchard)) return;
   if (preferred && editor.selectPaint(preferred.palette, preferred.slot)) workspace?.sync();
   if (orchard && snapshot?.orchard && editor.edit.hidden) {
     workspace?.sync();

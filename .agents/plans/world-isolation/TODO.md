@@ -189,6 +189,13 @@ Browser storage: unbuilt backup and declined reopen retained the Solo visit;
 lost close acknowledgment blocked only that path through rebuild and Undo.
 No automatic merge, regional write or public rollout.
 
+World dev.139: [local scene review](../../../docs/PREVIEW.md#prepare-a-brief-and-review).
+Both type checks, 13 registrations and 104 tests passed. Chromium: exact
+SF JPEG download without page overlays; delayed replies after cancel or
+intent change ignored. Camera and hidden-frame changes revoked the image
+without losing the prompt. SG touch review and the text-only MCP client
+passed. No model, upload or public activation.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

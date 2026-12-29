@@ -31,6 +31,7 @@ bun --no-env-file --no-install /absolute/path/to/src/cli.ts mcp --assist http://
   to read `{requestId, intent, selection, before}` with `build_brief({})`
   and propose one new `#rrggbb` value with `build_propose_colour({requestId, after})`.
   Neither tool applies the change, reads project files or controls Solo.
+  The editor's optional local scene image is never part of `build-paint:1`.
   If pairing fails, use the manual prompt instead.
 - You're responsible for your agent's privileges, costs and data-sharing
   policy. Your agent may forward the request beyond loopback. This describes

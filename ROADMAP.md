@@ -253,6 +253,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.138: [recover local edits](docs/PREVIEW.md#recover-a-folder-edit)
   after a conflicting or unverified save. Keep other files editable and
   reopen the same folder explicitly. No automatic merge or overwrite.
+- [x] Dev.139: [review one local scene](docs/PREVIEW.md#prepare-a-brief-and-review)
+  with a named paint prompt. Explicit capture, discard and JPEG download.
+  No automatic sharing or model access.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

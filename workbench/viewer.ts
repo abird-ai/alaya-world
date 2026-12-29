@@ -2,10 +2,21 @@ import {placeName} from './sources.ts';
 
 const orchard = 'orchard';
 
+export interface Scene {
+  signal: AbortSignal;
+  ready: () => boolean;
+  capture: (signal: AbortSignal, expired: () => void) => Promise<Blob | undefined>;
+}
+
+function exact(data: object, ...keys: string[]) {
+  return !Array.isArray(data) && Object.keys(data).length === keys.length && keys.every(key => Object.hasOwn(data, key));
+}
+
 // Only compiled candidates cross the origin boundary. A successful compile is
 // not a displayed revision: wait for the renderer's frame commit before labelling it.
 type Candidate = {city: string; root: string; file: Blob};
-type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null; port?: MessagePort; waterfront?: boolean};
+type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null;
+  port?: MessagePort; waterfront?: boolean; scene?: boolean};
 export function soloViewer(origin: string, edit: (city: string, slot?: string) => void) {
   const stage = document.querySelector<HTMLElement>('#stage')!;
   const bar = document.querySelector<HTMLElement>('#previewBar')!;
@@ -23,6 +34,65 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void} | undefined;
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
   let resume: Candidate | undefined, updateTimer: number;
+  let activeScene: {controller: AbortController; receive: (data: Record<string, unknown>) => void} | undefined;
+  function retireScene() {
+    const previous = activeScene;
+    activeScene = undefined;
+    previous?.controller.abort();
+  }
+  window.addEventListener('pagehide', retireScene);
+
+  function scene(city: string, root: string): Scene | undefined {
+    retireScene();
+    const visit = current;
+    if (!visit?.scene || !visit.port || visit.city !== city || visit.root === null) return;
+    const port = visit.port;
+    const ready = () => current === visit && visit.frame.isConnected && visit.frame.checkVisibility({visibilityProperty: true}) &&
+      visit.frame.clientWidth > 1 && visit.frame.clientHeight > 1 && visit.root === root && draft?.city === city && draft.root === root &&
+      !pending && !building && !checking && !queued && !resume && !document.hidden && document.body.classList.contains('editing');
+    if (!ready()) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    // Keep only the latest ID after delivery: travel can still invalidate a reviewed image.
+    let latest: string | undefined, finish: ((image?: Blob | null) => void) | undefined;
+    let expire: (() => void) | undefined;
+    activeScene = {controller, receive(data) {
+      if (!latest || data.root !== root) return;
+      if (!ready() || data.forget === latest && exact(data, 'root', 'forget')) return expire?.();
+      if (!finish || data.capture !== latest || !exact(data, 'root', 'capture', 'image')) return;
+      const {image} = data;
+      if (image === null || image instanceof Blob && image.type === 'image/jpeg' && image.size > 0 && image.size <= 384 * 1024)
+        finish(image);
+    }};
+    return {signal, ready, capture(caller, expired) {
+      if (signal.aborted || caller.aborted || !ready()) return Promise.resolve(undefined);
+      finish?.();
+      const capture = latest = crypto.randomUUID();
+      const {promise, resolve} = Promise.withResolvers<Blob | undefined>();
+      const stop = AbortSignal.any([signal, caller, AbortSignal.timeout(6000)]);
+      const cancel = () => settle();
+      const resize = new ResizeObserver(() => { if (latest === capture && !ready()) expired(); });
+      resize.observe(visit.frame);
+      expire = expired;
+      function discardShot() {
+        resize.disconnect();
+        if (latest !== capture) return;
+        expire = latest = undefined;
+        port.postMessage({from: root, discard: capture});
+      }
+      function settle(image?: Blob | null) {
+        stop.removeEventListener('abort', cancel);
+        finish = undefined;
+        if (image) caller.addEventListener('abort', discardShot, {once: true});
+        else discardShot();
+        resolve(image ?? undefined);
+      }
+      finish = settle;
+      stop.addEventListener('abort', cancel);
+      try { port.postMessage({from: root, capture}); } catch { settle(null); }
+      return promise;
+    }};
+  }
   function discard(visit?: Visit) {
     visit?.port?.close();
     visit?.frame.remove();
@@ -30,6 +100,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   function mode(play: boolean, slot?: string) {
     const visit = current;
     if (!visit || pending) return;
+    retireScene();
     document.body.classList.toggle('walking', play);
     document.body.classList.toggle('editing', !play);
     toggle.textContent = play ? 'Edit' : 'Back to play';
@@ -41,9 +112,11 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   toggle.onclick = () => mode(!document.body.classList.contains('walking'));
   visitFeature.onclick = () => {
     if (building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
+    retireScene();
     current.port!.postMessage({from: current.root, visit: visitFeature.value});
   };
   function comparison(before?: Candidate, after?: Candidate) {
+    retireScene();
     original = before;
     draft = after;
     resume = undefined;
@@ -85,6 +158,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     bar.hidden = !note.textContent;
   }
   function stop(message = '') {
+    retireScene();
     window.clearTimeout(timeout);
     discard(pending);
     pending?.finish(false);
@@ -102,6 +176,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     if (pending?.city === orchard) stop('Preview cancelled.');
   });
   function endVisit(message: string) {
+    retireScene();
     discard(current);
     current = undefined;
     window.clearTimeout(updateTimer);
@@ -120,6 +195,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   };
   function update(candidate: Candidate) {
     if (!current || current.city === orchard || current.city !== candidate.city) return;
+    retireScene();
     if (checking) { queued = candidate; status('Checking changes…'); return; }
     if (current.root === candidate.root) return status();
     checking = candidate.root;
@@ -135,8 +211,12 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     if (!visit || visit.port || event.origin !== origin || event.source !== visit.frame.contentWindow ||
         event.data !== 'alaya:open-city:1' || event.ports.length !== 1) return;
     const port = visit.port = event.ports[0];
-    port.onmessage = ({data}) => {
+    port.onmessage = ({data, ports}) => {
       if (current === visit) {
+        if (data && typeof data === 'object' && ('capture' in data || 'image' in data || 'forget' in data)) {
+          if (!ports.length) activeScene?.receive(data);
+          return;
+        }
         if (data === 'closed') {
           endVisit('Preview ended. Open the draft again.');
           if (!pending && visit.city === orchard) playOrchard.focus();
@@ -148,8 +228,10 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
             mode(false, draft?.root === visit.root ? data.slot : undefined);
           return;
         }
-        if (!pending && !checking && data?.root === visit.root && typeof data.slot === 'string' && document.body.classList.contains('editing'))
+        if (!pending && !checking && data?.root === visit.root && typeof data.slot === 'string' && document.body.classList.contains('editing')) {
+          retireScene();
           return edit(visit.city, data.slot);
+        }
         if (!checking || data?.checked !== checking) return;
         window.clearTimeout(updateTimer);
         const accepted = data.visible === checking;
@@ -174,6 +256,8 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
       discard(current);
       current = visit;
       visit.waterfront = visit.city === 'singapore' && data.waterfront === true;
+      visit.scene = (visit.city === 'singapore' || visit.city === 'san-francisco') && !ports.length && data.scene === 1 &&
+        typeof data.waterfront === 'boolean' && exact(data, 'visible', 'waterfront', 'scene');
       window.clearTimeout(updateTimer);
       visit.finish(true);
       pending = undefined;
@@ -230,8 +314,9 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   retryView.onclick = retry;
   function compiling(value: boolean) {
     building = value;
+    if (building) retireScene();
     if (building && pending?.city === orchard) return stop();
     showComparison();
   }
-  return {open, admit, close, stop, update, comparison, retry, compiling, get city() { return current?.city; }};
+  return {open, admit, close, stop, update, comparison, retry, compiling, scene, get city() { return current?.city; }};
 }

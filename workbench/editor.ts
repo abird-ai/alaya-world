@@ -201,7 +201,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
       }
       finder.hidden = !drawing.length;
       report('Editing ' + path + '. Apply your edit to check it.');
-      if (mounted && shapes?.open(path)) return;
+      if (mounted && shapes?.open(path)) return true;
       try {
         if (__WORKSPACE__ && orchard) groups = orchardPaintOffsets(source.value);
         else if (path.endsWith('/city.json')) groups = paintOffsets(source.value);
@@ -214,12 +214,13 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
         if (groups.has(first)) palette.value = first;
         pickPalette(paint);
         palette.focus();
-        return;
+        return true;
       }
       const paving = !(__WORKSPACE__ && orchard) && /"paving"\s*:\s*(?:\[\s*)?"(#[a-f\d]{6})"/i.exec(source.value);
       if (paving) showColour(paving.index + paving[0].lastIndexOf(paving[1]));
       else if (path !== 'districts/zurich/townscape.json' || !document.body.classList.contains('workspace') || !lakeWater())
         (finder.hidden ? source : drawing).focus();
+      return true;
     } catch {
       if (request === revision) report('Could not open this file. Reselect the source.');
     }

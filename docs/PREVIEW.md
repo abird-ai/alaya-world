@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.138 checkout,
+**Local only, not public Build.** Use a trusted World dev.139 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -246,7 +246,20 @@ After a successful build, use **Edit** → **Palette** → **Paint** to select
 a named paint. Open **Use my agent or copy a prompt** with `--assist`, or
 **Prepare a prompt for your own AI** without it. Describe the change, leaving
 out secrets, local paths and private source. Choose **Preview prompt** and
-check the path, selection and build digest. Choose one route:
+check the path, selection and build digest.
+
+**Optional scene image (dev.139).** When the matching Singapore or San
+Francisco draft is on screen in Edit, stand still and close menus. Choose
+**Capture scene** beside **Copy prompt**. Check the image: it shows the
+camera view, not necessarily the selected object. Lettering, scenery and
+avatars may be private. **Retake**, **Discard image**, or **Save image**
+to download `scene.jpg` (up to 960 × 640, 384 KiB). Moving the camera,
+switching tabs, changing the brief or leaving Edit clears the image.
+You can capture again without changing a valid prompt or pasted reply.
+Copies you downloaded stay on disk.
+
+The image stays local. Neither route below includes it. If capture isn't
+available, continue with text alone:
 
 - **Manual (the only route in dev.133).** No pairing needed. **Copy prompt**
   and share it yourself. Paste only the JSON reply (up to 1,024 characters).

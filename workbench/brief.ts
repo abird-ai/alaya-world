@@ -1,8 +1,10 @@
 import type {localAgent} from './assist.ts';
 import {prepareBrief, proposedColour, replyLimit, type Context} from './proposal.ts';
+import {sceneImage} from './scene-image.ts';
+import type {Scene} from './viewer.ts';
 
 export function agentBrief(read: () => Context | undefined, propose: (colour: string) => void,
-  agent?: ReturnType<typeof localAgent>) {
+  agent?: ReturnType<typeof localAgent>, scene?: () => Scene | undefined) {
   const panel = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = agent ? 'Use my agent or copy a prompt' : 'Prepare a prompt for your own AI';
@@ -68,6 +70,7 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
   panel.append(summary, help, label, intent, preview, review, status);
 
   let reviewed = '', requestId = '';
+  let image: AbortController | undefined;
   function resetReply() {
     reject.hidden = accept.hidden = true;
     accept.onclick = null;
@@ -76,7 +79,9 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
     reply.removeAttribute('aria-describedby');
   }
   function clear(message = '') {
-    if (message && (review.contains(document.activeElement) || handoff.contains(document.activeElement))) preview.focus();
+    if (review.contains(document.activeElement) || handoff.contains(document.activeElement)) preview.focus();
+    image?.abort();
+    image = undefined;
     agent?.reset();
     review.hidden = true;
     handoff.remove();
@@ -112,17 +117,21 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
     const text = output.value = reviewed = brief.text;
     const {paint} = brief;
     if (paint) {
+      const currentPaint = () => !!confirmed(text)?.paint;
+      const view = scene?.();
+      if (view) image = sceneImage(copy, view, currentPaint);
       if (agent) {
         // The transport sees only the reviewed request and named colour. Bind the
         // result back to the private path and exact revision in this document.
-        review.prepend(agent.preview(requestId, intent.value, paint.selection, paint.before,
-          () => !!confirmed(text)?.paint, after => {
+        const controls = agent.preview(requestId, intent.value, paint.selection, paint.before,
+          currentPaint, after => {
             const raw = JSON.stringify({...paint, after});
             if (!proposedColour(raw, paint)) throw Error('Invalid proposal');
             resetReply();
             reply.value = raw;
-            if (panel.contains(document.activeElement)) check.focus();
-          }));
+            if (controls.contains(document.activeElement)) check.focus();
+          });
+        review.prepend(controls);
       }
       panel.append(handoff);
     }
@@ -131,7 +140,7 @@ export function agentBrief(read: () => Context | undefined, propose: (colour: st
     if (agent && paint) agent.focus(); else output.focus();
   });
 
-  // Recheck the entire prompt, including the paint target, before copy, review or staging.
+  // Recheck the entire prompt, including the paint target, before acting on it.
   function confirmed(text: string) {
     if (!text || reviewed !== text || !panel.isConnected || !panel.open) return;
     const brief = current();

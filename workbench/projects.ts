@@ -244,13 +244,16 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
       const value = (id: string) => el<HTMLSelectElement>(id).value;
       const selection = !el('paints').hidden ? value('palette') + '.' + value('slot') :
         !el('drawings').hidden ? value('drawing') : undefined;
-      if (actions.dirty() || actions.busy()) return;
+      if (pending || actions.dirty() || actions.busy()) return;
       return {region, district, root, path, selection, colour: el('paints').hidden ? undefined : colour.value};
     }, next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
       colour.focus();
-    }, agent);
+    }, agent, () => {
+      if (bundle && el<HTMLSelectElement>('part').value === 'districts/' + district + '/city.json')
+        return preview.scene(district, root);
+    });
     el('editor').append(brief.panel);
     writes.show(originals, edits, context.paths);
     if (!patch.size) return;
