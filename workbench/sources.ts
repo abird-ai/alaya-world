@@ -32,8 +32,12 @@ export function json(value: unknown) { return JSON.stringify(value, null, 2) + '
 async function header(file: File) {
   if (file.size > sourceLimit) throw Error('Choose a JSON source up to 64 KiB.');
   try {
-    const data: unknown = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer()));
-    if (data && typeof data === 'object' && !Array.isArray(data)) return data as Record<string, unknown>;
+    const bytes = await file.arrayBuffer();
+    if (bytes.byteLength !== file.size) throw Error();
+    const data: unknown = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+    // Compile the bytes we identified, even if the disk-backed File expires.
+    if (data && typeof data === 'object' && !Array.isArray(data))
+      return {input: data as Record<string, unknown>, file: new File([bytes], file.name)};
   } catch { /* Invalid or unavailable snapshot. */ }
   throw Error('Choose a readable UTF-8 JSON manifest or layout.');
 }
@@ -45,8 +49,10 @@ function identify(value: unknown) {
 
 export type Snapshot = SourceIndex<File> & {region: SourceRegion; folder?: true};
 export async function repository(files: ArrayLike<File & {webkitRelativePath: string}>): Promise<Snapshot> {
-  const folder = folderIndex(files);
-  return {...folder, folder: true, region: identify(await header(folder.index.get('region.json')!))};
+  const folder: SourceIndex<File> = folderIndex(files);
+  const {input, file} = await header(folder.index.get('region.json')!);
+  folder.index.set('region.json', file);
+  return {...folder, folder: true, region: identify(input)};
 }
 
 // One flat district only. Never guess subdirectories, search a previous
@@ -65,10 +71,11 @@ export async function looseFiles(list: ArrayLike<File>, pending?: File): Promise
     parts.get('city.json') ?? parts.get('court.json');
   if (!entry || (parts.has('city.json') && parts.has('court.json')))
     throw Error('Choose one city.json or court.json and its companions.');
-  const input = await header(entry);
+  const {input, file} = await header(entry);
   if (files.length === 1 && (entry.name === 'region.json' || input.kind === 'region-source'))
-    return {region: identify(input), index: new Map([['region.json', entry]]), districts: []};
-  const region = metadata ? identify(await header(metadata)) : regions.find(r => r.id === input.region);
+    return {region: identify(input), index: new Map([['region.json', file]]), districts: []};
+  const supplied = metadata && await header(metadata);
+  const region = supplied ? identify(supplied.input) : regions.find(r => r.id === input.region);
   if (!region || region.id !== input.region) throw Error('Use a layout for the same registered region as the manifest.');
   const {destination} = input;
   const kind = typeof destination === 'string' ? 'court' : 'city';
@@ -77,8 +84,8 @@ export async function looseFiles(list: ArrayLike<File>, pending?: File): Promise
   if (typeof district !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(district))
     throw Error('Choose a city or court layout. For individual components, first build the matching folder.');
   const dir = 'districts/' + district + '/';
-  const index = new Map([['region.json', metadata ?? new File([json(manifest(region))], 'region.json')],
-    [dir + kind + '.json', entry]]);
+  const index = new Map([['region.json', supplied?.file ?? new File([json(manifest(region))], 'region.json')],
+    [dir + kind + '.json', file]]);
   parts.delete(entry.name);
   for (const [name, file] of parts) {
     if (!/^[a-z][a-z0-9-]{0,47}\.(?:geo)?json$/.test(name)) throw Error('Use original file names or open the folder.');

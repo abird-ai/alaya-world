@@ -230,6 +230,13 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.132: save [one Git patch](docs/PREVIEW.md#save-a-source-patch)
   for the successful edits in a regional folder. Local download only.
   Keep individual files available for loose inputs and manual review.
+- [x] Dev.133: [private loopback workspace](docs/PREVIEW.md#open-a-private-workspace).
+  Walk Singapore and San Francisco. Add Zürich with `--zurich` and a matching
+  three-city viewer. Compare shared paints or the lake tint and undo/redo
+  in the same Solo visit. Other supported edits need a new visit. Open a local
+  folder with explicit per-file saves or read a pinned public GitHub fork.
+  Review a pasted AI paint reply, inspect the diff and copy a PR description.
+  No connected AI, submission or hosting. Public Build remains dev.125.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

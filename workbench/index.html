@@ -26,7 +26,10 @@ p{color:var(--soft);max-width:62ch}
 .heading>p:not(.kicker){font-size:1.1rem;max-width:42ch}
 #garden{display:block;width:min(25rem,100%);margin:1.8rem 0 0}
 .panel{background:#fffdf5;border:1px solid var(--line);border-radius:1.3rem;box-shadow:0 12px 38px #394b3810;padding:clamp(1.2rem,3vw,2.2rem);min-width:0}
-.panel p,.panel details{font-size:.93rem;margin:.8em 0}
+.panel p,.panel details{font-size:1rem;margin:.8em 0}
+#play{border-bottom:1px solid var(--line);padding-bottom:1.45rem;margin-bottom:1.25rem}
+#play a,#cityPreview{font-size:1rem;min-height:3rem}
+#play span{display:block;font-weight:400}
 label{display:block;font-weight:600;margin:1.1em 0 .4em}
 select,button,.action{font:inherit;color:inherit;max-width:100%}
 select{width:100%;background:#f6f6ec;border:1px solid #99ac9e;border-radius:.6em;padding:.55em;min-height:3rem}
@@ -44,7 +47,47 @@ input:disabled+label{opacity:.6;cursor:default}
 #sample{background:none;color:var(--ink);padding:0;text-decoration:underline;text-underline-offset:.2em}
 button:hover,.action:hover{background:#315b47;color:white}
 button:disabled{opacity:.6}
-#editor textarea{display:block;width:100%;min-height:11rem;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:1rem/1.45 monospace;tab-size:2}
+textarea,#github{display:block;width:100%;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:inherit}
+#source{min-height:11rem;font:1rem/1.45 monospace;tab-size:2}
+#projects button,#saveSource button,#playDraft,#editor details button{font-size:1rem;min-height:3rem;margin:.6rem 0;overflow-wrap:anywhere}
+#submit pre{max-height:18rem;overflow:auto;font-size:1rem}
+#projectName,#previewNote{overflow-wrap:anywhere}
+#previewBar{position:sticky;top:0;z-index:3;background:var(--ink);padding:.4rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;color:white}
+#previewBar button{min-height:44px;font-size:1rem;flex:none}
+#previewNote{color:inherit;flex:1}
+#leaveView{background:transparent;text-decoration:underline;padding-inline:.35rem}
+@media(max-width:38rem){#previewBar{gap:.4rem;flex-wrap:wrap}#previewNote{min-width:6rem}#previewBar button{padding-inline:.45rem}}
+#stage iframe{position:fixed;inset:0;width:100%;height:100dvh;border:0;visibility:hidden}
+body.walking{width:100%;overflow:hidden}
+.walking :is(header,main,footer){display:none}
+.walking #previewBar{padding-top:max(.4rem,env(safe-area-inset-top))}
+#stage iframe.active{position:static;display:block;visibility:visible;flex:1;min-height:0}
+.walking #stage,.editing #stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+.walking #stage{height:100dvh}
+body.editing{display:grid;width:100%;height:100dvh;grid-template-columns:minmax(0,1fr) clamp(22rem,34%,30rem);overflow:hidden}
+.editing :is(header,footer,.guide,.heading,#play){display:none}
+.editing main{overflow:auto;min-width:0;overscroll-behavior:contain;scroll-padding-block:1rem}
+.editing main .hero{display:block;padding:0}
+.editing .panel{border-radius:0;box-shadow:none;border:0;padding:1.3rem;min-height:100dvh}
+.editing .panel,.editing #choices,.editing #replace[open]{display:flex;flex-direction:column}
+.editing #projects{order:1;margin-top:2rem;padding-top:1.6rem;border-top:1px solid var(--line)}
+.editing #choices,.editing #replace[open],.editing #editor{order:-2}
+.editing #choices:has(#editor:not([hidden])):has(#history:not([hidden])) #undo{display:none}
+.editing #choices:has(#editor:not([hidden])){margin-bottom:0}
+.editing #choices{margin-bottom:1rem}
+.editing #editor{margin-bottom:1.2rem}
+.editing #choices:has(#editor:not([hidden]))>label,.editing #choices:has(#editor:not([hidden]))>:is(#build,#selection){display:none}
+.editing .panel:has(#result[hidden]) #projects{order:-1;margin:0 0 1em;padding:0;border:0}
+.editing #paintHelp{font-size:1rem}
+#history{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:.6rem}
+#history button{padding:.65rem .75rem;min-height:44px}
+.workspace #editor label{font-size:1rem}
+.workspace summary{align-content:center;min-height:44px}
+@media(max-width:52rem){body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}.editing .panel{padding:.9rem 1.1rem}.editing #previewBar{padding:.35rem .65rem}.editing #previewNote{line-height:1.25}.editing #paints{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.workspace .hero{align-items:start}
+.workspace .heading{position:sticky;top:6rem}
+.workspace #title{font-size:1.5rem}
+.workspace button,.workspace .action{font-size:1rem}
 #swatch{display:flex;align-items:center;gap:.75em;overflow-wrap:anywhere}
 #colour{width:4rem;height:3rem;cursor:pointer;flex:none}
 #paints select{font-size:1rem}
@@ -69,10 +112,12 @@ h3{font-size:1.5rem;margin-bottom:.6em}
 summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
 footer{padding:1.6rem 0 3rem;font-size:.86rem;color:var(--soft)}
 pre{font-size:.77rem}
-@media(max-width:48rem){.hero,.guide{grid-template-columns:minmax(0,1fr);gap:1.6rem}#garden{display:none}header{font-size:.9rem}header strong{font-size:1.4rem}}
+@media(max-width:48rem){.workspace .heading{position:static}.workspace .hero{padding:1.25rem 0;gap:1rem}.workspace h1{font-size:2.1rem}.workspace header{padding:.8rem 0}.hero,.guide{grid-template-columns:minmax(0,1fr);gap:1.6rem}#garden{display:none}header{font-size:.9rem}header strong{font-size:1.4rem}}
+@media(forced-colors:active){.action,button{border:1px solid ButtonText}}
 </style>
 </head>
 <body>
+<div id="stage"><div id="previewBar" hidden><p role="status" id="previewNote"></p><button id="leaveView" type="button" hidden>Close view</button><button id="toggleView" class="secondary" type="button">Edit</button><button id="cancelView" type="button" hidden>Cancel</button></div></div>
 <header><strong>Ālaya <small>World</small></strong><a href="https://alaya.town/explore">Explore the world ↗</a></header>
 <main>
 <section class="hero">
@@ -90,30 +135,54 @@ pre{font-size:.77rem}
     <path d="M231 78q41-34 91 0h-12q-32-21-69 0zM236 70v9m15-17v9m24-15v9m25-3v10m16-3v10m-84-10q42-31 90 0"/>
   </svg>
 </div>
-<section class="panel" aria-labelledby="title">
-  <div class="row"><h2 id="title">Build locally</h2><button type="button" id="clear" hidden>Clear draft</button></div>
+<div class="panel">
+  <section id="play" aria-labelledby="playTitle" hidden>
+    <h2 id="playTitle">Walk a city</h2>
+    <p id="playHelp">Open the original in a new Solo tab. No files needed. Local edits stay here.</p>
+    <div class="pickers">
+      <a class="action" id="playSG" target="_blank" rel="noopener noreferrer" aria-describedby="playHelp">Play Singapore ↗<span>The Promontory</span></a>
+      <a class="action" id="playSF" target="_blank" rel="noopener noreferrer" aria-describedby="playHelp">Play San Francisco ↗<span>Golden Gate Bridge</span></a>
+      <a class="action" id="playZH" hidden aria-describedby="playHelp">Play Zürich<span>Arboretum · Seeweg</span></a>
+    </div>
+  </section>
+<section id="projects" aria-labelledby="projectTitle" hidden>
+  <h2 id="projectTitle">Open a project</h2>
+  <p id="access">Open a regional folder on this device. Only Save asks to write. No files are uploaded.</p>
+  <button type="button" id="openDirectory" aria-describedby="access">Open folder</button>
+  <details id="remote"><summary>Open a public GitHub repository</summary>
+    <label for="github">Repository URL or owner/repository</label>
+    <input id="github" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="220" placeholder="abird-ai/alaya-world-sg" aria-describedby="fetchHelp">
+    <p id="fetchHelp">Reads public source from GitHub without signing in. For a private project, use your local folder.</p>
+    <button id="openGithub" type="button">Open from GitHub</button>
+    <button id="cancelGithub" type="button" class="secondary" hidden>Cancel</button>
+  </details>
+  <p id="projectName" role="status"></p>
+</section>
+<section aria-labelledby="title">
+  <div class="row"><h2 id="title">Edit local files</h2><button type="button" id="clear" hidden>Clear draft</button></div>
   <div class="pickers">
     <div><label for="country">Country</label><select id="country"><option value="">All countries</option></select></div>
     <div id="locations"><label for="location">City or district</label><select id="location"></select></div>
   </div>
   <div id="links" hidden>
     <div class="row"><a id="repository" target="_blank" rel="noopener noreferrer"></a><a id="proposal" target="_blank" rel="noopener noreferrer">Propose a change ↗</a></div>
-    <p>Repository access may be limited. You can propose improvements publicly without sharing private files.</p>
+    <p id="availability" role="status"></p>
   </div>
-  <p id="help">Choose a place above or use your own source. Open a local repository, a <code>region.json</code> manifest, or a layout with its companion files. Files stay on this device, even if your browser says “upload”.</p>
+  <p id="help">Choose the folder containing <code>region.json</code>, not the file itself. For one layout, use Open files to select <code>city.json</code> or <code>court.json</code> with its companions. Nothing is uploaded, even if your browser says “upload”.</p>
   <div class="pickers">
     <input type="file" id="folder" webkitdirectory multiple aria-describedby="help" disabled>
-    <label class="action" for="folder">Open repository</label>
+    <label class="action" for="folder">Open local folder</label>
     <input type="file" id="files" accept=".json,.geojson" multiple aria-describedby="help" disabled>
     <label class="action secondary" for="files">Open files</label>
   </div>
   <p>No source yet? <button id="sample" type="button" disabled>Try a fictional courtyard</button></p>
   <div id="choices" hidden>
-    <label for="selection">District and format</label>
+    <label for="selection">What to build</label>
     <select id="selection"></select>
     <button type="button" id="build">Build draft</button>
     <details id="replace" hidden>
       <summary>Edit a source file</summary>
+      <div id="history" hidden><button type="button" class="secondary" id="backStep">Undo</button><button type="button" class="secondary" id="forwardStep">Redo</button><button type="button" class="secondary" id="originalView">Show original</button></div>
       <label id="combineLabel" hidden><input type="checkbox" id="combine" autocomplete="off">Include other edits from the last build</label>
       <label for="part">File for the next build</label>
       <select id="part"></select>
@@ -123,6 +192,8 @@ pre{font-size:.77rem}
       <button type="button" id="undoFile" class="secondary" hidden>Undo this file only</button>
       <p id="temporary">Edits leave your files untouched. Save them before changing source or district. Build draft restores the originals.</p>
       <div id="editor" hidden>
+        <h2 id="paintTitle" hidden></h2>
+        <p id="paintHelp" hidden></p>
         <div id="paints" class="pickers" hidden>
           <div><label for="palette">Palette</label><select id="palette"></select></div>
           <div><label for="slot">Paint</label><select id="slot"></select></div>
@@ -133,14 +204,24 @@ pre{font-size:.77rem}
           <select id="drawing"></select>
           <button type="button" class="secondary" id="findDrawing">Find drawing</button>
         </div>
-        <label for="source">Source · UTF-8 JSON, up to 64 KiB</label>
-        <textarea id="source" rows="9" maxlength="65536" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no"></textarea>
+        <div id="lakeControls" hidden>
+          <h2>Lake Zürich</h2>
+          <p>Change the open lake, not the sheltered river or the shallows. Lighting and reflections still affect the water.</p>
+          <label for="lakeTint">Open water</label>
+          <select id="lakeTint"></select>
+        </div>
+        <div id="sourceText">
+          <label for="source">Source · UTF-8 JSON, up to 64 KiB</label>
+          <textarea id="source" rows="9" maxlength="65536" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no"></textarea>
+        </div>
         <button type="button" id="apply">Build edit</button>
       </div>
       <button type="button" class="secondary" id="undo" hidden>Undo edit</button>
     </details>
   </div>
   <p id="status" role="status"></p>
+  <button type="button" hidden id="playDraft">Play this draft</button>
+  <div id="saveSource"></div>
   <noscript>Use the downloadable CLI below or enable JavaScript to build here.</noscript>
   <section id="result" hidden aria-label="Last successful build">
     <div class="kicker">Last successful build</div>
@@ -152,7 +233,7 @@ pre{font-size:.77rem}
     <details id="places"><summary>Places in this city</summary><p data-value></p></details>
     <a id="download" class="action" download></a>
     <p id="next" data-value></p>
-    <a id="cityPreview" target="_blank" rel="noopener noreferrer" hidden>Open Solo city preview ↗</a>
+    <a id="cityPreview" class="action secondary" target="_blank" rel="noopener noreferrer" aria-describedby="next" hidden>Open Solo city preview ↗</a>
     <a id="guest" href="https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&amp;guest=1" target="_blank" rel="noopener noreferrer">Open Promontory preview ↗</a>
     <details id="submit">
       <summary>Submit for review</summary>
@@ -162,6 +243,7 @@ pre{font-size:.77rem}
         <code>git apply --check /path/to/edit.patch
 git apply /path/to/edit.patch</code>
       </div>
+      <div id="reviewChanges"></div>
       <div id="sourceFiles"></div>
       <p>You can copy individual files to the paths shown. Review the diff and send a regional pull request with credits, licence and what you tested. Do not commit the compiled package. Nothing is uploaded here.</p>
       <a id="compare" target="_blank" rel="noopener noreferrer">Compare your branch on GitHub ↗</a>
@@ -169,6 +251,7 @@ git apply /path/to/edit.patch</code>
   </section>
   <p>No repository scripts run. Clearing a draft keeps your saved files.</p>
 </section>
+</div>
 </section>
 <section class="guide" aria-label="How to contribute">
   <article><h3>Start independently</h3>

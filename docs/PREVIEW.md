@@ -1,8 +1,10 @@
 # Experience your world in Ālaya
 
-Use the [Promontory guest preview](#promontory-guest-preview) or
-[local Solo tools](COURTS.md). Hosted draft storage, sharing and managed
-browsers remain planned.
+[Public Build](https://alaya.town/build) runs dev.125. Walk Singapore or
+San Francisco in a [private workspace](#open-a-private-workspace) or a
+[separate Solo tab](#walk-a-city-edit). Only the private workspace offers
+an optional Zürich visit. The [Promontory guest preview](#promontory-guest-preview)
+opens one walk, not a city. Hosted drafts and sharing remain planned.
 
 ## Open a regional folder
 
@@ -10,9 +12,9 @@ browsers remain planned.
 country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
-The public page runs dev.125. For a portable editor use a trusted World
-dev.132 checkout with frozen dependencies and Bun 1.4.5. Build outside
-your regional source:
+For in-page editing and source downloads, generate the **portable** editor
+from a trusted World dev.133 checkout with frozen dependencies and Bun
+1.4.5. Use a new output file outside your regional source:
 
 ```sh
 bun --no-env-file --no-install tools/workbench.ts /absolute/new-workbench.html
@@ -25,34 +27,34 @@ private files. At `alaya.town/build` the page requires a sandboxed opaque
 origin. It cannot read game storage. When the worker lacks Web Crypto, the
 owning page computes its checksums over a private message port.
 
-1. **Find a place** by city or country. The chooser links to the owning
+1. Choose **Country** or **City or district**. The chooser links to the owning
    repository or district and starts a public World proposal with that place
    in the title. No private files attached. A listing doesn't grant access,
    fetch a checkout or imply that a browser layout exists. Use the proposal
    for studies without a supported layout. To work independently, leave both
    filters open or **Try a fictional courtyard** for the selected country
    (US by default). The starter makes no claim on a site.
-2. **Choose local source** and **Build draft**:
-   - **Open repository** at the root with `region.json`. A chosen place
-     filters the available `districts/<name>/city.json` and `court.json`
-     entries. Use **All countries** to clear the filter. Keep the registered
-     upstream in a fork's manifest, even if the folder name differs.
+2. Choose local source and **Build draft**:
+   - **Open local folder** (**Open repository** on public Build) at the
+     root with `region.json`. A place filters `districts/<name>/city.json`
+     and `court.json` entries. Use **All countries** to clear the filter.
+     Keep the registered upstream in a fork's manifest.
    - **Open files** with a standalone layout, or a registered `region.json`
      followed by the layout. With no manifest, a layout's declared region
      selects the registry reference. For a flat district select `city.json`
      or `court.json` and all sibling inputs together (e.g. Promontory's
      `court.json` and `osm.geojson`). Use a folder for nested or library
      references. **Get the starter files** supplies editable examples.
-3. **Try a single file change** after a good build. Pick the original input
-   path, then its replacement. The [local editor](#walk-a-city-edit) can
-   also make the change in the page. **Build draft**
-   again restores the selected files. Reselect source after editing on disk.
+3. After a good build, pick a path and replacement under **Try a single
+   file change** on public Build. In the portable editor, use **Edit a
+   source file** → **Use a replacement file** or [edit in the page](#walk-a-city-edit).
+   **Build draft** restores the selected files. Reselect after editing on disk.
    Compare consecutive builds of the same city. For example, change a colour
    in `art.palettes.promontoryWalk` (Singapore) or `art.palettes.gatePlaza`
    (San Francisco) in `city.json`. Only `sg/marina-bay` or `sf/golden-gate`
    should change. Keep place IDs, surveys, contacts and neighbours fixed.
    A failed edit leaves the last good download intact.
-4. **Save** the output. A court is a file for a compatible reader. Only
+4. Choose **Save .court file** or **Save city package**. Only
    [Promontory](#promontory-guest-preview) has a hosted walk here; using it
    requires explicitly selecting the saved file in that tab. A city is
    [compact City 1 data](#preview-a-compiled-city-in-solo), not a playable
@@ -70,18 +72,146 @@ or ≤128 individual files; ≤64 KiB per input, ≤4 MiB of worker reads, 30 s 
 or Git fetch. Use the CLI for larger trees, unsupported browsers, watch or
 repeatable builds. The trusted release compiler remains separate.
 
+## Open a private workspace
+
+**Local only, not public Build.** Use a trusted World dev.133 checkout,
+frozen dependencies and Bun 1.4.5. Supply the editor origin first, then
+the viewer. Both must be `http://127.0.0.1` with distinct non-default ports:
+
+```sh
+bun --no-env-file --no-install tools/workbench.ts /absolute/new-workspace.html \
+  --workspace http://127.0.0.1:4290 http://127.0.0.1:4291
+```
+
+This creates the editor HTML, not a server or viewer. The private Solo
+host checks both origins and the city profile. The command above pairs
+with `sg,sf`. For `sg,sf,zurich`, append `--zurich` **after the viewer
+origin** on the World command only. The viewer must already include the
+approved Zürich edition. The flag doesn't supply city data.
+
+Open the editor URL directly in a fresh Chromium tab without a service
+worker, not as a file or iframe. Without the private host, use the
+[portable editor](#open-a-regional-folder).
+
+- Choose **Play Singapore**, **Play San Francisco** or, when enabled,
+  **Play Zürich** to visit the installed original without source files.
+  **Edit** opens the editor alongside the walk. Without a matching project
+  it suggests a repository or asks for local Swiss source. No automatic fetch.
+- Or start at **Open a project**. **Open folder** requests read access to
+  the regional root containing `region.json`. For public source you can
+  also [open a GitHub revision](#public-github-source). A matching city
+  builds automatically and opens in Solo if accepted. Solo receives the
+  city ID, compiled package and digest, not source files or folder handles.
+- **Back to play** hides the editor and resumes the current view. In
+  **Edit**, **Close view** ends the visit but keeps the project and draft.
+  **Clear draft** discards them.
+
+### Compare colours in the same visit
+
+Choose **Edit** with the matching project open. In Singapore or San
+Francisco, select a marker when visible or use **Palette** → **Paint**.
+The marker selects a shared paint, not a single object.
+
+- **Promontory bench slats** selects `promontoryWalk.teak`: alternating
+  seat slats on every Promontory bench.
+- **Golden Gate toll canopy** selects `gatePlaza.red`: also used on plaza
+  columns and guardrails, not the suspension cables.
+- In Zürich, use **Lake Zürich** → **Open water** in
+  `districts/zurich/townscape.json`. Try **Jade green**. Only `water.open`
+  can change, not the river or shallows. Lighting and reflections still apply.
+
+Pick a swatch colour or water tint, stand still and choose **Apply colour**.
+Only changes within `promontoryWalk`, `gatePlaza` or Zürich's open water
+can update the same visit. Check the eight-character digest in the view
+against the start of the digest under **Last successful build**.
+
+- Use **Show original** and **Show draft** to compare the project's initial
+  build with your draft without changing the edits.
+- **Undo** and **Redo** rebuild prior or later drafts (up to 12 steps),
+  not individual keystrokes. A new successful edit clears redo history.
+- If you see **Change not shown**, stand still and retry or choose
+  **Play this draft** for a new visit. Other Singapore and San Francisco
+  palettes and changes to existing Detail drawings need a new visit.
+  Solo still checks the edition and permitted changes. A refused draft
+  remains downloadable.
+
+### Other edits and saves
+
+Under **Edit project**, use **Edit JSON** for the current file. Expand
+**Other files and replacement options** to choose **File for the next build**
+→ **Edit here** or **Use a replacement file**. To keep changes to other
+files, check **Include other edits from the last build** first. For a
+[drawing](#walk-a-city-edit), edit `model.parts` and choose **Build edit**.
+With several files edited, select one to **Undo this file only**.
+
+Edits stay in memory. Only a project opened with **Open folder** offers
+**Save to folder** followed by a path. Choose it separately for each edited
+file from the last successful build. Grant write access if prompted. The
+editor checks the file against the original or last verified save and reads
+it back. Avoid other writers. Undo and clear never reverse disk writes.
+
+For read-only input, use **Other ways to open** → **Read-only folder**
+(**Open local folder** without direct access) or **Open files**, then
+**What to build** → **Build draft**.
+Use [downloads](#save-a-source-patch) for read-only projects or if a save
+fails. Check the file on disk and reopen the folder after a failed save.
+
+### Public GitHub source
+
+Under **Open a public GitHub repository**, enter `owner/repo`,
+`github.com/owner/repo` or `https://github.com/owner/repo` (`.git` and a
+trailing slash are optional). To pin a revision, append `@SHA`, `/tree/SHA`
+or `/commit/SHA` with the full 40-digit hexadecimal commit ID. No branch
+names, PR links, subfolders, queries or credentials.
+
+**Open from GitHub** (or Enter) contacts GitHub anonymously.
+Use **Cancel** to stop. For private, unavailable or rate-limited repositories,
+open an authorized local copy instead.
+
+Without a pin, the editor resolves the default branch once per open. It
+shows the repository and commit and reads the tree, manifest and declared
+JSON/GeoJSON inputs at that revision (≤20,000 entries, ≤4 MiB source, 60 s).
+For a fork, keep the registered upstream in `region.json`. Reads stay pinned
+to the fork, with no fallback to upstream. The editor never runs repository
+code or writes to GitHub.
+
+### Prepare a brief and review
+
+No model is connected. From a successful build, select a named paint and
+open **Prepare a prompt for your own AI**. Describe the change and choose
+**Preview prompt**. Check the path, selection and build digest. Leave out
+secrets and private source. **Copy prompt** and share it yourself.
+
+Paste only the JSON reply for that one paint (up to 1,024 characters).
+Keep `root`, `path`, `selection` and `before` unchanged. Only `after` may
+change, to a different `#rrggbb` value. Choose **Review change** and check
+the path, paint and both colours. **Accept and stage** changes the editor
+only, not Git or disk. Choose **Apply colour** to build it. For drawings
+or lake water, review suggestions and make the edit yourself.
+
+After a folder or GitHub edit builds, open **Submit for review**.
+**View exact source patch** shows the [downloadable diff](#save-a-source-patch).
+**Prepare a pull request description** lists the build root, paths and
+GitHub repository and commit when known. Confirm the base, add credits,
+licence and checks, then copy the text before rebuilding or clearing.
+**Compare your branch on GitHub** opens the upstream compare page.
+The workspace doesn't send the patch or open a PR for you.
+
 ## Walk a city edit
 
-Use a trusted dev.132 workbench paired with a separate Solo city preview.
-For example, if the matching preview is already running locally on 4291:
+For a **separate** Solo tab, generate the paired dev.133 editor instead.
+For example, if the matching file reviewer is running locally on 4291:
 
 ```sh
 bun --no-env-file --no-install tools/workbench.ts /absolute/new-editor.html \
   --city-preview http://127.0.0.1:4291
 ```
 
-The option only adds a link. It does not start a server, supply surveys
-or transfer data. Without it, you can still edit, build and save source.
+The portable editor has no city viewer. `--city-preview` adds links only:
+**Play Singapore** and **Play San Francisco** open the originals. Transfer
+a draft by hand. Both editors can download patches. Neither embeds Solo,
+fetches GitHub source, writes back to a folder or includes the workspace's
+AI handoff, diff viewer or PR description.
 
 1. Open your authorized Singapore or US repository and build **Singapore**
    or **San Francisco**. Under **Edit a source file**, choose a file →
@@ -134,11 +264,11 @@ preview access or change what the game publishes.
 
 ## Save a source patch
 
-After **Open repository** and a successful edit, choose **Submit for
-review** → **Save edits as a Git patch**. One patch includes all changed
-source files used by this build, relative to the original regional folder.
-It excludes the manifest and compiled package. Unchanged inputs, loose
-files and the fictional starter don't produce a patch.
+After a successful edit in a dev.133 folder or GitHub project, choose
+**Submit for review** → **Save edits as a Git patch**. One patch covers
+all changed inputs used by this build, relative to the original snapshot,
+even after a folder save. It excludes the manifest and compiled package.
+Unchanged inputs, loose files and the fictional starter don't produce a patch.
 
 Inspect the patch locally. It includes context and can include whole
 lines or the section between edits. Don't post private source publicly.
@@ -215,6 +345,9 @@ existing bounds and budget; it cannot move a support or grant access.
 
 ## The contributor contract
 
+The following sections describe the target workflow. Hosted city and fork
+previews aren't available in dev.133.
+
 Use one regional world repository and its pinned public build tools to create
 content. Experience the result in the official hosted Ālaya application, with
 its actual characters, movement, camera and supported interactions. You do not
@@ -258,9 +391,9 @@ Local file selection reads the selected bytes in the browser. Uploading is a
 separate explicit action. The first bundle contains a small complete playable
 area; it must not require downloading an entire country.
 
-A future Connect fork action resolves a repository and revision to a compiled
-preview build. It cannot see changes you have not pushed. Use local preview or
-explicitly upload a compiled draft to review those changes before a push.
+The [GitHub importer](#public-github-source) compiles a public revision
+locally. Hosted fork builds are planned. To review unpushed changes,
+open your local folder.
 
 Directory access and automatic local rebuilds are optional conveniences, with
 manual bundle import as the fallback. The local tool must expose only compiled

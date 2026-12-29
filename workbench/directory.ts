@@ -1,0 +1,166 @@
+import {sourceLimit} from '../src/source.ts';
+import {sourcePath} from './folder.ts';
+import {repository, type Snapshot} from './sources.ts';
+
+export interface LocalProject {
+  readonly snapshot: Snapshot;
+  // Successful builds pin consumed originals in snapshot.index before offering Save.
+  save(path: string, before: string, after: File, isCurrent?: () => boolean): Promise<void>;
+}
+
+// File System Access extensions aren't in the shared Bun and DOM types.
+interface SourceHandle {
+  kind: 'file';
+  name: string;
+  getFile(): Promise<File>;
+  isSameEntry(other: SourceHandle): Promise<boolean>;
+  requestPermission(options: {mode: 'readwrite'}): Promise<string>;
+  createWritable(options: {mode: 'exclusive'}): Promise<{
+    write(file: File): Promise<void>;
+    close(): Promise<void>;
+    abort(): Promise<void>;
+  }>;
+}
+interface Directory {
+  kind: 'directory';
+  name: string;
+  values(): AsyncIterable<Directory | SourceHandle>;
+  getDirectoryHandle(name: string): Promise<Directory>;
+  getFileHandle(name: string): Promise<SourceHandle>;
+}
+declare const window: {
+  top: unknown;
+  origin: string;
+  isSecureContext: boolean;
+  navigator: {userActivation: {isActive: boolean}};
+  showDirectoryPicker(options: {mode: 'read'}): Promise<Directory>;
+};
+
+export function directorySupported() {
+  return typeof window !== 'undefined' && window.isSecureContext && window.top === window &&
+    window.origin !== 'null' && typeof window.showDirectoryPicker === 'function' &&
+    typeof window.navigator?.userActivation?.isActive === 'boolean';
+}
+
+function requireClick() {
+  if (!directorySupported()) throw Error('Open the editor in a secure tab with folder access, or use downloads.');
+  if (!window.navigator.userActivation.isActive) throw Error('Choose Open or Save again.');
+}
+
+// Fatal UTF-8 with the BOM retained is one-to-one with the worker's source bytes.
+const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+async function text(file: File) {
+  if (file.size > sourceLimit) throw Error('Source exceeds 64 KiB.');
+  const bytes = await file.arrayBuffer();
+  if (bytes.byteLength !== file.size) throw Error('File changed. Reopen the folder.');
+  return utf8.decode(bytes);
+}
+
+async function check(root: Directory, path: string, handle: SourceHandle, expected: string, modified?: number) {
+  const parts = path.split('/'), name = parts.pop()!;
+  for (const part of parts) root = await root.getDirectoryHandle(part);
+  const current = await root.getFileHandle(name);
+  if (!await handle.isSameEntry(current)) throw Error('File replaced. Reopen the folder.');
+  const file = await current.getFile();
+  if ((modified !== undefined && modified !== file.lastModified) || await text(file) !== expected)
+    throw Error('File changed on disk. Reopen the folder.');
+  return file.lastModified;
+}
+
+async function indexDirectory(root: Directory) {
+  type FolderFile = File & {webkitRelativePath: string};
+  const files: FolderFile[] = [];
+  const targets = new Map<string, {handle: SourceHandle; modified: number; saved?: string}>();
+  let remaining = 20000;
+  async function add(path: string, handle: SourceHandle) {
+    const file = await handle.getFile();
+    // Supply the same relative paths as a folder input without copying file contents.
+    Object.defineProperty(file, 'webkitRelativePath', {value: 'root/' + path});
+    files.push(file as FolderFile);
+    if (path !== 'region.json') targets.set(path, {handle, modified: file.lastModified});
+  }
+  async function scan(dir: Directory, prefix: string, depth: number) {
+    for await (const entry of dir.values()) {
+      if (--remaining < 0) throw Error('Too many folder entries. Use the CLI for this workspace.');
+      const path = prefix + '/' + entry.name;
+      if (entry.kind === 'directory') {
+        if (depth < 2 && /^[a-z][a-z0-9-]{0,47}$/.test(entry.name)) await scan(entry, path, depth + 1);
+      } else if (sourcePath.test(path)) await add(path, entry);
+    }
+  }
+  await add('region.json', await root.getFileHandle('region.json').catch(error => {
+    if (error.name === 'NotFoundError') throw Error('Choose the repository root containing region.json.');
+    throw error;
+  }));
+  for (const name of ['districts', 'library']) {
+    const dir = await root.getDirectoryHandle(name).catch(error => {
+      if (error.name !== 'NotFoundError') throw error;
+    });
+    if (dir) await scan(dir, name, 0);
+  }
+  const snapshot = await repository(files);
+  if (!snapshot.districts.length) targets.clear();
+  return {snapshot, targets};
+}
+
+export async function pickDirectory(): Promise<LocalProject> {
+  requireClick();
+  const root = await window.showDirectoryPicker({mode: 'read'});
+  const {snapshot, targets} = await indexDirectory(root);
+  let saving = false;
+  async function save(path: string, before: string, after: File, isCurrent?: () => boolean) {
+    function requireCurrent() {
+      if (isCurrent && !isCurrent()) throw Error('Save cancelled.');
+    }
+    requireClick();
+    const target = targets.get(path), original = snapshot.index.get(path);
+    if (!target || !original || typeof before !== 'string' || after?.name !== target.handle.name ||
+      original.size > sourceLimit || after.size > sourceLimit) throw Error('Choose a source edit from a successful build.');
+    if (saving) throw Error('Wait for the current save to finish.');
+    saving = true;
+    try {
+      const {handle, modified, saved} = target;
+      if (typeof handle.requestPermission !== 'function' || typeof handle.createWritable !== 'function' ||
+        typeof handle.isSameEntry !== 'function')
+        throw Error('This browser cannot save to the folder. Use the file download instead.');
+      requireCurrent();
+      if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted')
+        throw Error('Write permission denied. Use the file download instead.');
+      requireCurrent();
+      const next = await text(after);
+      requireCurrent();
+      await check(root, path, handle, saved ?? before, modified);
+      requireCurrent();
+      if (await text(original) !== before) throw Error('Original input changed. Reopen the folder.');
+      requireCurrent();
+      // Older browsers may ignore exclusive mode. A native writer can still race close().
+      const stream = await handle.createWritable({mode: 'exclusive'});
+      try {
+        requireCurrent();
+        await stream.write(after);
+        requireCurrent();
+        await check(root, path, handle, saved ?? before, modified);
+        requireCurrent();
+        await stream.close();
+      } catch (error) {
+        await stream.abort().catch(() => {});
+        throw error;
+      }
+      try {
+        target.modified = await check(root, path, handle, next);
+        target.saved = next;
+      } catch {
+        targets.delete(path);
+        throw Error('Could not verify the save. Check the file on disk and reopen the folder.');
+      }
+    } catch (error) {
+      if (error instanceof DOMException) {
+        if (error.name === 'NoModificationAllowedError') throw Error('File busy. Close other writers and try again.');
+        if (error.name === 'NotAllowedError') throw Error('File access lost. Reopen the folder or use the file download.');
+        throw Error('Save failed. Check the file on disk and reopen the folder.');
+      }
+      throw error;
+    } finally { saving = false; }
+  }
+  return {snapshot, save};
+}

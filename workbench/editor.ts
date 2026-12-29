@@ -19,7 +19,11 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   const slot = document.querySelector<HTMLSelectElement>('#slot')!;
   const swatch = document.querySelector<HTMLLabelElement>('#swatch')!;
   const colour = document.querySelector<HTMLInputElement>('#colour')!;
-  let revision = 0, path = '', bom = '';
+  const lake = document.querySelector<HTMLElement>('#lakeControls')!;
+  const tint = document.querySelector<HTMLSelectElement>('#lakeTint')!;
+  let revision = 0, path = '', bom = '', built = '';
+  const dirty = () => !panel.hidden && source.value !== built;
+  const accept = () => { built = source.value; };
   let endings: string[] = [];
   let groups = new Map<string, Map<string, number>>();
   let start = -1;
@@ -28,7 +32,9 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     groups.clear();
     palette.replaceChildren();
     slot.replaceChildren();
-    swatch.hidden = paints.hidden = true;
+    swatch.hidden = paints.hidden = lake.hidden = true;
+    tint.onchange = null;
+    tint.replaceChildren();
     swatch.querySelector('span')!.textContent = '';
     colour.value = '#000000';
   }
@@ -38,7 +44,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     panel.hidden = finder.hidden = true;
     drawing.replaceChildren();
     edit.hidden = false;
-    source.value = path = bom = '';
+    source.value = path = bom = built = '';
     endings = [];
   }
   function reveal(start: number, length: number, focus = true) {
@@ -77,8 +83,42 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     if (preferred && slots.has(preferred)) slot.value = preferred;
     pickSlot();
   }
+  function selectPaint(name: string, key: string) {
+    if (!groups.get(name)?.has(key)) return false;
+    palette.value = name;
+    pickPalette(key);
+    colour.focus();
+    return true;
+  }
   palette.onchange = () => pickPalette();
   slot.onchange = pickSlot;
+  function lakeWater() {
+    // Only the unambiguous literal for water.open. The shader uses linear RGB.
+    const matches = [...source.value.matchAll(/"open"\s*:\s*(\[[\d.,\s]+\])/g)];
+    if (matches.length !== 1) return false;
+    const [full, original] = matches[0];
+    const at = matches[0].index + full.indexOf('[');
+    const water = JSON.parse(source.value).water?.open;
+    if (!Array.isArray(water) || water.length !== 3 || JSON.stringify(water) !== JSON.stringify(JSON.parse(original))) return false;
+    const shades = new Map([['lake', '[0.018,0.069,0.115]'], ['jade', '[0.011,0.232,0.109]'], ['blue', '[0.012,0.084,0.246]']]);
+    tint.replaceChildren(new Option('Lake blue', 'lake'), new Option('Jade green', 'jade'), new Option('Deep blue', 'blue'));
+    const match = [...shades].find(([, value]) => value === JSON.stringify(water));
+    if (!match) {
+      shades.set('custom', original);
+      tint.add(new Option('Current tint', 'custom'));
+    }
+    tint.value = match?.[0] ?? 'custom';
+    shades.set(tint.value, original);
+    let length = original.length;
+    tint.onchange = () => {
+      const value = shades.get(tint.value)!;
+      source.setRangeText(value, at, at + length, 'select');
+      length = value.length;
+    };
+    lake.hidden = false;
+    tint.focus();
+    return true;
+  }
   async function open(key: string, file: File | string) {
     const request = ++revision;
     try {
@@ -90,6 +130,7 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
       bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
       endings = text.match(/\r\n?|\n/g) ?? [];
       source.value = text.slice(bom.length);
+      accept();
       panel.hidden = false;
       edit.hidden = true;
       if (path.endsWith('/art/details.json')) {
@@ -116,8 +157,9 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
         pickPalette(first === 'promontoryWalk' ? 'tile' : 'red');
         palette.focus();
       } else if (paving) showColour(paving.index + paving[0].lastIndexOf(paving[1]));
-      else (finder.hidden ? source : drawing).focus();
-      report('Editing ' + path + '. Build edit to check your changes.');
+      else if (path !== 'districts/zurich/townscape.json' || !document.body.classList.contains('workspace') || !lakeWater())
+        (finder.hidden ? source : drawing).focus();
+      report('Editing ' + path + '. Apply your edit to check it.');
     } catch {
       if (request === revision) report('Could not open this file. Reselect the source.');
     }
@@ -146,5 +188,5 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     if (file.size > sourceLimit) return report('Source exceeds 64 KiB. Shorten it before building.');
     build(file);
   };
-  return {open, close, edit, controls: [edit, apply, palette, slot, colour, source, drawing, find]};
+  return {open, close, edit, dirty, accept, selectPaint, controls: [edit, apply, palette, slot, colour, tint, source, drawing, find]};
 }

@@ -142,6 +142,14 @@ CLI matched all six packages offline. Promontory matched the proposed
 source and pinned compiler independently. Both type checks, registry
 and 78 tests passed. No submission, new SDK or public activation.
 
+World dev.133: [private playable workspace](../../../docs/PREVIEW.md#open-a-private-workspace).
+Chromium: pinned public Singapore and US revisions, local Zürich, same-visit
+paint comparison, rejection and bounded undo. Repeated saves and reopen
+used real storage handles with a simulated chooser. Dirty cancellation and
+failed project switch preserved the working draft. Portable and paired
+fallbacks, both type checks, registry and 88 tests passed. Reviewed AI
+text and PR description only. No service, grant or public Build change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

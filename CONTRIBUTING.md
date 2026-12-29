@@ -33,17 +33,29 @@ permission to copy photographs, scans or models.
 ## Preview before a PR
 
 [Choose a place](https://alaya.town/build) to find its repository or start a
-public proposal. [Open your local folder or files](docs/PREVIEW.md#open-a-regional-folder) to build an
-independent example. For an existing city, build the original and try a
-replacement file without modifying the checkout. With a [paired local
-editor](docs/PREVIEW.md#walk-a-city-edit), use **Submit for review** to
-save a [Git patch](docs/PREVIEW.md#save-a-source-patch) or individual
-files from the last successful build. Review the diff, commit on your
-branch and compare with regional main.
-Nothing is sent automatically. Don't commit the compiled download.
-Propose new areas and shared boundaries with the regional owner first.
-Submit a source PR there. If you lack access, [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
-without attaching private source.
+proposal. Discuss new areas and shared boundaries with the regional owner first.
+
+1. Use the [portable editor](docs/PREVIEW.md#open-a-regional-folder) or the
+   [private dev.133 workspace](docs/PREVIEW.md#open-a-private-workspace).
+   For a public fork, keep the registered upstream in `region.json` and
+   note the fork's displayed commit. For private source, use a local folder.
+2. Try your edit in memory. In the workspace, choose **Edit** to compare
+   [shared colours](docs/PREVIEW.md#compare-colours-in-the-same-visit)
+   in the same visit. Check other uses of the paint, not just the marked
+   object. Other palettes and drawings need a new visit.
+3. Optional: [review a reply from your own AI](docs/PREVIEW.md#prepare-a-brief-and-review)
+   in the workspace. Paste the JSON for one named paint. **Accept and stage**
+   changes only the editor, not Git. Choose **Apply colour** to build it.
+4. Under **Submit for review**, download the last successful edits as a
+   [patch](docs/PREVIEW.md#save-a-source-patch) or individual files. With
+   **Open folder**, you can instead choose **Save to folder** for each file.
+   Undo doesn't reverse a save.
+5. In the workspace, inspect the exact patch and copy the PR description
+   before rebuilding. Nothing is posted. Check the diff on disk and rebuild.
+   Commit source, not the compiled download. Compare your branch with
+   regional `main` and open the PR yourself. If you lack access,
+   [describe the change](https://github.com/abird-ai/alaya-world/issues/new)
+   without attaching private source.
 
 If you have the Singapore source, try the [Promontory guest preview](docs/PREVIEW.md#promontory-guest-preview).
 Build and open an uncommitted walk with the public contributor kit.

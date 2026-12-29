@@ -2,6 +2,12 @@ import {example, json, looseFiles, manifest, placeName, regions, repository, tar
 import type {buildDraft} from '../src/browser.ts';
 import type {Selection} from './worker.ts';
 import {sourceEditor} from './editor.ts';
+import {projects} from './projects.ts';
+
+declare const __WORKSPACE__: false | {editor: string; viewer: string; zurich: boolean};
+if (__WORKSPACE__ && (!isSecureContext || self !== top || window.opener || navigator.serviceWorker?.controller ||
+    self.origin !== __WORKSPACE__.editor || window.location.origin !== __WORKSPACE__.editor))
+  throw Error('Open the paired editor directly in its dedicated tab.');
 
 declare const __WORKER__: string;
 declare const __CITY_PREVIEW__: string;
@@ -32,29 +38,100 @@ const combineLabel = document.querySelector<HTMLLabelElement>('#combineLabel')!;
 const combine = document.querySelector<HTMLInputElement>('#combine')!;
 const compare = document.querySelector<HTMLAnchorElement>('#compare')!;
 const editor = sourceEditor(compile, message => { status.textContent = message; });
-const controls = [build, patch, part, undoFile, undo, combine, ...editor.controls];
-if (__CITY_PREVIEW__) cityPreview.href = __CITY_PREVIEW__ + '/?solo=1';
+const back = document.querySelector<HTMLButtonElement>('#backStep')!;
+const forward = document.querySelector<HTMLButtonElement>('#forwardStep')!;
+const compareView = document.querySelector<HTMLButtonElement>('#originalView')!;
+const history = document.querySelector<HTMLElement>('#history')!;
+const controls = [build, patch, part, undoFile, undo, combine, back, forward, compareView, ...editor.controls];
+const walks = [
+  {region: 'earth/sg', city: 'singapore', link: '#playSG', path: '/sg/marina-bay/promontory?solo=1'},
+  {region: 'earth/us', city: 'san-francisco', link: '#playSF', path: '/sf/golden-gate-bridge?solo=1'},
+];
+if (__WORKSPACE__ && __WORKSPACE__.zurich) walks.push({
+  region: 'earth/ch', city: 'zurich', link: '#playZH', path: '/zurich/ufer-wander?solo=1',
+});
+function cityWalk(region: string, city?: string) {
+  return walks.find(walk => walk.region === region && (!city || walk.city === city));
+}
+if (__CITY_PREVIEW__) {
+  for (const {link, path} of walks) document.querySelector<HTMLAnchorElement>(link)!.href = __CITY_PREVIEW__ + path;
+  document.querySelector<HTMLElement>('#play')!.hidden = false;
+}
+
 let snapshot: Snapshot | undefined;
-let edits = new Map<string, File>();
+type Overlay = Map<string, File>;
+let edits: Overlay = new Map();
+const past: Overlay[] = [], future: Overlay[] = [];
+let baseline: {city: string; root: string; file: Blob} | undefined;
+let selectedSource: {country: string; place: string; entry: string; path: string} | undefined;
 let originals = new Map<string, string>();
-let generation = 0;
+let loading: Promise<Snapshot> | undefined;
 type City = Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'>;
 let previous: City | undefined;
 let original: City['areas'] | undefined;
 let active: Worker | undefined;
 let timer: number;
 let workerURL = '';
+function discardable() {
+  return !__WORKSPACE__ || !workspace?.saving && ((!edits.size && !editor.dirty()) ||
+    confirm('Replace the current draft? Save or download unsaved changes first.'));
+}
+function discardEditor() {
+  return !__WORKSPACE__ || !editor.dirty() || confirm('Discard your unbuilt changes to this file?');
+}
+const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
+  dirty: editor.dirty,
+  busy: (): boolean => !!loading || !!active || !!workspace?.saving,
+  open(next, connect) {
+    if (active || !discardable()) return;
+    const walk = cityWalk(next.region.id);
+    const city = next.districts.find(item => item.kind === 'city' && item.district === walk?.city);
+    function commit() {
+      connect();
+      snapshot = next;
+      folder.value = files.value = patch.value = '';
+      clear.hidden = false;
+      country.value = next.region.id;
+      refreshCountry();
+      choose(city?.district);
+      if (city) selection.value = 'city/' + city.district;
+      else if (!choices.hidden) selection.focus();
+    }
+    const entry = city ?? replacementEntry(next, '');
+    if (entry) compile(undefined, {source: next, entry, commit, play: !!city});
+    else commit();
+  },
+  edit(city, slot) {
+    if (result.hidden || selection.value !== 'city/' + city) return false;
+    if (active || workspace?.saving) return true;
+    replace.open = true;
+    if (city === 'zurich' && !editor.edit.hidden && !editor.dirty() && originals.has('districts/zurich/townscape.json'))
+      part.value = 'districts/zurich/townscape.json';
+    const palette = city === 'singapore' ? 'promontoryWalk' : 'gatePlaza';
+    if (slot && (part.value !== 'districts/' + city + '/city.json' || !editor.selectPaint(palette, slot))) {
+      if (editor.dirty()) { status.textContent = 'Build your current edit before selecting another file.'; return true; }
+      part.value = 'districts/' + city + '/city.json';
+      editor.close();
+    }
+    if (!editor.edit.hidden) void openEditor(slot ? {palette, slot} : undefined);
+    else { workspace?.sync(); if (!slot) document.querySelector<HTMLElement>('#editor')!.scrollIntoView(); }
+    return true;
+  },
+}) : undefined;
 
 function stop() {
-  generation++;
+  loading = undefined;
   active?.terminate();
   active = undefined;
   window.clearTimeout(timer);
   if (workerURL) URL.revokeObjectURL(workerURL);
   workerURL = '';
   for (const control of controls) control.disabled = false;
+  back.disabled = !past.length;
+  forward.disabled = !future.length;
 }
 function releaseDownloads() {
+  workspace?.retire();
   for (const link of [download, sourcePatch, ...sourceFiles.querySelectorAll('a')]) {
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
@@ -64,8 +141,11 @@ function releaseDownloads() {
   patchHelp.hidden = true;
   submit.open = false;
   compare.removeAttribute('href');
+  cityPreview.hidden = true;
+  cityPreview.removeAttribute('href');
 }
 function reset() {
+  workspace?.clear();
   stop();
   snapshot = previous = undefined;
   country.value = folder.value = files.value = patch.value = '';
@@ -87,6 +167,8 @@ function show(draft: Draft, changes: Blob, district: string) {
     patchHelp.hidden = false;
   }
   const region = snapshot!.region;
+  selectedSource = {country: country.value, place: location.value, entry: selection.value, path: part.value};
+  clear.hidden = false;
   compare.href = region.repository + '/compare';
   for (const [path, file] of edits) {
     const link = document.createElement('a');
@@ -96,7 +178,8 @@ function show(draft: Draft, changes: Blob, district: string) {
     link.append('Save ', path.slice(0, -file.name.length), document.createElement('wbr'), file.name);
     sourceFiles.append(link);
   }
-  download.href = URL.createObjectURL(new Blob([draft.data], {type: 'application/octet-stream'}));
+  const bundle = new Blob([draft.data], {type: 'application/octet-stream'});
+  download.href = URL.createObjectURL(bundle);
   download.download = draft.root + (draft.kind === 'city' ? '.bin' : '.court');
   download.textContent = draft.kind === 'city' ? 'Save city package' : 'Save .court file';
   const guest = draft.kind === 'court' && draft.reader === 2 && draft.destination === 'sg-promontory' &&
@@ -125,15 +208,31 @@ function show(draft: Draft, changes: Blob, district: string) {
     }
     previous = {region, destination, areas};
   } else previous = undefined;
-  const preview = __CITY_PREVIEW__ && draft.kind === 'city' && (
-    draft.region === 'earth/sg' && draft.destination === 'singapore' ||
-    draft.region === 'earth/us' && draft.destination === 'san-francisco');
-  cityPreview.hidden = !preview;
-  document.querySelector('#next')!.textContent = preview ?
-    'Save the city file and choose it in Solo. Try palette colours or redraw parts in art/details.json. Keep each drawing within its original bounds and budget. More → Undo draft restores the original.' : guest ?
-    'Save your file, then choose it in the Promontory preview. The preview checks the frame before entry.' :
-    draft.kind === 'city' ? 'City data only. Use a matching local Solo host with --city for supported edits. No streets or surveys are included.' :
-    'Use a matching local Solo court preview. This draft cannot enter the hosted Promontory preview.';
+  const next = document.querySelector('#next')!;
+  if (draft.kind === 'court') {
+    next.textContent = guest ?
+      'Save your file, then choose it in the Promontory preview. The preview checks the frame before entry.' :
+      'Use a matching local Solo court preview. This draft cannot enter the hosted Promontory preview.';
+  } else if (!cityWalk(draft.region, draft.destination)) {
+    next.textContent = 'No Solo city preview for ' + placeName(draft.destination) + ' here. Save the package for review.';
+  } else if (!__CITY_PREVIEW__) {
+    next.textContent = 'City data only. No Solo preview paired. Use a matching local Solo host with --city for supported edits.';
+  } else if (!workspace) {
+    // The Solo picker, not a city arrival. No draft travels with the link.
+    cityPreview.href = __CITY_PREVIEW__ + '/?solo=1';
+    cityPreview.hidden = false;
+    next.textContent = 'Play opens the original. To try colour or drawing edits, save the .bin file, choose it in the new Solo tab, then select Walk draft. More → Undo draft restores the original.';
+  }
+  const playable = draft.kind === 'city' && cityWalk(draft.region, draft.destination);
+  workspace?.show({region: draft.region, root: draft.root, district}, changes, originals, edits, playable ? bundle : undefined);
+  if (workspace && playable) {
+    const candidate = {city: district, root: draft.root, file: bundle};
+    if (!edits.size) baseline = candidate;
+    history.hidden = false;
+    back.disabled = !past.length;
+    forward.disabled = !future.length;
+    workspace.preview.comparison(baseline, candidate);
+  }
   const places = document.querySelector<HTMLDetailsElement>('#places')!;
   places.hidden = draft.kind !== 'city';
   places.open = false;
@@ -185,8 +284,25 @@ function refreshLinks() {
   const title = (id ? placeName(id) + ' · ' : '') + region.name + ': ';
   document.querySelector<HTMLAnchorElement>('#proposal')!.href =
     'https://github.com/abird-ai/alaya-world/issues/new?title=' + encodeURIComponent(title);
+  const availability = document.querySelector('#availability')!;
+  const walk = cityWalk(region.id, id);
+  if (region.id === 'earth/sg' && id === 'promontory') {
+    availability.textContent = (__CITY_PREVIEW__ ? 'Play Singapore opens the original. ' : '') +
+      'For this separate walk, choose the saved .court file in the Promontory guest preview.';
+  } else if (!walk) {
+    availability.textContent = 'No Solo city preview for ' + (id ? placeName(id) : region.name) + ' here. Build from a local layout or propose a change.';
+  } else {
+    availability.textContent = workspace ? 'Open a project to play it here. Play above always opens the original.' : __CITY_PREVIEW__ ?
+      'Use Play ' + placeName(walk.city) + ' for the original. To try edits, open the saved city package in Solo.' :
+      'No Solo city preview paired. You can still build and save edits locally.';
+  }
 }
-function clearReplacement() {
+function clearReplacement(keepCity?: string) {
+  workspace?.stop();
+  if (!keepCity || workspace?.preview.city !== keepCity) workspace?.preview.close();
+  history.hidden = true;
+  baseline = previous = selectedSource = undefined;
+  past.length = future.length = 0;
   releaseDownloads();
   result.hidden = true;
   for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
@@ -201,65 +317,99 @@ function clearReplacement() {
   replace.open = false;
   replace.hidden = true;
 }
-function choose() {
+function mismatch({region, districts}: Snapshot, place: string) {
+  if (country.value && country.value !== region.id)
+    return 'Source is for ' + region.name + '. Choose that country or All countries.';
+  if (place && districts.length && !districts.some(item => item.district === place))
+    return 'No city.json or court.json for this place. Choose Any district or propose a change.';
+}
+// Check a known successor before retiring the draft. Don't guess among unrelated layouts.
+function replacementEntry(next: Snapshot, place: string) {
+  if (!workspace || result.hidden) return;
+  const entries = next.districts.filter(item => !place || item.district === place);
+  return entries.length === 1 ? entries[0] : entries.find(item => item.kind + '/' + item.district === selection.value);
+}
+function choose(keepCity?: string) {
   stop();
-  clearReplacement();
+  clearReplacement(keepCity);
   const prior = selection.value;
   selection.replaceChildren();
   choices.hidden = true;
   status.textContent = '';
   if (!snapshot) return;
   const {region, districts} = snapshot;
-  if (country.value && country.value !== region.id)
-    return fail('Source is for ' + region.name + '. Choose that country or All countries.');
+  const error = mismatch(snapshot, location.value);
+  if (error) return fail(error);
   if (!districts.length) {
-    status.textContent = region.name + ' manifest ready. No city.json or court.json selected. Open files to add a layout or propose a change.';
+    status.textContent = region.name + ' manifest ready. region.json alone isn’t a layout. Open the full regional folder or use Open files for city.json or court.json and its companions.';
     return;
   }
   for (const {district, kind} of districts) if (!location.value || location.value === district)
     selection.add(new Option(placeName(district) + ' · ' + kind, kind + '/' + district));
-  if (!selection.length) return fail('No city.json or court.json for this place. Choose Any district or propose a change.');
   if (Array.from(selection.options).some(o => o.value === prior)) selection.value = prior;
   choices.hidden = false;
   status.textContent = region.name + ' · Ready to build from your local source.';
 }
 async function loadSource(source: Promise<Snapshot>, trySample = false) {
+  workspace?.stop();
   stop();
-  snapshot = undefined;
-  const current = generation;
+  loading = source;
   clear.hidden = false;
-  choices.hidden = true;
-  clearReplacement();
   status.textContent = 'Reading source…';
   try {
     const next = await source;
-    if (current !== generation) return;
-    snapshot = next;
-    if (!country.value && !next.districts.length) {
-      country.value = next.region.id;
-      refreshCountry();
+    if (loading !== source) return;
+    const error = mismatch(next, trySample ? '' : location.value);
+    if (snapshot && error) return fail(error);
+    if (!discardable()) return fail('Source unchanged.');
+    function commit() {
+      workspace?.clear();
+      snapshot = next;
+      if (trySample) {
+        location.value = '';
+        refreshLinks();
+      } else if (!country.value && !next.districts.length) {
+        country.value = next.region.id;
+        refreshCountry();
+      }
+      choose();
     }
-    choose();
-    if (trySample) compile();
+    const entry = trySample ? next.districts[0] : replacementEntry(next, location.value);
+    if (entry) compile(undefined, {source: next, entry, commit});
+    else commit();
   } catch (error) {
-    if (current === generation) fail(error instanceof Error ? error.message : 'Choose a local source.');
+    if (loading === source) fail(error instanceof Error ? error.message : 'Choose a local source.');
   }
 }
 function refreshUndo() {
   undoFile.hidden = edits.size < 2 || !edits.has(part.value);
   undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
 }
-function compile(action?: File | 'undo-file') {
-  const entry = snapshot?.districts.find(item => item.kind + '/' + item.district === selection.value);
-  if (!snapshot || !entry || active) return;
+type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void; play?: boolean};
+function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Opening, replacement = false) {
+  const source = opening?.source ?? snapshot;
+  const entry = opening?.entry ?? source?.districts.find(item => item.kind + '/' + item.district === selection.value);
+  if (!source || !entry || active || workspace?.saving) return;
+  const step = action === 'back' ? past : action === 'forward' ? future : undefined;
+  if (step && !step.length) return;
+  const apply = action instanceof File && !replacement;
+  if (!opening && !apply && !discardEditor()) return;
+  // A late picker or repository read must not replace a newer build.
+  loading = undefined;
+  workspace?.stop();
+  const inView = !opening && !result.hidden && workspace?.preview.city === entry.district;
+  const keepEditor = inView && editor.edit.hidden && (step || !action);
+  const preferred = {palette: document.querySelector<HTMLSelectElement>('#palette')!.value,
+    slot: document.querySelector<HTMLSelectElement>('#slot')!.value};
+  const priorPath = part.value;
   try {
     for (const control of controls) control.disabled = true;
     // Change only a proposed copy. A failed undo can still leave a valid
     // pair of edits that must stay available together.
     const restore = action === 'undo-file';
-    const next = new Map(restore || (action && combine.checked) ? edits : undefined);
+    const next = new Map(step ? step.at(-1) : restore || (action && combine.checked) ? edits : undefined);
     if (restore) next.delete(part.value);
-    else if (action) next.set(part.value, action);
+    else if (action instanceof File) next.set(part.value, action);
     status.textContent = 'Checking ' + entry.district + '…';
     workerURL = URL.createObjectURL(new Blob([__WORKER__], {type: 'text/javascript'}));
     const worker = active = new Worker(workerURL);
@@ -283,11 +433,23 @@ function compile(action?: File | 'undo-file') {
         return;
       }
       stop();
+      opening?.commit();
+      if (workspace && !opening && !result.hidden && data.draft.kind === 'city' && (step || edits.size || next.size)) {
+        if (step) step.pop(); else future.length = 0;
+        const stack = step === past ? future : past;
+        stack.push(edits);
+        if (stack.length > 12) stack.shift();
+      }
       edits = data.sources;
-      if (!action || restore) editor.close();
-      if (!action) {
+      if (apply) editor.accept();
+      else editor.close();
+      if (!next.size) {
         combine.checked = false;
         originals = data.inputs;
+        if (workspace) for (const [path, text] of originals) {
+          // An OS-backed File may become unreadable after the author saves it.
+          source.index.set(path, new File([text], source.index.get(path)!.name));
+        }
         part.replaceChildren(...[...originals.keys()].sort().map(path => new Option(path, path)));
         const primary = 'districts/' + entry.district + '/' + entry.kind + '.json';
         if (originals.has(primary)) part.value = primary;
@@ -304,18 +466,34 @@ function compile(action?: File | 'undo-file') {
       undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
       combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
       show(data.draft, data.patch, entry.district);
-      if ((!action || restore) && replace.open && document.activeElement === document.body) part.focus();
+      if (opening?.play) document.querySelector<HTMLButtonElement>('#playDraft')!.click();
+      else if (workspace && inView && data.draft.kind === 'city') {
+        workspace.preview.update({city: entry.district, root: data.draft.root, file: new Blob([data.draft.data])});
+      }
+      if (keepEditor && originals.has(priorPath)) {
+        part.value = priorPath;
+        refreshUndo();
+        void openEditor(preferred);
+      } else if ((!action || restore) && replace.open && document.activeElement === document.body) part.focus();
     };
     worker.onerror = () => { if (worker === active) fail('Could not start the compiler. Try the CLI instead.'); };
     timer = window.setTimeout(() => fail('Build timed out. Check the source or use the CLI.'), 30000);
     // Loose inputs have inferred names, not paths in a repository.
-    const before = snapshot.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
-    worker.postMessage({...entry, files: snapshot.index, edits: next, before} satisfies Selection);
+    const before = source.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
+    worker.postMessage({...entry, files: source.index, edits: next, before} satisfies Selection);
   } catch { fail('Cannot open this snapshot. Try the CLI instead.'); }
 }
 for (const region of regions) country.add(new Option(region.name, region.id));
-country.onchange = () => { refreshCountry(); choose(); };
+function changeSelection() {
+  if (!selectedSource || discardable()) return true;
+  country.value = selectedSource.country;
+  location.value = selectedSource.place;
+  selection.value = selectedSource.entry;
+  return false;
+}
+country.onchange = () => { if (changeSelection()) { refreshCountry(); choose(); } };
 location.onchange = () => {
+  if (!changeSelection()) return;
   if (!country.value && location.value) {
     const id = location.value;
     country.value = location.selectedOptions[0].dataset.region!;
@@ -326,6 +504,7 @@ location.onchange = () => {
   choose();
 };
 selection.onchange = () => {
+  if (!changeSelection()) return;
   stop();
   clearReplacement();
   status.textContent = 'Ready to build ' + selection.selectedOptions[0].text + '.';
@@ -341,26 +520,38 @@ files.onchange = () => {
   files.value = '';
 };
 sample.onclick = () => {
-  location.value = '';
-  refreshLinks();
   void loadSource(looseFiles([new File([json(example(starter()))], 'court.json')]), true);
 };
 build.onclick = () => compile();
-part.onchange = () => { editor.close(); refreshUndo(); };
-undoFile.onclick = () => compile('undo-file');
-editor.edit.onclick = () => {
-  const file = edits.get(part.value) ?? originals.get(part.value);
-  if (file !== undefined) void editor.open(part.value, file);
+part.onchange = () => {
+  if (selectedSource && !discardEditor()) {
+    part.value = selectedSource.path;
+    return;
+  }
+  if (selectedSource) selectedSource.path = part.value;
+  editor.close();
+  refreshUndo();
 };
+undoFile.onclick = () => compile('undo-file');
+async function openEditor(preferred?: {palette: string; slot: string}) {
+  if (selectedSource) selectedSource.path = part.value;
+  refreshUndo();
+  const file = edits.get(part.value) ?? originals.get(part.value);
+  if (file === undefined) return;
+  await editor.open(part.value, file);
+  if (preferred && editor.selectPaint(preferred.palette, preferred.slot)) workspace?.sync();
+}
+editor.edit.onclick = () => void openEditor();
+back.onclick = () => compile('back');
+forward.onclick = () => compile('forward');
 undo.onclick = () => compile();
 patch.onchange = () => {
   if (patch.files?.length) {
-    editor.close();
-    compile(patch.files[0]);
+    compile(patch.files[0], undefined, true);
   }
   patch.value = '';
 };
-clear.onclick = () => { reset(); country.focus(); };
+clear.onclick = () => { if (discardable()) { reset(); country.focus(); } };
 window.addEventListener('pagehide', reset);
 reset();
 if (window.location.hostname === 'alaya.town' && self.origin !== 'null') {

@@ -18,11 +18,11 @@ visit are three different things.
   with a link to the spot, what you see today and what should change.
   Separate observations from estimates. You don't need a 3D model or code.
 - **Have regional source?** [Build it locally](docs/PREVIEW.md#open-a-regional-folder).
-  With the [dev.132 editor and matching Solo preview](docs/PREVIEW.md#walk-a-city-edit),
-  choose colours by name, combine them with a lamp or canopy design,
-  walk there and undo one file or both. Save the changes as one
-  [Git patch](docs/PREVIEW.md#save-a-source-patch) for review.
-  This pairing isn't on the public site yet.
+  In the [private dev.133 workspace](docs/PREVIEW.md#open-a-private-workspace),
+  repaint Singapore's Promontory benches or San Francisco's toll canopy.
+  The optional three-city edition also lets you tint Lake Zürich. Compare
+  colours in the same Solo visit, then review the diff and save a
+  [Git patch](docs/PREVIEW.md#save-a-source-patch).
 - **Make 3D art?** Start with one editable element: a shopfront, a
   staircase or a tree. Include the source, relative textures, dimensions,
   credits and a licence that lets others share and improve it. See the
@@ -61,10 +61,14 @@ or inspect [court layouts](docs/COURTS.md). A matching local Solo app
 supports [paired browser control](docs/COURTS.md#connect-your-own-browser)
 and [watching one district](docs/COURTS.md#watch-one-district).
 
-The [portable workbench](docs/PREVIEW.md#open-a-regional-folder) lets you
-choose a city or country to find its repository and propose a change.
-Open your local fork, a manifest or individual files. Try a fictional court
-or compare city edits privately. A build is not a published destination.
+[Public Build](https://alaya.town/build) (dev.125) compiles local files in
+your browser. The [portable editor](docs/PREVIEW.md#open-a-regional-folder)
+adds in-page edits and source downloads. [Pair it with Solo](docs/PREVIEW.md#walk-a-city-edit)
+to open a saved draft in a separate tab. Only the private loopback workspace
+embeds Solo, reads public GitHub forks at a pinned commit and offers
+explicit per-file saves to a local folder. You can [review a pasted AI reply
+and draft a PR description](docs/PREVIEW.md#prepare-a-brief-and-review).
+It doesn't contact an AI or submit a PR.
 
 For the Singapore Promontory study, [download the dev.122 kit](docs/PREVIEW.md#promontory-guest-preview)
 and open an uncommitted walk in your browser. You need access to the
