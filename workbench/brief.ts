@@ -167,29 +167,30 @@ export function agentBrief(read: () => Context | undefined, ready: () => boolean
     if (!brief) return retire(ready() ? 'Choose a source file from a successful build, then preview again.' :
       'Finish building your edit, then preview the prompt again.');
     const text = output.value = reviewed = brief.text;
-    const {paint} = brief;
-    if (paint) {
-      const currentPaint = () => !!confirmed(text)?.paint;
-      const view = scene?.();
-      if (view) image = sceneImage(copy, view, currentPaint);
+    const {paint, shape, intent: request} = brief;
+    const target = shape?.target ?? paint;
+    if (target) {
+      const currentTarget = () => !!confirmed(text);
+      const view = paint && scene?.();
+      if (view) image = sceneImage(copy, view, currentTarget);
       if (agent) {
-        // The transport sees only the reviewed request and named colour. Bind the
-        // result back to the private path and exact revision in this document.
-        const controls = agent.preview(requestId, brief.intent, paint.selection, paint.before,
-          currentPaint, after => {
-            const raw = JSON.stringify({...paint, after});
-            if (!proposedColour(raw, paint)) throw Error('Invalid proposal');
+        // Bind the response to the private path and root only in this tab.
+        const {selection, before} = target;
+        const controls = agent.preview({requestId, intent: request, selection, before, alternative: shape?.alternative},
+          currentTarget, after => {
+            const raw = JSON.stringify({...target, after});
+            if (!(shape ? proposedHeight(raw, shape) : proposedColour(raw, target))) throw Error('Invalid proposal');
             resetReply();
             reply.value = raw;
             if (controls.contains(document.activeElement)) check.focus();
           });
         review.prepend(controls);
       }
+      panel.append(handoff);
     }
-    if (paint || brief.shape) panel.append(handoff);
     review.hidden = false;
     output.setSelectionRange(0, 0);
-    if (agent && paint) agent.focus(); else output.focus();
+    if (agent && target) agent.focus(); else output.focus();
   });
 
   // Recheck the entire prompt and its selected source before acting on it.

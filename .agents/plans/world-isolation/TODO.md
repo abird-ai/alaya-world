@@ -289,6 +289,13 @@ edit, patch and Undo, and a 375 px emulated San Francisco round trip.
 Stale replies, wrong units and edited replies could not stage a change.
 No provider or filesystem writes.
 
+World dev.152: [optional height proposals](../../../docs/SDK_MCP.md#private-paint-companion).
+Both type checks, 13 registrations and 130 tests passed. Local stdio and
+Solo: explicit five-field share, Stop, stale refusal, review, stage and
+Apply for the Barrage lamps. The dev.151 editor still shared paint with
+the new companion. Absent and unknown headers (simulated) kept manual
+height review and same-session paint. No model or provider.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

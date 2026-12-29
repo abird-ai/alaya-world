@@ -47,10 +47,10 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    Check every use of a shared finish, not just the marked object.
    Other palettes and drawings need a new visit.
 3. Optional: [review a reply from your own AI](docs/PREVIEW.md#prepare-a-brief-and-review)
-   in the workspace. Paste the JSON for one named paint or the other
-   lamp or canopy height. You can also pair a local MCP agent for paint.
-   **Accept and stage** changes only the editor, not Git. Choose **Apply
-   colour** or **Apply shape** to build it.
+   in the workspace. Paste the JSON or pair a local MCP agent for one
+   named paint or the other lamp or canopy height. **Accept and stage**
+   changes only the editor, not Git. Choose **Apply colour** or **Apply
+   shape** to build it.
 4. Under **Submit for review**, download the last successful edits as a
    [patch](docs/PREVIEW.md#save-a-source-patch) or individual files. With
    **Open folder**, you can instead choose **Save to folder** for each file.

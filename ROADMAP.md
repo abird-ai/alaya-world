@@ -290,6 +290,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Toggle between upstream and the proposed head without editing either.
 - [x] Dev.151: [review a lamp or canopy height](docs/PREVIEW.md#prepare-a-brief-and-review).
   Stage only the other validated preset, then apply separately.
+- [x] Dev.152: [ask a local MCP agent](docs/SDK_MCP.md#private-paint-companion)
+  for the same height choice. Paint-only pairings still work.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

@@ -42,8 +42,18 @@ bun --no-env-file --no-install /absolute/path/to/alaya-world/src/cli.ts mcp --as
   In dev.145 the contributor can explicitly include the displayed paint
   effects in `intent` (500 characters total). Review the four fields before
   sharing. Changing the option retires the request, not text already read.
-  Neither tool applies the change, reads project files or controls Solo.
-  The editor's optional local scene image is never part of `build-paint:1`.
+- Dev.152 adds an optional height proposal. A successful `/pair` exposes
+  the response header `Build-Shape: 1` without changing either JSON body.
+  The editor checks it once per pairing. Missing or unknown: paint only;
+  use manual copy/paste for heights. Older editors ignore the header.
+- For a height, **Share this request** uses `/shape` instead of `/colour`.
+  `build_brief({})` adds one field, `alternative`, to the four above.
+  `build_propose_shape({requestId, after})` can offer only that exact text:
+  `crest-lamp` **23 cm ↔ 73 cm**, `toll-canopy` **27 cm ↔ 107 cm**.
+  Paint and height share one outstanding request, ID limit and expiry.
+  The wrong tool can't answer a request.
+- No tool applies the change, reads project files or controls Solo.
+  Images, file paths and build roots stay out of the agent payload.
   To pair again after disconnect or expiry, restart the companion with a
   fresh code. Stop the companion in your client when done. If your client
   can't supply the code privately or pairing fails, use the manual prompt

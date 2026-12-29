@@ -1,26 +1,4 @@
-const canopy = {
-  region: 'earth/us', district: 'san-francisco',
-  id: 'toll-canopy', place: 'sf-golden-gate-bridge', label: 'Toll canopy crown',
-  help: 'Change the height of the oxide crown above the Golden Gate toll plaza.',
-  options: [['1.63', '27 cm'], ['2.43', '107 cm']],
-};
-const lamp = {
-  region: 'earth/sg', district: 'singapore',
-  id: 'crest-lamp', place: 'marina-barrage', label: 'Crest lamp light band',
-  help: 'Change the light band on all 20 lamps at Marina Barrage without moving their tops.',
-  options: [['3.45', '23 cm'], ['2.95', '73 cm']],
-};
-
-const presets = [canopy, lamp];
-
-// The contributor chooses the visible height, not a seam coordinate.
-export function heightChoice(selection: string, before: string) {
-  const preset = presets.find(p => p.id === selection);
-  if (!preset) return;
-  const [[, first], [, second]] = preset.options;
-  const alternative = before === first ? second : before === second ? first : undefined;
-  if (alternative) return {preset, alternative};
-}
+import {canopy, presets} from '../src/preview/heights.ts';
 
 function point(value: unknown) {
   return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);

@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.151 checkout,
+**Local only, not public Build.** Use a trusted World dev.152 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -426,13 +426,18 @@ available, continue with text alone:
 - **Your own agent (dev.134 with `--assist`).** [Start the dedicated
   companion](SDK_MCP.md#private-paint-companion). Enter the **One-time local
   pairing code** and choose **Pair agent**. Pairing alone shares no request.
-  Check the exact payload: `{requestId, intent, selection, before}`. Choose
-  **Share this request**. In your MCP client, ask your agent to call
-  `build_brief({})`, then `build_propose_colour({requestId, after})` with
-  that ID and one different `#rrggbb` colour. **Stop request** cancels the
-  wait, not data already shared. **Disconnect agent** ends the session.
-  You can still paste a reply for the current prompt. Preview again to
-  pair with a new agent; the effects checkbox resets.
+  Check the payload: `{requestId, intent, selection, before}` for paint.
+  Height adds only `alternative` (dev.152). Choose **Share this request**.
+  In your client, ask the agent to read `build_brief({})`, then offer:
+  - **Paint:** `build_propose_colour({requestId, after})` with one different
+    `#rrggbb` colour.
+  - **Height:** `build_propose_shape({requestId, after})` with the exact
+    alternative if it fits. If paired for paint only, copy the height
+    prompt instead. The paint session stays available.
+
+**Stop request** cancels the wait, not data already shared. **Disconnect
+agent** ends the session. You can still paste a reply for the current
+prompt. Preview again to pair with a new agent; the effects checkbox resets.
 
 Choose **Review change**. Check the path, selection, old and new values
 and what else changes, even if you didn't share that description.

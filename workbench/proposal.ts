@@ -1,5 +1,5 @@
+import {heightChoice} from '../src/preview/heights.ts';
 import {sourcePath} from './folder.ts';
-import {heightChoice} from './shape.ts';
 
 export type Context = {
   region: string; district: string; root: string; path: string;
