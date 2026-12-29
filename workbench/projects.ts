@@ -3,6 +3,7 @@ import {agentBrief} from './brief.ts';
 import type {BuildResult} from './compile.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {folderSaves} from './folder-saves.ts';
+import {placeFinder} from './find.ts';
 import {openGitHub, reviewLink, sameRevision, type Branch, type Pull} from './github.ts';
 import {compareLayout, type Comparison} from './incoming.ts';
 import {noteLimit, parseNote, type LayoutNote} from './note.ts';
@@ -19,11 +20,14 @@ type Offer = {city: string; region: Snapshot['region']; slot?: string; signal: A
 export type FirstEdit = Offer & {request: AbortSignal};
 
 export function cityFeature(city: string, slot?: string) {
+  if (city === 'zurich') return {shape: false, path: 'districts/zurich/townscape.json',
+    label: slot === 'lake' ? 'Lake Zürich water' : placeName(city), palette: '', paint: undefined};
   const bay = city === 'singapore';
   const shape = slot === (bay ? 'crest-lamp' : 'toll-canopy');
   const path = 'districts/' + city + (shape ? '/art/details.json' : '/city.json');
   const label = shape ? (bay ? 'Barrage lamps' : 'Canopy crown') :
-    slot === 'teak' ? 'Promontory bench slats' : slot === 'red' ? 'Golden Gate toll canopy' : placeName(city);
+    slot === 'teak' ? 'Promontory bench slats' : slot === 'tile' ? 'Promontory paving' :
+    slot === 'red' ? 'Golden Gate toll canopy' : placeName(city);
   return {shape, path, label, palette: bay ? 'promontoryWalk' : 'gatePlaza',
     paint: bay ? 'tile' : city === 'san-francisco' ? 'red' : undefined};
 }
@@ -126,8 +130,10 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       dismiss();
     }, {once: true});
     heading.scrollIntoView({block: 'start'});
-    const fallback = readOnly.disabled ? files : readOnly;
-    (localOnly ? folder.hidden ? fallback : folder : citySource).focus();
+    offerControl().focus();
+  }
+  function offerControl() {
+    return !citySource.hidden ? citySource : !folder.hidden ? folder : readOnly.disabled ? files : readOnly;
   }
   function attaching() {
     cancel.hidden = true;
@@ -137,7 +143,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     const target = opener;
     stop();
     name.textContent = message;
-    target?.focus();
+    (target ?? offerControl()).focus();
   }
   function cancelRemote() {
     if (opener === fetchButton) stopOpening();
@@ -237,7 +243,14 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   advanced.open = true;
   document.body.classList.add('workspace');
   document.querySelector('h1')!.textContent = 'Walk in. Make a change.';
-  document.querySelector('.heading p:not(.kicker)')!.textContent = 'Explore in Solo, or open the source to try an edit before you share it.';
+  document.querySelector('.heading p:not(.kicker)')!.textContent = 'Explore in Solo. Your edits stay private until you share them.';
+  const finder = placeFinder(walks.map(walk => walk.city), (city, slot, button) => {
+    if (actions.busy() || !actions.empty()) return;
+    if (city === 'orchard') return el<HTMLButtonElement>('playOrchard').click();
+    stop();
+    preview.find(city, slot, button);
+  });
+  el('garden').before(finder.panel);
   el('title').textContent = 'Other ways to open';
   el('sample').parentElement!.hidden = true;
   el('playHelp').textContent = 'No files needed. Choose Edit on the walk to open the matching project.';
@@ -392,7 +405,6 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       }
       preview.stopLaunch();
     } else {
-      if (first && !visit) dismiss();
       preview.stop();
       brief?.clear();
     }
@@ -556,7 +568,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()});
     review.append(author.panel);
   }
-  return {clear, stop, retire, show, preview, sync, browse, attaching, offerFailed, edit: actions.edit,
+  return {clear, stop, retire, show, preview, sync, browse, finder, attaching, offerFailed, edit: actions.edit,
+    get offering() { return !!first; },
     get saving() { return writes.saving; },
     get source() { return revision(); }};
 }

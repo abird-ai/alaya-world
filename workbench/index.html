@@ -121,7 +121,14 @@ body:not(.editing) #visitFeature,#visitFeature:disabled:not([data-ready]){displa
 .workspace summary{align-content:center;min-height:44px}
 @media(max-width:52rem){body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}.editing .panel{padding:.9rem 1.1rem}.editing #paints{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .workspace .hero{align-items:start}
-.workspace .heading{position:sticky;top:6rem}
+.workspace .heading{position:sticky;top:6rem;min-width:0}
+.workspace .heading:has(search button){position:static}
+.workspace search input{width:100%;min-height:3rem;padding:.65rem .9rem;border:1px solid #899d8f;border-radius:.65rem;color:var(--ink);background:#fffdf5;font:inherit}
+.workspace search input::placeholder{color:var(--soft)}
+.workspace search button{display:block;width:100%;margin-top:.65rem;padding:.65rem .9rem;text-align:left;background:#fffdf5;border:1px solid var(--line);color:var(--ink);font-weight:400}
+.workspace search button strong{display:block;color:var(--gold)}
+.workspace search button:is(:hover,:focus-visible){border-color:var(--gold);background:#fff6e2}
+.workspace search [role=status]:not(:empty){margin-top:.6rem}
 .workspace #title{font-size:1.5rem}
 .workspace button,.workspace .action{font-size:1rem}
 #swatch{display:flex;align-items:center;gap:.75em;overflow-wrap:anywhere}

@@ -34,6 +34,16 @@ export function paintOffsets(text: string) {
   return groups;
 }
 
+// Only the unambiguous literal for water.open. The shader uses linear RGB.
+export function lakePaint(text: string) {
+  const matches = [...text.matchAll(/"open"\s*:\s*(\[[\d.,\s]+\])/g)];
+  if (matches.length !== 1) return;
+  const [full, original] = matches[0];
+  const water = JSON.parse(text).water?.open;
+  if (!Array.isArray(water) || water.length !== 3 || JSON.stringify(water) !== JSON.stringify(JSON.parse(original))) return;
+  return {water, original, at: matches[0].index + full.indexOf('[')};
+}
+
 export function reviewedPaint(region: string, path: string, before: string, after: string):
     {selection: string; before: string; after: string} | undefined {
   const name = region === 'earth/sg' && path === 'districts/singapore/city.json' ? 'promontoryWalk' :

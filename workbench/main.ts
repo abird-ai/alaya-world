@@ -1,7 +1,7 @@
 import {example, json, looseFiles, manifest, placeName, regions, repository, targets, type Snapshot} from './sources.ts';
 import {BuildSourceError, guestCourt, runBuild, type BuildResult, type Draft} from './compile.ts';
 import {sourceEditor} from './editor.ts';
-import {paintOffsets} from './paint.ts';
+import {lakePaint, paintOffsets} from './paint.ts';
 import {cityFeature, projects, type FirstEdit} from './projects.ts';
 
 declare const __WORKSPACE__: false | {editor: string; viewer: string; zurich: boolean};
@@ -132,10 +132,10 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
       else document.querySelector<HTMLElement>('#editor')!.scrollIntoView();
       return true;
     }
-    if (city === 'zurich' && !editor.edit.hidden && !editor.dirty() && originals.has('districts/zurich/townscape.json'))
-      part.value = 'districts/zurich/townscape.json';
     const {path, shape, palette} = cityFeature(city, slot);
-    if (slot) {
+    if (city === 'zurich') {
+      if (!editor.edit.hidden && !editor.dirty() && originals.has(path)) part.value = path;
+    } else if (slot) {
       if (!originals.has(path) || (shape && !mounted)) {
         status.textContent = 'This project doesn’t include the matching source. Choose a different feature.';
         return true;
@@ -152,14 +152,17 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
         }
       }
     }
-    if (!editor.edit.hidden) void openEditor(slot && !shape ? {palette, slot} : undefined);
+    if (!editor.edit.hidden) void openEditor(slot && !shape && palette ? {palette, slot} : undefined);
     else { workspace?.sync(); if (!slot) document.querySelector<HTMLElement>('#editor')!.scrollIntoView(); }
     return true;
   },
 }) : undefined;
 
 // A project compilation must not finish over a newer Play action.
-if (workspace) for (const {link} of walks) controls.push(document.querySelector<HTMLButtonElement>(link)!);
+if (workspace) {
+  controls.push(workspace.finder.input, ...workspace.finder.buttons);
+  for (const {link} of walks) controls.push(document.querySelector<HTMLButtonElement>(link)!);
+}
 
 function startCheck() {
   for (const control of controls) control.disabled = true;
@@ -193,6 +196,10 @@ function reset() {
   workspace?.clear();
   stop();
   snapshot = previous = undefined;
+  if (workspace) {
+    workspace.finder.reset();
+    workspace.finder.panel.hidden = false;
+  }
   country.value = folder.value = files.value = patch.value = '';
   refreshCountry();
   selection.replaceChildren();
@@ -400,6 +407,8 @@ function choose(keepCity?: string) {
   choices.hidden = true;
   status.textContent = '';
   if (!snapshot) return;
+  // Search starts an installed original. Never put it in front of an open project.
+  if (workspace) workspace.finder.panel.hidden = true;
   const {region, districts} = snapshot;
   const error = mismatch(snapshot, location.value);
   if (error) return fail(error);
@@ -506,15 +515,16 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
     if (__WORKSPACE__ && first?.slot) {
       const {path, shape, palette} = cityFeature(first.city, first.slot);
       const text = data.inputs.get(path);
-      if (!text || !(shape ? data.mounted : paintOffsets(text.trimStart()).get(palette)?.has(first.slot)))
-        throw Error('This version doesn’t include the selected feature. Choose a different project.');
+      const available = text && (shape ? data.mounted : first.city === 'zurich' ? lakePaint(text.trimStart()) :
+        paintOffsets(text.trimStart()).get(palette)?.has(first.slot));
+      if (!available) throw Error('This version doesn’t include the selected feature. Choose a different project.');
     }
     if (opening?.recover && !data.inputs.has(opening.recover))
       throw Error('The reopened project no longer uses this file. Your draft is unchanged.');
     if (orchard && (data.draft.kind !== 'court' || data.draft.reader !== 1 || data.draft.region !== 'earth/us' ||
         data.draft.destination !== 'us-orchard' || data.draft.frame !== 'orchard-v1'))
       throw Error('Keep the Orchard Court destination and local frame to play this draft.');
-    if (__WORKSPACE__ && opening?.play && workspace && (first || orchard || snapshot || opening.reviewed)) {
+    if (__WORKSPACE__ && opening?.play && workspace && (workspace.preview.city || orchard || snapshot || opening.reviewed || first)) {
       // Keep the request and previous project until Solo accepts the new one.
       workspace.preview.compiling(false);
       if (first) workspace.attaching();
@@ -533,7 +543,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
     if (request !== active) return;
     const undoFailed = restore && error instanceof BuildSourceError;
     const message = error instanceof Error ? error.message : 'Cannot open this snapshot. Try the CLI instead.';
-    if (first && workspace) {
+    if (opening && workspace?.offering) {
       stop();
       status.textContent = '';
       return workspace.offerFailed(message);

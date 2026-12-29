@@ -1,5 +1,5 @@
 import {sourceLimit} from '../src/source.ts';
-import {orchardPaintOffsets, paintOffsets} from './paint.ts';
+import {lakePaint, orchardPaintOffsets, paintOffsets} from './paint.ts';
 import {shapePreset} from './shape.ts';
 
 declare const __WORKSPACE__: false | object;
@@ -176,13 +176,9 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   palette.onchange = () => pickPalette();
   slot.onchange = pickSlot;
   function lakeWater() {
-    // Only the unambiguous literal for water.open. The shader uses linear RGB.
-    const matches = [...source.value.matchAll(/"open"\s*:\s*(\[[\d.,\s]+\])/g)];
-    if (matches.length !== 1) return false;
-    const [full, original] = matches[0];
-    const at = matches[0].index + full.indexOf('[');
-    const water = JSON.parse(source.value).water?.open;
-    if (!Array.isArray(water) || water.length !== 3 || JSON.stringify(water) !== JSON.stringify(JSON.parse(original))) return false;
+    const paint = lakePaint(source.value);
+    if (!paint) return false;
+    const {water, original, at} = paint;
     const shades = new Map([['lake', '[0.018,0.069,0.115]'], ['jade', '[0.011,0.232,0.109]'], ['blue', '[0.012,0.084,0.246]']]);
     tint.replaceChildren(new Option('Lake blue', 'lake'), new Option('Jade green', 'jade'), new Option('Deep blue', 'blue'));
     const match = [...shades].find(([, value]) => value === JSON.stringify(water));

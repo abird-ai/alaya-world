@@ -350,6 +350,13 @@ did not overwrite the result. At 375 px, cancellation, retry and declining
 an amended PR preserved the draft without leaving a stale link. No real PR,
 submission or approval.
 
+World dev.160: [find a place or detail](../../../docs/PREVIEW.md#find-a-place-or-detail).
+Both type checks, 13 registrations, 146 tests and four profiles passed.
+L5 Chromium: read-only bench colour and Undo, 375 px Barrage lamp via
+simulated GitHub, SF crown, local lake retry and Orchard passed. Kept
+the previous walk on cancelled replacement. No source reads on search,
+no implicit sharing, no hosted change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

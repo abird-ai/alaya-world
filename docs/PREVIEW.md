@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.159 checkout,
+**Local only, not public Build.** Use a trusted World dev.160 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -102,6 +102,8 @@ Open the editor URL directly in a fresh Chromium tab without a service
 worker, not as a file or iframe. Without the private host, use the
 [portable editor](#open-a-regional-folder).
 
+- Know what you want to change? [Find a place or detail](#find-a-place-or-detail)
+  before opening a project. Try “bench” or “lamp”.
 - Choose **Play Singapore**, **Play San Francisco** or, when enabled,
   **Play Zürich** to visit the installed original without source files.
   Choose **Edit** to [start a change from the walk](#start-a-change-from-the-walk).
@@ -117,6 +119,28 @@ worker, not as a file or iframe. Without the private host, use the
 - **Back to play** hides the editor and resumes the current view. In
   **Edit**, **Close view** ends the visit but keeps the project and draft.
   **Clear draft** discards them.
+
+### Find a place or detail
+
+On the private start screen, type a city, site or detail. Tab or press
+Enter to focus a result, then activate it. Searching is local. Choosing a
+city detail opens **Edit** in the installed walk, without reading a project.
+
+- **Bench** → Promontory seat slats. **Paving** → walkway, not the
+  standalone court proposal.
+- **Lamp** → Marina Barrage. The height control changes the light band
+  on all 20 lamps. If the viewer can’t start there, use **Play Singapore**
+  and visit the Barrage from Places.
+- **Canopy** → Golden Gate fascia colour or crown height.
+- **Lake** → Zürich water tint, only with the optional Swiss edition.
+- **Orchard** → [create a world](#create-a-world) without files.
+
+For a city, choose the offered public project or a matching local folder
+(Zürich: local only). The selected control opens after the project and
+the walk agree. **Close view** before choosing a project to search again.
+Once you have a project, save or download any work you need before
+**Clear draft**. The country and district list includes non-playable
+proposals; it isn’t a list of installed walks.
 
 ### Start a change from the walk
 
