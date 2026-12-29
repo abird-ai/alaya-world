@@ -201,19 +201,20 @@ function show({draft, patch: changes, paths, used}: BuildResult, district: strin
   selectedSource = {country: country.value, place: location.value, entry: selection.value, path: part.value};
   clear.hidden = false;
   const orchard = workspace && snapshot!.orchard;
+  const source = workspace?.source, ref = source && ('number' in source ? source.number : 'branch');
   if (orchard) {
     const path = 'districts/orchard/court.json';
     saveOrchard.href = URL.createObjectURL(edits.get(path) ?? snapshot!.index.get(path)!);
     saveOrchard.download = 'court.json';
     saveOrchard.hidden = false;
     submit.hidden = true;
-  } else if (!workspace?.pull) compare.href = region.repository + '/compare';
+  } else if (!source) compare.href = region.repository + '/compare';
   if (!orchard) for (const [path, file] of edits) {
     const link = document.createElement('a');
     link.className = 'action secondary';
     link.href = URL.createObjectURL(file);
     link.download = file.name;
-    link.append(workspace?.pull ? 'Save full file: ' : 'Save ', path.slice(0, -file.name.length), document.createElement('wbr'), file.name);
+    link.append(source ? 'Save full file: ' : 'Save ', path.slice(0, -file.name.length), document.createElement('wbr'), file.name);
     sourceFiles.append(link);
   }
   const bundle = new Blob([draft.data], {type: 'application/octet-stream'});
@@ -236,7 +237,7 @@ function show({draft, patch: changes, paths, used}: BuildResult, district: strin
       const changed = changedParts(original, areas);
       const bytes = changed.reduce((sum, key) => sum + (areas.get(key)?.bytes ?? 0), 0);
       const names = changed.map(key => areas.has(key) ? key : key + ' (removed)');
-      const base = workspace?.pull ? 'PR head' : 'original';
+      const base = ref === 'branch' ? 'pinned branch commit' : ref ? 'PR head' : 'original';
       impact.textContent = changed.length ?
         'Changed from ' + base + ': ' + names.join(', ') + ' · ' + bytes.toLocaleString() + ' bytes in new or updated parts.' :
         'No city parts changed from the ' + base + '.';
@@ -272,7 +273,7 @@ function show({draft, patch: changes, paths, used}: BuildResult, district: strin
     history.hidden = false;
     back.disabled = !past.length;
     forward.disabled = !future.length;
-    workspace.preview.comparison(baseline, candidate, workspace.pull?.number);
+    workspace.preview.comparison(baseline, candidate, ref);
   }
   const places = document.querySelector<HTMLDetailsElement>('#places')!;
   places.hidden = draft.kind !== 'city';
@@ -282,7 +283,8 @@ function show({draft, patch: changes, paths, used}: BuildResult, district: strin
   // The original-only build would silently discard the current overlay. Use explicit Undo.
   if (workspace) build.hidden = true;
   status.textContent = orchard ? 'Orchard Court is ready. Play this draft to enter it.' :
-    workspace?.pull ? `PR #${workspace.pull.number} · ` + (paths.length ? 'Follow-up edits: ' + paths.join(', ') : 'Built from the pinned head.') :
+    source ? (ref === 'branch' ? source.branch : 'PR #' + ref) + ' · ' +
+      (paths.length ? 'Follow-up edits: ' + paths.join(', ') : 'Built from the pinned head.') :
     edits.size ? 'Draft ready with edits to: ' + [...edits.keys()].join(', ') :
     'Draft ready. Edit a file here or choose the source again after editing on disk.';
 }
@@ -395,7 +397,7 @@ function choose(keepCity?: string) {
     selection.add(new Option(placeName(district) + ' · ' + kind, kind + '/' + district));
   if (Array.from(selection.options).some(o => o.value === prior)) selection.value = prior;
   choices.hidden = false;
-  status.textContent = region.name + (workspace?.pull ? ' · Choose a layout from this PR revision.' : ' · Ready to build from your local source.');
+  status.textContent = region.name + (workspace?.source ? ' · Choose a layout from this revision.' : ' · Ready to build from your local source.');
 }
 async function loadSource(source: Promise<Snapshot>, trySample = false) {
   workspace?.stop();

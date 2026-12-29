@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.141 checkout,
+**Local only, not public Build.** Use a trusted World dev.142 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -223,31 +223,46 @@ decline write access.
 
 ### Public GitHub source
 
-Under **Open a public GitHub repository or pull request**, paste a
-[PR link](#open-a-public-pull-request) or enter `owner/repo`,
+Under **Open from public GitHub**, paste a [branch](#open-a-public-branch)
+or [PR link](#open-a-public-pull-request), or enter `owner/repo`,
 `github.com/owner/repo` or `https://github.com/owner/repo` (`.git` and a
 trailing slash are optional). To pin a revision, append `@SHA`, `/tree/SHA`
-or `/commit/SHA` with the full 40-digit hexadecimal commit ID. No branch
-names, subfolders, queries or credentials.
+or `/commit/SHA` with the full 40-digit hexadecimal commit ID. No
+subfolders, queries or credentials.
 
 **Open from GitHub** (or Enter) contacts GitHub anonymously.
 Use **Cancel** to stop. For private, unavailable or rate-limited repositories,
 open an authorized local copy instead.
 
-Without a pin, the editor resolves the default branch once per open. It
+For a plain repository the editor resolves its default branch once. It
 shows the repository and commit and reads the tree, manifest and declared
 JSON/GeoJSON inputs at that revision (≤20,000 entries, ≤4 MiB source, 60 s).
 For a fork, keep the registered upstream in `region.json`. Reads stay pinned
 to the fork, with no fallback to upstream. The editor never runs repository
 code or writes to GitHub.
 
+### Open a public branch
+
+Paste the full branch URL, for example
+`https://github.com/owner/repo/tree/review/paint.v1`. Build treats
+the entire suffix as a branch name, not a folder. Use a simple name
+(up to 100 ASCII letters, digits, hyphens or underscores, with dots or
+slashes between segments). A full 40-digit hexadecimal ID opens a commit
+instead. If the branch moves during opening, try again.
+
+**Check source branch** compares the branch tip with the pinned commit.
+It doesn't fetch files or replace your work. If it changed, save your
+edits before reopening. **Review your branch edits** shows only your
+follow-up changes. Apply them to the displayed commit. For a new PR
+using [pushed-branch verification](#check-a-pushed-branch), start from
+the upstream repository or its exact main commit instead.
+
 ### Open a public pull request
 
 In dev.141, paste `https://github.com/owner/repo/pull/123` and choose
 **Open from GitHub**. Use an open PR targeting a registered regional
-repository's `main`, from that repository or a direct public fork. The
-head branch must have a simple name (up to 100 ASCII letters, digits,
-hyphens or underscores, with dots or slashes between segments).
+repository's `main`, from that repository or a direct public fork. Use
+a [simple branch name](#open-a-public-branch) for the proposed change.
 Build opens the author's proposed commit (the **head**), not a merge
 preview. A supported city can open in Solo. A regional PR may affect
 another layout: check the project and select the right district.
@@ -308,8 +323,8 @@ suggestions and make the edit yourself.
 ### Check the base and prepare a PR
 
 After a folder or repository edit builds, open **Submit for review** →
-**View exact source patch**. For a [PR](#open-a-public-pull-request), use
-**Review your edits** → **View follow-up patch**. Both show the
+**View exact source patch**. For a branch or PR, use the review section
+for your edits → **View follow-up patch**. Both show the
 [downloadable diff](#save-a-source-patch).
 
 For a [public GitHub project](#public-github-source), choose **Rebuild
@@ -327,7 +342,7 @@ your walk. Cancel or retry without losing your PR text. If a file differs,
 keep your draft and inspect the base before sharing it. For local folders,
 [check the patch on a clean checkout](#save-a-source-patch).
 
-For a repository opened directly rather than via a PR link,
+For a repository opened directly rather than via a branch or PR link,
 **Check for updates** (dev.134) lets you compare
 the pinned commit with the registered upstream's `main` and, for a distinct
 fork, its default branch. This metadata check doesn't refetch files, change

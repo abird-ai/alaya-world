@@ -213,6 +213,14 @@ kept an unbuilt project. Keyboard and 375 px touch: source-only court,
 status, patch and same-revision switch to ordinary review. No actual PR,
 submission, independent approval or public activation.
 
+World dev.142: [named branch links](../../../docs/PREVIEW.md#open-a-public-branch).
+Both type checks, 13 registrations, 114 tests and six Chromium scenarios
+passed. Opened the public Singapore paving branch at `df7235b` in Solo.
+Checked its tip and built the standalone Promontory court. Reversing the
+paving in memory reproduced the original root from fresh pinned reads.
+A moving simulated fork was refused without losing the draft. No PR,
+approval, submission or public editor change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

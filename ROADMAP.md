@@ -262,6 +262,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.141: [open public regional PRs](docs/PREVIEW.md#open-a-public-pull-request)
   at the proposed commit. Check both branches and export head-relative
   edits without GitHub write access. Simulated PRs only so far.
+- [x] Dev.142: [open a public branch](docs/PREVIEW.md#open-a-public-branch)
+  at its exact commit, recheck its tip and export follow-up changes.
+  Verified with the Singapore paving branch.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

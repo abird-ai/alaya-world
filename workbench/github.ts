@@ -187,7 +187,7 @@ async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) =
 }
 
 export async function openGitHub(input: string, signal: AbortSignal): Promise<{
-  snapshot: Snapshot; revision: string; tree: string; repository: string; pull?: Pull;
+  snapshot: Snapshot; revision: string; tree: string; repository: string; pull?: Pull; topic?: Branch;
 }> {
   signal.throwIfAborted();
   // Match the original spelling, before any trimming or URL normalization.
@@ -201,6 +201,18 @@ export async function openGitHub(input: string, signal: AbortSignal): Promise<{
       throw Error('The pull request or a branch changed while opening. Open the pull request again.');
     return {...result, pull};
   });
+  const link = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/tree\/(.+?)\/?$/.exec(input);
+  if (link && topicBranch(link[2])) {
+    const [, repository, branch] = link, name = unpinned(repository);
+    return withDeadline(signal, async active => {
+      const revision = await branchHead(name, branch, active);
+      const result = await open(name, revision, active);
+      if (await branchHead(name, branch, active) !== revision)
+        throw Error('The GitHub branch moved while opening. Open the branch again.');
+      active.throwIfAborted();
+      return {...result, topic: {repository, branch, revision}};
+    });
+  }
   const {name, pin} = project(input);
   return withDeadline(signal, active => open(name, pin, active));
 }
@@ -231,6 +243,26 @@ async function branchHead(name: string, branch: string, signal: AbortSignal) {
   return data.object.sha;
 }
 
+const simpleBranch = (value: unknown): value is string => typeof value === 'string' && value.length <= 100 &&
+  /^[\w-]+(?:[./][\w-]+)*$/.test(value) && !value.startsWith('-') && value !== 'HEAD' && !/\.lock(?:\/|$)/.test(value);
+// Leave full SHA pins to project(), which also rejects paths below them.
+const topicBranch = (value: unknown): value is string => simpleBranch(value) &&
+  !value.startsWith('HEAD/') && !/^[a-f0-9]{40}(?:\/|$)/i.test(value);
+
+export interface Branch {
+  repository: string; branch: string; revision: string;
+}
+
+export async function checkBranch(topic: Branch, signal: AbortSignal): Promise<'unchanged' | 'amended'> {
+  signal.throwIfAborted();
+  const {repository, branch, revision} = topic;
+  if (!topicBranch(branch) || !sha(revision)) throw Error('Expected the original pinned GitHub branch.');
+  const name = unpinned(repository);
+  const head = await withDeadline(signal, active => branchHead(name, branch, active));
+  signal.throwIfAborted();
+  return head === revision ? 'unchanged' : 'amended';
+}
+
 export interface Pull {
   url: string; number: number; id: number;
   upstream: string; upstreamId: number; repository: string; repositoryId: number;
@@ -239,8 +271,6 @@ export interface Pull {
 
 type PullStatus = 'unchanged' | 'amended' | 'base-moved' | 'both-moved' | 'closed' | 'retargeted';
 const positive = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-const pullBranch = (value: unknown): value is string => typeof value === 'string' && value.length <= 100 &&
-  /^[\w-]+(?:[./][\w-]+)*$/.test(value) && !value.startsWith('-') && value !== 'HEAD' && !/\.lock(?:\/|$)/.test(value);
 
 function pullRef(value: unknown) {
   if (!record(value) || typeof value.ref !== 'string' || !value.ref || !sha(value.sha) || !record(value.repo) ||
@@ -268,7 +298,7 @@ async function readPull(target: Pick<Pull, 'upstream' | 'number'> | Pull,
   const head = pullRef(data.head), repository = site + head.name;
   if ('id' in target && (head.id !== target.repositoryId || repository !== target.repository ||
       head.branch !== target.branch)) return 'retargeted';
-  if (!pullBranch(head.branch)) throw Error('Unsupported pull request branch name.');
+  if (!simpleBranch(head.branch)) throw Error('Unsupported pull request branch name.');
   if (head.name === base.name) {
     if (head.id !== base.id || head.branch === base.branch) throw Error('Invalid pull request source on upstream.');
   } else {
@@ -304,7 +334,7 @@ export async function checkPull(pull: Pull, signal: AbortSignal): Promise<PullSt
   signal.throwIfAborted();
   const pin = {...pull};
   if (pin.url !== `${pin.upstream}/pull/${pin.number}` || !positive(pin.id) || !positive(pin.upstreamId) ||
-      !positive(pin.repositoryId) || !pullBranch(pin.branch) || !sha(pin.base) || !sha(pin.head))
+      !positive(pin.repositoryId) || !simpleBranch(pin.branch) || !sha(pin.base) || !sha(pin.head))
     throw Error('Expected the original pinned GitHub pull request.');
   unpinned(pin.repository);
   return withDeadline(signal, active => pullStatus(pin, active));

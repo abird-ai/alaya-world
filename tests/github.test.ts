@@ -1,6 +1,6 @@
 import {expect, spyOn, test} from 'bun:test';
 import {buildDraft} from '../src/browser.ts';
-import {githubHead, openGitHub, reopenReview} from '../workbench/github.ts';
+import {checkBranch, githubHead, openGitHub, reopenReview, verifyBranch} from '../workbench/github.ts';
 import {example, json, manifest, regions} from '../workbench/sources.ts';
 
 const fork = 'someone/world-fork', url = 'https://github.com/' + fork;
@@ -8,6 +8,11 @@ const revision = 'a'.repeat(40), root = 'b'.repeat(40);
 const api = 'https://api.github.com/repos/' + fork, raw = `https://raw.githubusercontent.com/${fork}/${revision}/`;
 const sg = regions.find(region => region.id === 'earth/sg')!;
 const region = json(manifest(sg));
+const branch = 'review/paint.v1', link = url + '/tree/' + branch, ref = api + '/git/ref/heads/' + branch;
+const tip = (sha = revision) => Response.json({ref: 'refs/heads/' + branch, object: {type: 'commit', sha}});
+const court = 'districts/orchard/court.json', orchard = new Map([['region.json', region], [court, json(example(sg))]]);
+const pinnedReads = [api + '/commits?per_page=1&sha=' + revision, api + '/git/trees/' + root + '?recursive=1',
+  raw + 'region.json', raw + court];
 const entry = (path: string, size: number) => ({path, size, type: 'blob', mode: '100644', sha: 'c'.repeat(40)});
 const head = (sha = revision, treeSha = root) => Response.json([{sha, commit: {tree: {sha: treeSha}}}]);
 const tree = (files: unknown[], truncated = false) => Response.json({sha: root, truncated, tree: files});
@@ -25,17 +30,23 @@ function expectAnonymous(options?: RequestInit) {
   expect(options?.signal).toBeDefined();
 }
 
+function reads(requests: ReturnType<typeof offline>) {
+  return requests.mock.calls.map(([address, options]) => {
+    expectAnonymous(options);
+    return address;
+  });
+}
+
 test('head checks read only commit metadata for upstream main and the fork default', async () => {
   using requests = offline();
   const signal = new AbortController().signal, upstream = 'd'.repeat(40);
   requests.mockResolvedValueOnce(head(upstream)).mockResolvedValueOnce(head());
   expect(await githubHead(sg.repository, sg.branch, signal)).toBe(upstream);
   expect(await githubHead(url, undefined, signal)).toBe(revision);
-  expect(requests.mock.calls.map(([address]) => address)).toEqual([
+  expect(reads(requests)).toEqual([
     'https://api.github.com/repos/abird-ai/alaya-world-sg/commits?per_page=1&sha=main',
     api + '/commits?per_page=1',
   ]);
-  for (const [, options] of requests.mock.calls) expectAnonymous(options);
 });
 
 test('head checks reject pins, other branches and unverifiable commit metadata', async () => {
@@ -64,10 +75,12 @@ test('head checks refuse private access and propagate cancellation without retry
   expect(requests).toHaveBeenCalledTimes(2);
 });
 
-function publicFork(files: ReadonlyMap<string, string>, pin?: string, extra: ReturnType<typeof entry>[] = []) {
+function publicFork(files: ReadonlyMap<string, string>, pin?: string, extra: ReturnType<typeof entry>[] = [],
+  readRef?: () => Response) {
   const entries = Array.from(files, ([path, text]) => entry(path, Buffer.byteLength(text)));
   entries.push(...extra);
   return offline().mockImplementation(async address => {
+    if (address === ref && readRef) return readRef();
     if (address === api + '/commits?per_page=1' + (pin ? '&sha=' + pin : '')) return head();
     if (address === api + '/git/trees/' + root + '?recursive=1') return tree(entries);
     const body = address.startsWith(raw) && files.get(address.slice(raw.length));
@@ -75,6 +88,40 @@ function publicFork(files: ReadonlyMap<string, string>, pin?: string, extra: Ret
     return new Response(body);
   });
 }
+
+test('a named branch brackets pinned source reads with the exact ref; explicit checks read only that ref', async () => {
+  using requests = publicFork(orchard, revision, [], tip);
+  const signal = new AbortController().signal, opened = await open(link, signal), topic = opened.topic!;
+  expect(opened).toMatchObject({repository: url, revision, tree: root});
+  expect(opened.pull).toBeUndefined();
+  expect(topic).toEqual({repository: url, branch, revision});
+  expect(await opened.snapshot.index.get(court)!.text()).toBe(orchard.get(court)!);
+  expect(reads(requests)).toEqual([ref, ...pinnedReads, ref]);
+
+  requests.mockClear();
+  expect(await checkBranch(topic, signal)).toBe('unchanged');
+  requests.mockResolvedValueOnce(tip('d'.repeat(40)));
+  expect(await checkBranch(topic, signal)).toBe('amended');
+  requests.mockResolvedValueOnce(new Response(null, {status: 404}));
+  await expect(checkBranch(topic, signal)).rejects.toThrow();
+  expect(topic.revision).toBe(revision);
+  expect(reads(requests)).toEqual([ref, ref, ref]);
+});
+
+test('refuse a branch that moved during download or is unavailable, without fallback', async () => {
+  using requests = publicFork(orchard, revision, [], () => tip('d'.repeat(40)));
+  requests.mockResolvedValueOnce(tip());
+  await expect(open(link)).rejects.toThrow();
+  expect(reads(requests)).toEqual([ref, ...pinnedReads, ref]);
+
+  const wrong = Response.json({ref: 'refs/heads/main', object: {type: 'commit', sha: revision}});
+  for (const response of [wrong, new Response(null, {status: 404})]) {
+    requests.mockClear();
+    requests.mockResolvedValueOnce(response);
+    await expect(open(link)).rejects.toThrow();
+    expect(reads(requests)).toEqual([ref]);
+  }
+});
 
 test('a public fork uses its own pinned bytes, the registered upstream and only resolver dependencies', async () => {
   const files = new Map(Object.entries({
@@ -99,6 +146,7 @@ test('a public fork uses its own pinned bytes, the registered upstream and only 
     entry('districts/city/../court.json', 10), entry('build.js', 5)]);
   const result = await open(url + '.git/');
   expect(result.repository).toBe(url);
+  expect(result.topic).toBeUndefined();
   expect(result.revision).toBe(revision);
   expect(result.tree).toBe(root);
   const {snapshot} = result;
@@ -153,8 +201,23 @@ test('refuse mismatched review identity, stale before text and same-size drift i
   await expect(reopenReview(review, signal)).rejects.toThrow(/places\.json/);
 });
 
-test('only plain public names and full immutable revisions get through', async () => {
+test('only canonical named tree links can open branches, not project or verification inputs', async () => {
   using requests = offline();
+  const signal = new AbortController().signal;
+  for (const input of ['github.com/' + fork + '/tree/' + branch, link.replace('https:', 'http:'), ' ' + link,
+    link + '?token=secret', link + '#files', url + '@' + branch, url + '/commit/' + branch, url + '/tree/review%2Fpaint.v1',
+    url + '/tree/review/../main', url + '/tree/review//paint', url + '/tree/review.lock/paint',
+    url + '/tree/HEAD/districts', url + '/tree/' + revision + '/districts/orchard', sg.repository + '/pull/7/tree/' + branch])
+    await expect(open(input)).rejects.toThrow();
+  await expect(githubHead(link, undefined, signal)).rejects.toThrow();
+  await expect(reopenReview({...review, repository: link}, signal)).rejects.toThrow();
+  await expect(verifyBranch({...review, repository: sg.repository, branch}, signal)).rejects.toThrow();
+  await expect(verifyBranch({...review, repository: sg.repository + '/tree/' + branch, branch: 'paint'}, signal)).rejects.toThrow();
+  expect(requests).not.toHaveBeenCalled();
+});
+
+test('ordinary repository names and full SHA pins do not resolve named branches', async () => {
+  using requests = publicFork(orchard, revision);
   for (const input of ['https://github.com.evil.test/' + fork, 'https://user@github.com/' + fork, 'http://github.com/' + fork,
     fork + '?token=secret', fork + '/tree/main', 'someone/..', 'someone/%2e%2e', 'someone/repo/../other'])
     await expect(open(input)).rejects.toThrow(/owner\/repo/);
@@ -163,6 +226,11 @@ test('only plain public names and full immutable revisions get through', async (
   requests.mockResolvedValueOnce(head());
   await expect(open(url + '/tree/' + pin)).rejects.toThrow(/revision/);
   expect(requests.mock.calls[0][0]).toBe(api + '/commits?per_page=1&sha=' + pin);
+  requests.mockClear();
+  const opened = await open(url + '/tree/' + revision);
+  expect(opened.revision).toBe(revision);
+  expect(opened.topic).toBeUndefined();
+  expect(reads(requests)).toEqual(pinnedReads);
 });
 
 test('reject incomplete trees, links, ambiguous paths and oversized batches before downloading them', async () => {
