@@ -6,6 +6,7 @@ import registry from '../atlas/sources.json';
 import {paintOffsets} from '../workbench/paint.ts';
 import {sourcePatch} from '../workbench/patch.ts';
 import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, workspace} from '../src/index.ts';
+import {regionalSource} from '../src/regional.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city/coast/layout.ts';
 import {estuaryDrawings} from '../src/city/drawings.ts';
@@ -81,11 +82,31 @@ test('market stalls may share a unit but the hall requires the surveyed walk', (
   const bank = {side:-1,from:8,to:16,shops:[['1','Bakery','bread'],['1','Cafe','coffee']]};
   const hall = {schema:1,way:558731934,center:{x:4102.845,z:-2834.72},angle:.9369713418889021,level:3.5,name:'Market',
     aisles:[-70.7,0,70.7],banks:[bank],signs:{water:'Bay',street:'Street',market:'Market',port:'Port',city:'City'}};
-  expect(marketHall.safeParse(hall).success).toBe(true);
+  const bay = {folds:2,bands:[[0,2,0,0,1,1,0,0x315273]]};
+  const slots = ['bay',null,'bay','bay',null,'bay',null,'bay'];
+  const flags = {motifs:{bay},slots};
+  for (const input of [hall,{...hall,flags}])
+    expect(JSON.stringify(marketHall.parse(input))).toBe(JSON.stringify(input));
+  const validFlags = (flags:unknown) => marketHall.safeParse({...hall,flags}).success;
+  expect(validFlags({...flags,extra:true})).toBe(false);
+  expect(validFlags({slots})).toBe(false);
+  expect(validFlags({...flags,slots:slots.slice(1)})).toBe(false);
+  expect(validFlags({...flags,slots:slots.with(1,'missing')})).toBe(false);
+  expect(validFlags({motifs:{bay:{...bay,bands:[]}},slots})).toBe(false);
+  expect(validFlags({motifs:{bay,unused:{...bay,folds:3}},slots})).toBe(false);
   expect(marketHall.safeParse({...hall,banks:[bank,bank]}).success).toBe(false);
   expect(marketHall.safeParse({...hall,banks:[{...bank,from:62,to:76}]}).success).toBe(false);
   expect(marketHall.safeParse({...hall,banks:[{...bank,to:15}]}).success).toBe(false);
   const {region,map,home,pier} = sample();
+  const files: Record<string,unknown> = {
+    'region.json':region, 'districts/sample/places.json':[home,pier],
+    'districts/sample/city.json':{...map,layout:'layout.json'},
+    'districts/sample/layout.json':{marketHall:'market/hall.json'},
+    'districts/sample/market/hall.json':{...hall,flags:'study/flags.json'},
+    'districts/sample/study/flags.json':flags,
+  };
+  const source = regionalSource(path => new TextEncoder().encode(JSON.stringify(files[path])));
+  expect(source.city(map.id).layout).toEqual({marketHall:{...hall,flags}});
   const build = (walkFrame:string,marketHall?:unknown) => compileCity(region,map.id,
     {...map,key:'sf',walkFrame,layout:'layout.json'},[home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},marketHall});
   const v3 = 'sf/tangent-122.44w-37.77n-walk-v3';

@@ -365,6 +365,13 @@ distinct fascia and crown notes. Cancelled replacement kept the note;
 successful attachment removed it. Mock clipboard, no project reads for
 suggestions, no submission or public change.
 
+World dev.162: [Market Hall 1 flags](../../../docs/CITIES.md#site-layouts).
+Both strict checks, 13 registrations and 147 tests passed. Offline kit:
+original SF package unchanged, explicit solids matched the original mesh.
+Changing one motif and leaving one pole bare updated only downtown.
+Installed private Solo edit and rollback reopened offline. No new
+geography, access or publication.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

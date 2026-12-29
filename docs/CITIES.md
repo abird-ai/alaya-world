@@ -1476,6 +1476,7 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
     `overlooks`, `marquees`, `gateways`, `squares`, `rotundas`, `localHeights`, `fleet`.
   - Layout: `elevation`, `parkland`, `borders`, `marketHall`, `airport`, `shopfront`, each value in `shopfronts`, `coast`, `inland`, `marina`, `downtown`, `botanic`, `fort`, `lakeside`.
   - Airport: `atrium`, `fitout`; marina: `parkway`, `shoppes`; peninsula: `span`, `survey`, `terrain`; span: `toll`.
+  - Market hall: `flags` (dev.162).
   - Landmarks: `walls`, `buildings`. Legacy peninsula skyline: `buildings` (dev.71).
   - Only those slots and the region library models above load files.
     Each name starts with a lower-case
@@ -1758,6 +1759,17 @@ within `visibility` metres of the axis. No support, camera boxes or traffic.
   (+) or waterfront (−) exterior instead. Do not overlap banks on one
   side or span a cross-passage. Each `[unit,name,trade]` occupies one
   equal-width bay; unit labels may repeat.
+  - Dev.162: optional `flags: {motifs, slots}` inline or in one district
+    file. Use the [motif book](../src/city/streets/heraldry.ts) above,
+    exactly two folds per drawing. Each band is
+    `[first,end,topLeft,topRight,hemLeft,hemRight,lift,rgb]`: folds
+    [first,end), vertical fractions from top to hem, lift 0–0.02 m toward
+    local +Z and integer RGB. Eight slots in local X order
+    `[-17.45,-36,-64,-95,17.45,36,64,95]` m. Use a motif ID or `null`
+    for a bare pole. No change to the clock, poles or walking space.
+  - Omit the field for the original solid colours or older clients.
+    Earlier compilers reject it; earlier renderers still draw the solids.
+    Pair a flagged study with its supporting private Solo worker.
 - [Airport 1](../src/city/airport/layout.ts): give each hall’s complete directed
   SGC2 outlines and source heights, including overlaps. Keep both jambs
   outside the opening. The first cut supplies the walking floor; remaining

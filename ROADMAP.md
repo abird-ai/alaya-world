@@ -313,6 +313,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   in the private workspace. Open the original in Edit before choosing a project.
 - [x] Dev.161: [suggest a change without a project](docs/PREVIEW.md#suggest-a-change-without-a-project).
   Preview and copy a place-specific note. Sharing remains manual.
+- [x] Dev.162: select [Ferry Building façade flags](docs/CITIES.md#site-layouts)
+  on the surveyed San Francisco hall. Keep the poles and clock fixed.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

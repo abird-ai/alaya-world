@@ -103,6 +103,7 @@ export function regionalSource(read: (path: string) => Uint8Array) {
     components(fields(fields(layout).peninsula).span,'toll');
     components(fields(fields(layout).peninsula).skyline,'buildings');
     components(layout,'elevation','parkland','borders','service','marketHall');
+    components(fields(layout).marketHall,'flags');
     // Resolve both companions from the selected walk, never from a second
     // district or family path supplied by the city.
     let estate;
