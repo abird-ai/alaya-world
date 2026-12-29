@@ -3,7 +3,9 @@ import {buildDraft} from '../src/browser.ts';
 import {CourtError} from '../src/compiler.ts';
 import {sourceLimit} from '../src/regional.ts';
 import {sourcePatch} from './patch.ts';
-import {shapePreset} from './shape.ts';
+import {reviewedPaint} from './paint.ts';
+import {paintScope} from './proposal.ts';
+import {reviewedHeight, shapePreset} from './shape.ts';
 
 declare const __WORKSPACE__: boolean;
 
@@ -38,6 +40,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
     let mounted = false;
+    const highlights: string[] = [];
     const draft = await buildDraft(path => {
       const original = data.files.get(path);
       const edit = path !== 'region.json' && original ? data.edits.get(path) : undefined;
@@ -66,24 +69,43 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
       return bytes;
     }, data.district, data.kind, crypto.subtle ? undefined : pageDigest, __WORKSPACE__ ? layout => {
       // A consumed library alone doesn't identify the drawing on this mount.
-      if (!layout || !citySource || !library ||
-          JSON.parse(new TextDecoder().decode(citySource)).art?.details !== 'art/details.json') return;
-      const preset = shapePreset(folder + 'art/details.json', utf8.decode(library));
-      if (preset?.id === 'toll-canopy') {
+      if (!layout || !citySource || !library) return;
+      const city = JSON.parse(new TextDecoder().decode(citySource));
+      if (city.art?.details !== 'art/details.json') return;
+      const path = folder + 'art/details.json', after = utf8.decode(library);
+      const preset = shapePreset(path, after);
+      if (!preset || preset.region !== city.region) return;
+      if (preset.id === 'toll-canopy') {
         const span = layout.peninsula?.span;
         mounted = span?.place === 'sf-golden-gate-bridge' && span.toll?.booths.canopy === preset.id;
-      } else if (preset?.id === 'crest-lamp') {
+      } else if (preset.id === 'crest-lamp') {
         const run = layout.marina?.runs.find(r => r.way === layout.ways.barrage);
         mounted = !!run && 'detail' in run && run.detail.model === preset.id &&
           run.detail.mounts.reduce((count, row) => count + row.length, 0) === 20;
       }
+      const before = data.before?.get(path);
+      if (mounted && before && changes.has(path)) {
+        const height = reviewedHeight(preset, before, after);
+        if (height) highlights.push(height);
+      }
     } : undefined);
+    if (__WORKSPACE__ && draft.kind === 'city' && citySource) {
+      const path = folder + 'city.json', before = data.before?.get(path);
+      if (before && changes.has(path)) {
+        const paint = reviewedPaint(draft.region, path, before, utf8.decode(citySource));
+        if (paint) {
+          const scope = paintScope({region: draft.region, district: data.district, path, root: draft.root,
+            selection: paint.selection, colour: paint.after});
+          if (scope) highlights.unshift(paint.selection + ': ' + paint.before + ' → ' + paint.after + '. ' + scope);
+        }
+      }
+    }
     for (const path of data.edits.keys()) {
       if (!sources.has(path)) throw new CourtError('This build no longer uses ' + path + '. Check your edits.');
     }
     const paths = [...changes.keys()].sort();
     const patch = new Blob(paths.map(path => changes.get(path)!), {type: 'text/x-patch'});
-    self.postMessage({draft, inputs, sources, patch, paths, mounted, used}, {transfer: [draft.data.buffer]});
+    self.postMessage({draft, inputs, sources, patch, paths, mounted, used, highlights}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
       'Could not read this selection. Check permissions and choose the source again.'});

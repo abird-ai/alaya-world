@@ -1,12 +1,13 @@
 import {localAgent} from './assist.ts';
 import {agentBrief} from './brief.ts';
+import type {BuildResult} from './compile.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {folderSaves} from './folder-saves.ts';
 import {openGitHub, reviewLink, type Branch, type Pull} from './github.ts';
 import {compareLayout, type Comparison} from './incoming.ts';
 import {noteLimit, parseNote, type LayoutNote} from './note.ts';
 import {revisionStatus} from './revision.ts';
-import {reviewChanges} from './review.ts';
+import {prepareReview, reviewChanges} from './review.ts';
 import type {BuiltProject} from './replay.ts';
 import {soloViewer} from './viewer.ts';
 import {placeName, regions, repository, type Snapshot} from './sources.ts';
@@ -277,7 +278,9 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   }
   for (const event of ['input', 'change']) el('choices').addEventListener(event, refreshBase);
   const submit = el('submit'), submitTitle = submit.querySelector('summary')!;
-  const patchLink = el('sourcePatch'), defaultTitle = submitTitle.textContent, saveTitle = patchLink.textContent;
+  const patchLink = el('sourcePatch'), defaultTitle = 'Prepare for review', saveTitle = patchLink.textContent;
+  submitTitle.textContent = defaultTitle;
+  prepareReview(el('patchHelp'), review);
   function connect(next?: Project, note?: LayoutNote, review?: Comparison) {
     // Revision checks belong to the project, not to any one successful edit.
     revisionCheck?.abort();
@@ -452,9 +455,9 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     preview.comparison();
     preview.stop();
   }
-  function show(context: BuiltProject,
-    patch: Blob, originals: Map<string, string>, edits: Map<string, File>, used: Set<string>, bundle?: Blob, mounted = false) {
+  function show(context: BuiltProject, built: BuildResult, originals: Map<string, string>, bundle?: Blob) {
     const {region, district, root} = context;
+    const {patch, sources: edits, used, mounted, highlights} = built;
     if (bundle) {
       play.hidden = false;
       play.onclick = () => { stop(); preview.open(district, root, bundle); };
@@ -505,7 +508,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     const inputs = new Map<string, File>();
     if (project?.tree) for (const path of used) inputs.set(path, project.snapshot.index.get(path)!);
     checking = new AbortController();
-    review.append(reviewChanges({...context, inputs, changes, patch, signal: checking.signal,
+    review.append(reviewChanges({...context, inputs, changes, patch, highlights, signal: checking.signal,
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()}));
   }
   return {clear, stop, retire, show, preview, sync, readFolder, attaching, offerFailed, edit: actions.edit,

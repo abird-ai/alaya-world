@@ -13,6 +13,12 @@ function disclosure(title: string) {
   return details;
 }
 
+export function prepareReview(help: HTMLElement, review: HTMLElement) {
+  const instructions = disclosure('Apply the patch in a clean checkout');
+  instructions.append(help.querySelector('p')!, help.querySelector('code')!);
+  help.append(review, instructions);
+}
+
 function field(panel: HTMLElement, hint: HTMLElement, name: string, control: HTMLInputElement | HTMLTextAreaElement) {
   const label = document.createElement('label');
   label.htmlFor = control.id;
@@ -57,6 +63,7 @@ export function reviewerHandoff(layout: LayoutNote, current: () => boolean) {
 
 interface Review extends BuiltProject {
   patch: Blob;
+  highlights: string[];
   inputs: ReadonlyMap<string, File>;
   changes: ReadonlyMap<string, {before: string; after: File}>;
   repository?: string; revision?: string; tree?: string; source?: Pull | Branch; signal: AbortSignal;
@@ -272,7 +279,7 @@ function branchCheck(input: Review, id: string) {
       idle();
       status.textContent = 'Verified: the commit matches this patch.\n' +
         `Base: ${destination}:main @ ${revision}\nHead: ${ownerRepo}:${branch} @ ${head}\n` +
-        'Branches can move. Check both commits and the diff on GitHub. Copy the title and description manually. ' +
+        'Branches can move. Check both commits and the diff on GitHub. Paste your title and description there. ' +
         'Nothing is submitted or approved. This link expires in 60 seconds.';
       const expires = Date.now() + 60000;
       const expire = () => {
@@ -308,8 +315,27 @@ export function reviewChanges(input: Review): HTMLElement {
   const {region, district, paths, patch, repository, revision, root, upstream, branch, source, signal} = input;
   const id = 'review-' + ++nextReview;
   const panel = document.createElement('div');
+  const summary = document.createElement('section');
+  summary.id = 'editSummary';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Last successful build';
+  summary.append(heading);
+  const {highlights} = input;
+  const partial = highlights.length < paths.length;
+  for (const line of highlights) {
+    const item = document.createElement('p');
+    item.textContent = line;
+    summary.append(item);
+  }
+  if (partial) {
+    const more = document.createElement('p');
+    more.textContent = highlights.length ? 'Partial summary. Review the other changes in the patch.' :
+      'Review the exact changes in the patch. This edit has no automatic summary.';
+    summary.append(more);
+  }
   const warning = document.createElement('p');
-  warning.textContent = 'The patch includes nearby source lines. Check for private material before sharing it.';
+  warning.textContent = 'Check the patch for private material, including nearby source lines. Nothing has been submitted.';
+  if (!repository) warning.prepend('The patch starts from the files you opened, even after Save to folder. ');
   const view = disclosure(source ? 'View follow-up patch' : 'View exact source patch');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -344,7 +370,7 @@ export function reviewChanges(input: Review): HTMLElement {
   const prepare = disclosure(source ? 'Prepare follow-up notes' : 'Prepare a pull request description');
   const hint = document.createElement('p');
   hint.id = id + '-hint';
-  hint.textContent = 'Edit and copy the title and description before replacing or clearing the draft. Nothing is posted here.';
+  hint.textContent = 'Edit and copy this text before another build, Undo or clearing the draft. Nothing is posted here.';
   prepare.append(hint);
   const title = document.createElement('input');
   title.type = 'text';
@@ -355,8 +381,11 @@ export function reviewChanges(input: Review): HTMLElement {
   draft.id = id;
   draft.name = 'description';
   draft.rows = 12;
+  const lines = [...highlights];
+  if (partial) lines.push(highlights.length ? '[describe the other changes]' : '[describe what changed]');
   draft.value = `Place: ${region} / ${district}
-Change: [describe what changed]
+Changes:
+- ${lines.join('\n- ')}
 Motivation: [why this change matters]
 
 ${provenance}
@@ -367,9 +396,28 @@ Source files:
 - [ ] Credit: [authors and original sources]
 - [ ] Licence: [terms and permission to redistribute]
 - [ ] Testing: [what you checked, results and what remains unverified]`;
-  field(prepare, hint, source ? 'Follow-up title' : 'Pull request title', title);
-  field(prepare, hint, source ? 'Follow-up description' : 'Pull request description', draft);
-  panel.append(warning, view, origin, ...rebuildCheck(input, id));
+  const submit = document.querySelector<HTMLDetailsElement>('#submit')!;
+  for (const [name, control] of [['Title', title], ['Description', draft]] as const) {
+    const label = name.toLowerCase();
+    field(prepare, hint, (source ? 'Follow-up ' : 'Pull request ') + label, control);
+    const copy = document.createElement('button'), feedback = document.createElement('p');
+    copy.type = 'button';
+    copy.className = 'secondary';
+    copy.id = 'copy' + name;
+    copy.textContent = 'Copy ' + label;
+    feedback.setAttribute('role', 'status');
+    prepare.append(copy, feedback);
+    const reset = copyField(copy, control, feedback, text => !signal.aborted && prepare.isConnected &&
+      submit.open && prepare.open && control.value === text, name + ' copied.');
+    function retire() { reset(); feedback.textContent = ''; }
+    control.addEventListener('input', retire);
+    prepare.addEventListener('copy', retire);
+    copy.addEventListener('blur', reset);
+    for (const panel of [prepare, submit]) panel.addEventListener('toggle', () => {
+      if (!panel.open) retire();
+    }, {signal});
+  }
+  panel.append(summary, warning, view, origin, ...rebuildCheck(input, id));
   const pushed = source ? undefined : branchCheck(input, id);
   if (!source) panel.append(...updateCheck(input, id, pushed?.invalidate));
   panel.append(prepare);

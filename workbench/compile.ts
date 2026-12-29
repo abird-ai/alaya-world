@@ -16,6 +16,7 @@ export interface BuildResult {
   patch: Blob;
   paths: string[];
   mounted: boolean;
+  highlights: string[];
 }
 type Reply = BuildResult | {error: string} | {digest: Uint8Array<ArrayBuffer>};
 export class BuildSourceError extends Error {}

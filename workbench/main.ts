@@ -197,7 +197,8 @@ function changedParts(before: City['areas'], after: City['areas']) {
   const keys = new Set([...before.keys(), ...after.keys()]);
   return [...keys].filter(key => before.get(key)?.sha256 !== after.get(key)?.sha256);
 }
-function show({draft, patch: changes, paths, used}: BuildResult, district: string) {
+function show(built: BuildResult, district: string) {
+  const {draft, patch: changes, paths} = built;
   releaseDownloads();
   if (changes.size) {
     sourcePatch.href = URL.createObjectURL(changes);
@@ -272,7 +273,7 @@ function show({draft, patch: changes, paths, used}: BuildResult, district: strin
   const playable = orchard || draft.kind === 'city' && cityWalk(draft.region, draft.destination);
   workspace?.show({region: draft.region, root: draft.root, district, paths, upstream: region.repository, branch: region.branch,
     kind: draft.kind, destination: draft.destination, package: bundle},
-    changes, originals, edits, used, playable ? bundle : undefined, mounted);
+    built, originals, playable ? bundle : undefined);
   if (workspace && playable) {
     const candidate = {city: district, root: draft.root, file: bundle};
     if (!edits.size) baseline = candidate;

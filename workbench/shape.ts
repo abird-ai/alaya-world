@@ -68,5 +68,11 @@ export function shapePreset(path: string, text: string) {
     }
     return {value, label, source};
   });
-  return {id: preset.id, label: preset.label, help: preset.help, choices};
+  return {id: preset.id, region: preset.region, label: preset.label, help: preset.help, choices};
+}
+
+// Both complete sources must match the choices for the verified mount.
+export function reviewedHeight(preset: NonNullable<ReturnType<typeof shapePreset>>, before: string, after: string) {
+  const from = preset.choices.find(c => c.source === before), to = preset.choices.find(c => c.source === after);
+  if (from && to && from !== to) return preset.label + ': ' + from.label + ' → ' + to.label + '. ' + preset.help;
 }

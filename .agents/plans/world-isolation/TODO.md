@@ -296,6 +296,13 @@ Apply for the Barrage lamps. The dev.151 editor still shared paint with
 the new companion. Absent and unknown headers (simulated) kept manual
 height review and same-session paint. No model or provider.
 
+World dev.153: [prepare for review](../../../docs/PREVIEW.md#check-the-base-and-prepare-a-pr).
+Both type checks, 13 registrations and 131 tests passed. Offline Chromium:
+combined SG bench paint and lamp height, partial summary for mixed edits,
+explicit copies, denial and retired replies with a stub clipboard.
+375 px simulated SF PR: the follow-up started at the pinned paint;
+private description stayed out of the public note.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

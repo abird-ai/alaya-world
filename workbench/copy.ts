@@ -1,6 +1,6 @@
 // Check the reviewed text again after a browser permission prompt. A retired
 // field must not take focus or report success for the next review.
-export function copyField(button: HTMLButtonElement, field: HTMLTextAreaElement, status: HTMLElement,
+export function copyField(button: HTMLButtonElement, field: HTMLInputElement | HTMLTextAreaElement, status: HTMLElement,
   current: (text: string) => boolean, success: string) {
   let latest = 0;
   field.addEventListener('copy', event => {

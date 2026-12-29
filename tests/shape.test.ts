@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test';
 import {orchardPaintOffsets} from '../workbench/paint.ts';
-import {shapePreset} from '../workbench/shape.ts';
+import {reviewedHeight, shapePreset} from '../workbench/shape.ts';
 
 const sf = 'districts/san-francisco/art/details.json';
 const sg = 'districts/singapore/art/details.json';
@@ -77,6 +77,17 @@ test('the lamp moves three linked seam coordinates together, not the top or anot
     {value: '3.45', label: '23 cm', source: narrow}, {value: '2.95', label: '73 cm', source: wide},
   ]);
   expect(shapePreset(sg, wide)?.choices[0].source).toBe(narrow);
+});
+
+test('height summaries require the whole source change and describe visible height, not seam coordinates', () => {
+  const narrow = lamp('3.45'), wide = lamp('2.95'), lights = shapePreset(sg, wide)!;
+  expect(reviewedHeight(lights, narrow, wide)).toMatch(/23 cm → 73 cm.*all 20 lamps/);
+  expect(reviewedHeight(lights, wide, narrow)).toContain('73 cm → 23 cm');
+  expect(reviewedHeight(lights, narrow, narrow)).toBeUndefined();
+  expect(reviewedHeight(lights, narrow + '\n', wide)).toBeUndefined();
+  expect(reviewedHeight(lights, narrow, wide.replace('pier', 'shore'))).toBeUndefined();
+  const low = canopy('1.63'), high = canopy('2.43');
+  expect(reviewedHeight(shapePreset(sf, low)!, low, high)).toContain('27 cm → 107 cm');
 });
 
 test('unknown drawings, duplicate keys and nonliteral or mismatched coordinates have no shortcut', () => {

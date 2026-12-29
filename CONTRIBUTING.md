@@ -51,7 +51,8 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    named paint or the other lamp or canopy height. **Accept and stage**
    changes only the editor, not Git. Choose **Apply colour** or **Apply
    shape** to build it.
-4. Under **Submit for review**, download the last successful edits as a
+4. Under **Prepare for review** (**Submit for review** in portable builds),
+   download the last successful edits as a
    [patch](docs/PREVIEW.md#save-a-source-patch) or individual files. With
    **Open folder**, you can instead choose **Save to folder** for each file.
    Undo doesn't reverse a save. If a file changes on disk,
@@ -59,8 +60,10 @@ in the private workspace. Save its source locally; it isn't a regional PR.
 5. Inspect the exact patch. For public GitHub projects, [rebuild from
    clean sources](docs/PREVIEW.md#check-the-base-and-prepare-a-pr) at the
    pinned revision. **Check for updates** compares commit IDs, not
-   mergeability. Copy the PR title and description before replacing the
-   draft. Nothing is posted. Check the diff on disk and rebuild.
+   mergeability. Check the suggested summary against the patch, add
+   motivation, credits, licence and tests. **Copy title** and **Copy
+   description** before another build. Nothing is posted. Check the
+   diff on disk and rebuild.
    Commit source, not the compiled download. If you push a public topic
    branch, [check it against your patch](docs/PREVIEW.md#check-a-pushed-branch).
    Compare with regional `main` and open the PR yourself. If you lack access,

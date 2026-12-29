@@ -292,6 +292,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Stage only the other validated preset, then apply separately.
 - [x] Dev.152: [ask a local MCP agent](docs/SDK_MCP.md#private-paint-companion)
   for the same height choice. Paint-only pairings still work.
+- [x] Dev.153: [summarize supported paint and height changes](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
+  and copy the edited PR title or description separately.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

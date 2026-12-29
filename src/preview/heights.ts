@@ -1,13 +1,13 @@
 export const canopy = {
   region: 'earth/us', district: 'san-francisco',
   id: 'toll-canopy', place: 'sf-golden-gate-bridge', label: 'Toll canopy crown',
-  help: 'Change the height of the oxide crown above the Golden Gate toll plaza.',
+  help: 'The oxide crown sits above the Golden Gate toll plaza.',
   options: [['1.63', '27 cm'], ['2.43', '107 cm']],
 };
 const lamp = {
   region: 'earth/sg', district: 'singapore',
   id: 'crest-lamp', place: 'marina-barrage', label: 'Crest lamp light band',
-  help: 'Change the light band on all 20 lamps at Marina Barrage without moving their tops.',
+  help: 'This drawing sets the light band on all 20 lamps at Marina Barrage. Its upper edge stays fixed within the drawing.',
   options: [['3.45', '23 cm'], ['2.95', '73 cm']],
 };
 

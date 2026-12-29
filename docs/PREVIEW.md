@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.152 checkout,
+**Local only, not public Build.** Use a trusted World dev.153 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -452,10 +452,17 @@ edit yourself.
 
 ### Check the base and prepare a PR
 
-After a folder or repository edit builds, open **Submit for review** →
-**View exact source patch**. For a branch or PR, use the review section
-for your edits → **View follow-up patch**. Both show the
-[downloadable diff](#save-a-source-patch).
+After a folder or repository edit builds, choose **Prepare for review**.
+For a branch or PR, review your edits to the pinned head, not changes
+already on that branch.
+
+**Last successful build** (dev.153) explains a single Promontory or
+Golden Gate plaza paint change per city file and an exact lamp or canopy
+height change per mounted drawing file. It can show both. Mixed edits in
+one file get no automatic description for that file. A partial summary
+means there's more to check. Open **View exact source patch** or **View
+follow-up patch** for the full [downloadable diff](#save-a-source-patch).
+Check nearby source lines for private material.
 
 For a [public GitHub project](#public-github-source), choose **Rebuild
 from clean sources** (dev.140). Build reads the original commit and tree
@@ -479,12 +486,14 @@ fork, its default branch. This metadata check doesn't refetch files, change
 the draft or write to GitHub. Retry `unknown`. For `different`, compare the
 changes before sharing; a different commit alone doesn't mean a conflict.
 
-**Prepare a pull request description** lists the build root, paths and
-GitHub repository and commit when known. Edit the description (and in
-dev.134, the title too). Confirm the base, add credits, licence and checks,
-then copy the text before replacing or clearing the draft. **Compare your branch on
-GitHub** opens the upstream compare page. The workspace doesn't send the
-patch, post the text or open a PR for you.
+**Prepare a pull request description** or **Prepare follow-up notes**
+starts with those changes, the build root, paths and any known GitHub
+revision. Edit the title and description. Explain why, fill in missing
+changes, credit sources and record the licence and checks. **Copy title**
+and **Copy description** copy only their respective fields. If denied,
+select and copy manually. Copy before rebuilding, undoing, replacing
+or clearing the draft. **Compare your branch on GitHub** opens the upstream
+compare page. Build doesn't send the patch, post the text or open a PR.
 
 ### Check a pushed branch
 
@@ -494,7 +503,7 @@ your own Git tools to apply it to a clean copy, test it, then commit and
 push **one** topic commit to the public repository or a direct public
 fork with the same repository name. Never push directly to `main`.
 
-1. Choose **Submit for review → Verify a pushed branch**. Enter the
+1. Choose **Prepare for review → Verify a pushed branch**. Enter the
    public `owner/repo` and topic branch. **Verify branch** reads public
    metadata and the changed files, not your credentials or private files.
 2. Build checks both branch tips, parentage, the complete trees and exact
@@ -583,8 +592,9 @@ preview access or change what the game publishes.
 
 ## Save a source patch
 
-After a successful edit in a dev.133 folder or GitHub project, choose
-**Submit for review** → **Save edits as a Git patch**. One patch covers
+After a successful folder or GitHub edit, choose **Prepare for review**
+(**Submit for review** in older or portable builds) → **Save edits as a
+Git patch**. One patch covers
 all changed inputs used by this build, relative to the original snapshot,
 even after a folder save. It excludes the manifest and compiled package.
 Unchanged inputs, loose files and the fictional starter don't produce a patch.
