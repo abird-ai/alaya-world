@@ -10,13 +10,22 @@ See [preview](PREVIEW.md) and [roadmap](../ROADMAP.md).
 
 Optional dev.134 loopback workflow, separate from court control and public
 Build. Use a matching [private workspace](PREVIEW.md#open-a-private-workspace)
-with `--assist http://127.0.0.1:4292`. Configure your own local MCP client
-to launch this dedicated **stdio** process from outside all repositories,
-with a minimal environment. Use the editor origin (not Solo) and companion
-port. Don't add `--workspace` or `--preview`.
+with `--assist http://127.0.0.1:4292`. Only the editor contacts this
+port. It is **not** an MCP endpoint.
+
+In dev.147 choose **Set up my AI assistant (MCP)** below the city buttons
+or by the pairing code after **Preview prompt**. **Copy launch template**
+gives you the command and arguments for this editor origin and companion
+port, not a complete client configuration. Replace the example CLI path
+with your trusted local World CLI. Check the editor origin after each
+restart. Opening or copying the template doesn't start or pair anything.
+
+Configure your own local MCP client to launch this dedicated **stdio**
+process from outside all repositories, with a minimal environment.
+Use Bun 1.4.5. Don't add `--workspace` or `--preview`. Example:
 
 ```sh
-bun --no-env-file --no-install /absolute/path/to/src/cli.ts mcp --assist http://127.0.0.1:4290 4292
+bun --no-env-file --no-install /absolute/path/to/alaya-world/src/cli.ts mcp --assist http://127.0.0.1:4290 4292
 ```
 
 - Before launch, generate 16 fresh random bytes locally and encode them as
@@ -35,7 +44,10 @@ bun --no-env-file --no-install /absolute/path/to/src/cli.ts mcp --assist http://
   sharing. Changing the option retires the request, not text already read.
   Neither tool applies the change, reads project files or controls Solo.
   The editor's optional local scene image is never part of `build-paint:1`.
-  If pairing fails, use the manual prompt instead.
+  To pair again after disconnect or expiry, restart the companion with a
+  fresh code. Stop the companion in your client when done. If your client
+  can't supply the code privately or pairing fails, use the manual prompt
+  instead.
 - You're responsible for your agent's privileges, costs and data-sharing
   policy. Your agent may forward the request beyond loopback. This describes
   the local protocol, not a verified provider or model-vision integration.

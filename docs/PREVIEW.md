@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.146 checkout,
+**Local only, not public Build.** Use a trusted World dev.147 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -92,8 +92,11 @@ approved Zürich edition. The flag doesn't supply city data.
 
 For the optional dev.134 [agent handoff](#prepare-a-brief-and-review),
 append `--assist http://127.0.0.1:4292` last, after `--zurich` if used.
-Reserve this third loopback port for the companion. Omit `--assist` for
-manual copy and paste.
+Reserve this third loopback port for the companion. Choose **Set up my
+AI assistant (MCP)** under the city buttons for your [local client's
+launch template](SDK_MCP.md#private-paint-companion). This neither starts
+the client nor grants access to a model. Manual copy and paste works
+with or without `--assist`.
 
 Open the editor URL directly in a fresh Chromium tab without a service
 worker, not as a file or iframe. Without the private host, use the

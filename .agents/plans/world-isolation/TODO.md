@@ -252,6 +252,13 @@ Moving refs, silent field changes and expiry retired the note. At 375 px,
 a simulated PR excluded private edits and prompts. Manual copy after denial
 and late permission replies passed. No submission or independent approval.
 
+World dev.147: [optional client setup](../../../docs/SDK_MCP.md#private-paint-companion).
+Both type checks, 13 registrations, 119 tests and four profiles passed.
+375 px Chromium: copied the editor-specific launch template with a mock
+clipboard. A local stdio client used the checked arguments and trusted
+CLI path. No requests before pairing, no sharing until asked. Withdrawal,
+manual takeover, Apply and Undo passed. No provider or public activation.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

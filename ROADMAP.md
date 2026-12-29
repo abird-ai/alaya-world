@@ -277,6 +277,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.146: [pass one layout to a reviewer](docs/PREVIEW.md#share-with-a-reviewer).
   Copy its public branch or PR link, exact commit IDs and expected build
   roots. Reopen and compare in an independent workspace. No publication.
+- [x] Dev.147: [set up a local paint assistant](docs/SDK_MCP.md#private-paint-companion)
+  from the city chooser or a reviewed prompt. Copy a secret-free stdio
+  template. Pair and share separately. No provider connection included.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

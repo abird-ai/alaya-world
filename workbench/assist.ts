@@ -1,4 +1,55 @@
+import {copyField} from './copy.ts';
 import {boundedBytes} from './response.ts';
+
+// The MCP client launches stdio. Only the browser talks to the companion port.
+function agentSetup(origin: string) {
+  const setup = document.createElement('details'), summary = document.createElement('summary');
+  setup.id = 'agentSetup';
+  summary.textContent = 'Set up my AI assistant (MCP)';
+  setup.append(summary);
+  function explain(text: string) {
+    const p = document.createElement('p');
+    p.textContent = text;
+    setup.append(p);
+  }
+  explain('Get one paint suggestion at a time. You decide whether to apply it. No MCP client? Copy a prompt instead.');
+  explain('In your local MCP client, add a stdio server. Replace the example path with your trusted World CLI. Refresh the template each time you start Build.');
+  const field = document.createElement('textarea'), label = document.createElement('label');
+  label.htmlFor = field.id = 'agentRecipe';
+  label.textContent = 'Launch template for this workspace';
+  field.readOnly = true;
+  field.rows = 12;
+  field.autocomplete = 'off';
+  field.translate = field.spellcheck = false;
+  const recipe = field.value = JSON.stringify({command: 'bun', args: [
+    '--no-env-file', '--no-install', '/absolute/path/to/alaya-world/src/cli.ts',
+    'mcp', '--assist', location.origin, new URL(origin).port,
+  ]}, null, 2);
+  const copy = document.createElement('button'), status = document.createElement('p');
+  copy.type = 'button';
+  copy.id = 'copyAgentRecipe';
+  copy.className = 'secondary';
+  copy.textContent = 'Copy launch template';
+  status.setAttribute('role', 'status');
+  setup.append(label, field, copy, status);
+  explain('In Singapore or San Francisco, edit a named paint. Open “Use my agent or copy a prompt”, describe your change and choose “Preview prompt”.');
+  explain('Start the companion outside your projects with a minimal environment. Set ALAYA_WORLD_PAIR only for that process: 16 random bytes as 32 lowercase hex digits. Never save the code or send it to your assistant.');
+  explain('Within 3 minutes, enter the code here and choose “Pair agent”. To pair again, restart the companion with a fresh code.');
+  explain('“Share this request” sends only the fields shown. Your assistant may forward them to a provider and incur charges.');
+  const cancel = copyField(copy, field, status, text =>
+    setup.open && field.checkVisibility() && field.value === recipe && text === recipe, 'Launch template copied.');
+  function clear() { cancel(); status.textContent = ''; }
+  setup.ontoggle = () => { if (!setup.open) clear(); };
+  const home = document.querySelector<HTMLElement>('#play')!;
+  function move(pairing?: HTMLElement) {
+    if ((pairing ?? home) === setup.parentElement) return;
+    clear();
+    setup.open = false;
+    if (pairing) pairing.prepend(setup); else home.append(setup);
+  }
+  move();
+  return {move, summary};
+}
 
 // Only the workspace built with --assist can reach this one companion.
 // The session stays in this tab; the agent receives no project identifier.
@@ -6,9 +57,10 @@ export function localAgent(origin: string, report: (message: string) => void) {
   let session = '', expiry: number;
   let pending: AbortController | undefined;
   let requestId = '';
+  const setup = agentSetup(origin);
   const panel = document.createElement('section');
   const help = document.createElement('p');
-  help.textContent = `Use your own MCP agent at ${origin}. Only share the request below. Your agent’s provider and charges still apply. Never enter an API key.`;
+  help.textContent = `Local paint companion: ${origin}. Check the request below. Your agent’s provider and charges still apply. Never enter an API key.`;
   const pairing = document.createElement('div');
   const label = document.createElement('label');
   const code = document.createElement('input');
@@ -70,6 +122,7 @@ export function localAgent(origin: string, report: (message: string) => void) {
     cancel();
     payload.textContent = '';
     panel.remove();
+    setup.move();
   }
   function close() {
     window.clearTimeout(expiry);
@@ -80,7 +133,7 @@ export function localAgent(origin: string, report: (message: string) => void) {
   function end(message: string) {
     // A pasted reply or a staged colour belongs to the contributor, not the connection.
     close();
-    report(message + ' Pair again with a fresh code to share another request.');
+    report(message + ' Restart the companion with a fresh code to pair again.');
   }
   disconnect.onclick = () => end('Agent disconnected.');
   window.addEventListener('pagehide', close);
@@ -120,13 +173,14 @@ export function localAgent(origin: string, report: (message: string) => void) {
     } catch {
       if (pending !== task) return;
       pending = undefined;
-      sync('Could not pair. Check your local companion and use a fresh code, or copy the prompt instead.');
+      sync('Could not pair. Check the editor address and port. Restart the companion with a fresh code or copy the prompt instead.');
       code.focus();
     } finally { clearTimeout(timer); }
   };
   function preview(id: string, intent: string, selection: string, before: string,
     current: () => boolean, receive: (after: string) => void) {
     reset();
+    if (!session) setup.move(pairing);
     requestId = id;
     const brief = {requestId: id, intent, selection, before};
     const text = payload.textContent = JSON.stringify(brief, null, 2);
@@ -135,7 +189,7 @@ export function localAgent(origin: string, report: (message: string) => void) {
       if (!session) {
         pending?.abort();
         pending = undefined;
-        sync('Pairing cancelled. Try a fresh code.');
+        sync('Pairing cancelled. Restart the companion with a fresh code to try again.');
         code.focus();
         return;
       }
@@ -167,6 +221,6 @@ export function localAgent(origin: string, report: (message: string) => void) {
     };
     return panel;
   }
-  function focus() { (session ? send : code).focus(); }
+  function focus() { (session ? send : setup.summary).focus(); }
   return {preview, focus, reset, close, disconnect};
 }
