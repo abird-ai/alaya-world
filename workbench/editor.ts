@@ -19,7 +19,8 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   const slot = document.querySelector<HTMLSelectElement>('#slot')!;
   const swatch = document.querySelector<HTMLLabelElement>('#swatch')!;
   const colour = document.querySelector<HTMLInputElement>('#colour')!;
-  let revision = 0, path = '', crlf = false;
+  let revision = 0, path = '', bom = '';
+  let endings: string[] = [];
   let groups = new Map<string, Map<string, number>>();
   let start = -1;
   function clearPaints() {
@@ -37,7 +38,8 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
     panel.hidden = finder.hidden = true;
     drawing.replaceChildren();
     edit.hidden = false;
-    source.value = path = '';
+    source.value = path = bom = '';
+    endings = [];
   }
   function reveal(start: number, length: number, focus = true) {
     // Selection alone doesn't scroll a textarea in Chromium. Measure the
@@ -77,15 +79,17 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   }
   palette.onchange = () => pickPalette();
   slot.onchange = pickSlot;
-  async function open(key: string, file: File) {
+  async function open(key: string, file: File | string) {
     const request = ++revision;
     try {
-      if (file.size > sourceLimit) throw Error();
-      const text = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer());
+      const text = typeof file === 'string' ? file :
+        new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(await file.arrayBuffer());
       if (request !== revision) return;
       path = key;
-      crlf = text.includes('\r\n');
-      source.value = text;
+      // The textarea normalizes line breaks. Don't turn a repaint into a file rewrite.
+      bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
+      endings = text.match(/\r\n?|\n/g) ?? [];
+      source.value = text.slice(bom.length);
       panel.hidden = false;
       edit.hidden = true;
       if (path.endsWith('/art/details.json')) {
@@ -136,7 +140,9 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   source.oninput = clearPaints;
   apply.onclick = () => {
     if (!path) return;
-    const file = new File([crlf ? source.value.replaceAll('\n', '\r\n') : source.value], path.split('/').pop()!);
+    let line = 0;
+    const text = source.value.replaceAll('\n', () => endings[line++] ?? endings[0] ?? '\n');
+    const file = new File([bom, text], path.split('/').pop()!);
     if (file.size > sourceLimit) return report('Source exceeds 64 KiB. Shorten it before building.');
     build(file);
   };

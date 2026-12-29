@@ -227,6 +227,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.131: choose named palette colours in the local editor, including
   individual swatches. Compare the compiled changes in Solo. The public
   CLI reproduced both saved city edits offline.
+- [x] Dev.132: save [one Git patch](docs/PREVIEW.md#save-a-source-patch)
+  for the successful edits in a regional folder. Local download only.
+  Keep individual files available for loose inputs and manual review.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

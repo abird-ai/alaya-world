@@ -2,11 +2,13 @@ import {z} from 'zod';
 import {buildDraft} from '../src/browser.ts';
 import {CourtError} from '../src/compiler.ts';
 import {sourceLimit} from '../src/regional.ts';
+import {sourcePatch} from './patch.ts';
 
 z.config({jitless: true});
 export interface Selection {
   files: Map<string, File>;
   edits: Map<string, File>;
+  before?: Map<string, string>;
   district: string;
   kind: 'court' | 'city';
 }
@@ -26,9 +28,9 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const reader = new FileReaderSync();
     // Bound total decoded inputs, including repeated references.
     let remaining = 4 * 1024 * 1024;
-    const inputs = new Set<string>(), sources = new Map<string, File>();
+    const inputs = new Map<string, string>(), sources = new Map<string, File>(), changes = new Map<string, string>();
+    const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
     const draft = await buildDraft(path => {
-      if (path !== 'region.json') inputs.add(path);
       const original = data.files.get(path);
       const edit = path !== 'region.json' && original ? data.edits.get(path) : undefined;
       const file = edit ?? original;
@@ -36,14 +38,24 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
         throw new CourtError('Missing or oversized input: ' + path);
       const bytes = new Uint8Array(reader.readAsArrayBuffer(file));
       if (bytes.length !== file.size) throw new CourtError('File changed. Choose the source again.');
-      // Save the exact bytes compiled, not a handle to a replacement on disk.
-      if (edit) sources.set(path, new File([bytes], path.split('/').pop()!));
+      // Capture originals during the unedited build. Never reopen files on
+      // disk to make a patch, or include the manifest or unused neighbours.
+      if (!data.edits.size && path !== 'region.json') inputs.set(path, utf8.decode(bytes));
+      if (edit && !sources.has(path)) {
+        sources.set(path, new File([bytes], path.split('/').pop()!));
+        if (data.before) {
+          const before = data.before.get(path);
+          if (before === undefined) throw new CourtError('Build the original before editing ' + path);
+          changes.set(path, sourcePatch(path, before, utf8.decode(bytes)));
+        }
+      }
       return bytes;
     }, data.district, data.kind, crypto.subtle ? undefined : pageDigest);
     for (const path of data.edits.keys()) {
       if (!sources.has(path)) throw new CourtError('This build no longer uses ' + path + '. Check your edits.');
     }
-    self.postMessage({draft, inputs: [...inputs].sort(), sources}, {transfer: [draft.data.buffer]});
+    const patch = new Blob([...changes.keys()].sort().map(path => changes.get(path)!), {type: 'text/x-patch'});
+    self.postMessage({draft, inputs, sources, patch}, {transfer: [draft.data.buffer]});
   } catch (error) {
     self.postMessage({error: error instanceof CourtError ? error.message.slice(0, 240) :
       'Could not read this selection. Check permissions and choose the source again.'});

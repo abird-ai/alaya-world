@@ -26,6 +26,8 @@ const undo = document.querySelector<HTMLButtonElement>('#undo')!;
 const undoFile = document.querySelector<HTMLButtonElement>('#undoFile')!;
 const submit = document.querySelector<HTMLDetailsElement>('#submit')!;
 const sourceFiles = document.querySelector<HTMLElement>('#sourceFiles')!;
+const sourcePatch = document.querySelector<HTMLAnchorElement>('#sourcePatch')!;
+const patchHelp = document.querySelector<HTMLElement>('#patchHelp')!;
 const combineLabel = document.querySelector<HTMLLabelElement>('#combineLabel')!;
 const combine = document.querySelector<HTMLInputElement>('#combine')!;
 const compare = document.querySelector<HTMLAnchorElement>('#compare')!;
@@ -34,6 +36,7 @@ const controls = [build, patch, part, undoFile, undo, combine, ...editor.control
 if (__CITY_PREVIEW__) cityPreview.href = __CITY_PREVIEW__ + '/?solo=1';
 let snapshot: Snapshot | undefined;
 let edits = new Map<string, File>();
+let originals = new Map<string, string>();
 let generation = 0;
 type City = Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'areas'>;
 let previous: City | undefined;
@@ -52,12 +55,13 @@ function stop() {
   for (const control of controls) control.disabled = false;
 }
 function releaseDownloads() {
-  for (const link of [download, ...sourceFiles.querySelectorAll('a')]) {
+  for (const link of [download, sourcePatch, ...sourceFiles.querySelectorAll('a')]) {
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
     link.removeAttribute('download');
   }
   sourceFiles.replaceChildren();
+  patchHelp.hidden = true;
   submit.open = false;
   compare.removeAttribute('href');
 }
@@ -68,17 +72,20 @@ function reset() {
   refreshCountry();
   selection.replaceChildren();
   clearReplacement();
-  choices.hidden = clear.hidden = result.hidden = true;
+  choices.hidden = clear.hidden = true;
   status.textContent = '';
-  releaseDownloads();
-  for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
 }
 function changedParts(before: City['areas'], after: City['areas']) {
   const keys = new Set([...before.keys(), ...after.keys()]);
   return [...keys].filter(key => before.get(key)?.sha256 !== after.get(key)?.sha256);
 }
-function show(draft: Draft) {
+function show(draft: Draft, changes: Blob, district: string) {
   releaseDownloads();
+  if (changes.size) {
+    sourcePatch.href = URL.createObjectURL(changes);
+    sourcePatch.download = district + '.patch';
+    patchHelp.hidden = false;
+  }
   const region = snapshot!.region;
   compare.href = region.repository + '/compare';
   for (const [path, file] of edits) {
@@ -180,8 +187,12 @@ function refreshLinks() {
     'https://github.com/abird-ai/alaya-world/issues/new?title=' + encodeURIComponent(title);
 }
 function clearReplacement() {
+  releaseDownloads();
+  result.hidden = true;
+  for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
   editor.close();
   edits.clear();
+  originals.clear();
   original = undefined;
   combine.checked = false;
   combineLabel.hidden = undo.hidden = true;
@@ -254,7 +265,7 @@ function compile(action?: File | 'undo-file') {
     const worker = active = new Worker(workerURL);
     worker.onmessageerror = () => { if (worker === active) fail('Could not read the build. Try the CLI instead.'); };
     worker.onmessage = async ({data, ports}: MessageEvent<
-      {draft: Draft; inputs: string[]; sources: Map<string, File>} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
+      {draft: Draft; inputs: Map<string, string>; sources: Map<string, File>; patch: Blob} | {error: string} | {digest: Uint8Array<ArrayBuffer>}
     >) => {
       if (worker !== active) return;
       if ('digest' in data) {
@@ -276,9 +287,10 @@ function compile(action?: File | 'undo-file') {
       if (!action || restore) editor.close();
       if (!action) {
         combine.checked = false;
-        part.replaceChildren(...data.inputs.map(path => new Option(path, path)));
+        originals = data.inputs;
+        part.replaceChildren(...[...originals.keys()].sort().map(path => new Option(path, path)));
         const primary = 'districts/' + entry.district + '/' + entry.kind + '.json';
-        if (data.inputs.includes(primary)) part.value = primary;
+        if (originals.has(primary)) part.value = primary;
         replace.hidden = false;
       }
       const dir = 'districts/' + entry.district + '/';
@@ -291,12 +303,14 @@ function compile(action?: File | 'undo-file') {
       undo.hidden = !edits.size;
       undo.textContent = edits.size > 1 ? 'Undo all edits' : 'Undo edit';
       combineLabel.hidden = data.draft.kind !== 'city' || !edits.size;
-      show(data.draft);
+      show(data.draft, data.patch, entry.district);
       if ((!action || restore) && replace.open && document.activeElement === document.body) part.focus();
     };
     worker.onerror = () => { if (worker === active) fail('Could not start the compiler. Try the CLI instead.'); };
     timer = window.setTimeout(() => fail('Build timed out. Check the source or use the CLI.'), 30000);
-    worker.postMessage({...entry, files: snapshot.index, edits: next} satisfies Selection);
+    // Loose inputs have inferred names, not paths in a repository.
+    const before = snapshot.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
+    worker.postMessage({...entry, files: snapshot.index, edits: next, before} satisfies Selection);
   } catch { fail('Cannot open this snapshot. Try the CLI instead.'); }
 }
 for (const region of regions) country.add(new Option(region.name, region.id));
@@ -335,8 +349,8 @@ build.onclick = () => compile();
 part.onchange = () => { editor.close(); refreshUndo(); };
 undoFile.onclick = () => compile('undo-file');
 editor.edit.onclick = () => {
-  const file = edits.get(part.value) ?? snapshot?.index.get(part.value);
-  if (file) void editor.open(part.value, file);
+  const file = edits.get(part.value) ?? originals.get(part.value);
+  if (file !== undefined) void editor.open(part.value, file);
 };
 undo.onclick = () => compile();
 patch.onchange = () => {

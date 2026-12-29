@@ -3,6 +3,8 @@ export interface SourceIndex<F> {
   districts: {district: string; kind: 'court' | 'city'}[];
 }
 
+export const sourcePath = /^(?:districts|library)\/[a-z][a-z0-9-]{0,47}\/(?:[a-z][a-z0-9-]{0,47}\/)?[a-z][a-z0-9-]{0,47}\.(?:geo)?json$/;
+
 // Index relative paths, not checkout names. Read only the manifest here;
 // the worker opens the selected district's declared data dependencies.
 export function folderIndex<F extends {webkitRelativePath: string}>(files: ArrayLike<F>): SourceIndex<F> {
@@ -14,8 +16,7 @@ export function folderIndex<F extends {webkitRelativePath: string}>(files: Array
     const file = files[i], name = file.webkitRelativePath;
     if (!name.startsWith(root + '/')) throw new Error('Choose one regional folder at a time.');
     const path = name.slice(root.length + 1);
-    if (path !== 'region.json' &&
-        !/^(?:districts|library)\/[a-z][a-z0-9-]{0,47}\/(?:[a-z][a-z0-9-]{0,47}\/)?[a-z][a-z0-9-]{0,47}\.(?:geo)?json$/.test(path)) continue;
+    if (path !== 'region.json' && !sourcePath.test(path)) continue;
     if (index.has(path)) throw new Error('Duplicate source path: ' + path);
     index.set(path, file);
     const entry = /^districts\/([^/]+)\/(city|court)\.json$/.exec(path);

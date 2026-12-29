@@ -134,6 +134,14 @@ to the original literals. Three edits per city, including one indexed
 colour, matched the Solo comparison and independent dev.122 rebuilds.
 Both type checks, registry and 76 tests passed. Public Build stays dev.125.
 
+World dev.132: [folder edits as a Git patch](../../../docs/PREVIEW.md#save-a-source-patch).
+Offline Chromium: keyboard download, replacement failure, partial undo,
+cancellation, source switch and clear. Six patches against original
+Singapore and US copies applied and reversed exactly. The public dev.122
+CLI matched all six packages offline. Promontory matched the proposed
+source and pinned compiler independently. Both type checks, registry
+and 78 tests passed. No submission, new SDK or public activation.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

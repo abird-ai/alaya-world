@@ -54,6 +54,7 @@ button:disabled{opacity:.6}
 #combine{accent-color:var(--ink);width:1.2rem;height:1.2rem;flex:none}
 #sourceFiles a{display:block;overflow-wrap:anywhere;font-size:.9rem}
 #submit{margin-top:1.2em}
+#patchHelp :is(a,p,code){font-size:1rem}
 #submit a:not(.action){display:inline-block;padding:.7em 0}
 #build,.action{margin-top:.9rem}
 #clear{background:none;color:var(--soft);padding:.6rem 0;text-decoration:underline}
@@ -120,7 +121,7 @@ pre{font-size:.77rem}
       <input type="file" id="patch" accept=".json,.geojson" aria-describedby="temporary">
       <label class="action secondary" for="patch">Use a replacement file</label>
       <button type="button" id="undoFile" class="secondary" hidden>Undo this file only</button>
-      <p id="temporary">Edits leave your files untouched. Build draft restores the originals.</p>
+      <p id="temporary">Edits leave your files untouched. Save them before changing source or district. Build draft restores the originals.</p>
       <div id="editor" hidden>
         <div id="paints" class="pickers" hidden>
           <div><label for="palette">Palette</label><select id="palette"></select></div>
@@ -155,8 +156,14 @@ pre{font-size:.77rem}
     <a id="guest" href="https://alaya-guest.pvl.workers.dev/sanctuary?solo=1&amp;guest=1" target="_blank" rel="noopener noreferrer">Open Promontory preview ↗</a>
     <details id="submit">
       <summary>Submit for review</summary>
+      <div id="patchHelp" hidden>
+        <a class="action" id="sourcePatch" download>Save edits as a Git patch</a>
+        <p>Review the patch before sharing. It includes nearby source lines. In a clean copy of the original regional folder, use your saved path below. Apply only if the check passes.</p>
+        <code>git apply --check /path/to/edit.patch
+git apply /path/to/edit.patch</code>
+      </div>
       <div id="sourceFiles"></div>
-      <p>Apply each saved source at the path shown in your branch. Check the diff and send a regional pull request with credits, licence and what you tested. Do not commit the compiled package. Nothing is uploaded here.</p>
+      <p>You can copy individual files to the paths shown. Review the diff and send a regional pull request with credits, licence and what you tested. Do not commit the compiled package. Nothing is uploaded here.</p>
       <a id="compare" target="_blank" rel="noopener noreferrer">Compare your branch on GitHub ↗</a>
     </details>
   </section>

@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {paintOffsets} from '../workbench/paint.ts';
+import {sourcePatch} from '../workbench/patch.ts';
 import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, workspace} from '../src/index.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city/coast/layout.ts';
@@ -38,6 +39,23 @@ test('a paint shortcut identifies one literal, not every matching colour', () =>
   const at = slots.get('petals[1]')!;
   city.art.palettes.plaza.petals[1] = '#001122';
   expect(text.slice(0, at) + '#001122' + text.slice(at + 7)).toBe(JSON.stringify(city, null, 2).replaceAll('\n', '\r\n'));
+});
+
+test('a source patch preserves the original path, line endings and final newline change', () => {
+  const path = 'districts/sample/art/details.json', before = '{\r\n  "柚": 1\r\n}';
+  expect(sourcePatch(path, before, before)).toBe('');
+  expect(sourcePatch(path, before, '{\r\n  "柚": 2\r\n}\r\n')).toBe(
+    `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,3 +1,3 @@\n` +
+    ' {\r\n-  "柚": 1\r\n+  "柚": 2\r\n-}\n\\ No newline at end of file\n+}\r\n');
+  for (const invalid of ['../library/art.json', 'region.json'])
+    expect(() => sourcePatch(invalid, before, '{}')).toThrow(/path/);
+});
+
+test('distant repaints leave unrelated lines out of a source patch', () => {
+  const before = JSON.stringify(['#123456', 1, 2, 3, 'unrelated', 4, 5, 6, '#123456'], null, 2);
+  const patch = sourcePatch('library/sample/art.json', before, before.replaceAll('#123456', '#654321'));
+  expect(patch.match(/^@@ /gm)).toHaveLength(2);
+  expect(patch).not.toContain('unrelated');
 });
 
 test('a street run stays on one unambiguous fitted section',()=>{

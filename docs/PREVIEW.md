@@ -11,7 +11,7 @@ country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
 The public page runs dev.125. For a portable editor use a trusted World
-dev.131 checkout with frozen dependencies and Bun 1.4.5. Build outside
+dev.132 checkout with frozen dependencies and Bun 1.4.5. Build outside
 your regional source:
 
 ```sh
@@ -72,7 +72,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Walk a city edit
 
-Use a trusted dev.131 workbench paired with a separate Solo city preview.
+Use a trusted dev.132 workbench paired with a separate Solo city preview.
 For example, if the matching preview is already running locally on 4291:
 
 ```sh
@@ -122,17 +122,40 @@ or transfer data. Without it, you can still edit, build and save source.
    examples). **Walk draft**. Look for **Solo · Draft**. **More → Undo draft** reopens
    the original at the selected start, not at your last step. Reload or
    leave the city to drop the edit. **Open city draft** starts over.
-4. Back in the editor, open **Submit for review**. Save each listed file.
-   These are the exact edited inputs of the last successful build, not
-   unchecked text or later changes on disk. Compare the diffs at the
-   indicated paths and open a regional PR from your branch with credits,
-   licence and checks. Nothing is uploaded by the editor.
-   **Undo all edits** or **Build draft** rebuilds the original files.
-   Save first. Edits don't carry into another selection.
+4. Back in the editor, open **Submit for review**. Save a
+   [Git patch](#save-a-source-patch) or each listed file. These are the
+   edited inputs of the last successful build, not unchecked text or later
+   changes on disk. Save before switching source or district, clearing the
+   draft or using **Undo all edits** or **Build draft**.
 
 Other JSON inputs can be edited too. The colour shortcut edits a single
 literal and hides on manual typing. Passing the compiler does not grant
 preview access or change what the game publishes.
+
+## Save a source patch
+
+After **Open repository** and a successful edit, choose **Submit for
+review** → **Save edits as a Git patch**. One patch includes all changed
+source files used by this build, relative to the original regional folder.
+It excludes the manifest and compiled package. Unchanged inputs, loose
+files and the fictional starter don't produce a patch.
+
+Inspect the patch locally. It includes context and can include whole
+lines or the section between edits. Don't post private source publicly.
+In a clean copy of the same regional revision, substitute the saved path:
+
+```sh
+git apply --check /path/to/singapore.patch
+# Only if the check passes:
+git apply /path/to/singapore.patch
+git diff
+```
+
+If the check fails, confirm the original revision and line endings.
+Alternatively, copy each saved file to its listed path. Rebuild and
+compare with the draft you reviewed. Open a regional PR from your branch
+with credits, licence and checks. The editor neither runs Git nor submits
+anything. A patch is not an approval.
 
 ## Promontory guest preview
 

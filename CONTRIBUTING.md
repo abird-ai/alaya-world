@@ -37,8 +37,9 @@ public proposal. [Open your local folder or files](docs/PREVIEW.md#open-a-region
 independent example. For an existing city, build the original and try a
 replacement file without modifying the checkout. With a [paired local
 editor](docs/PREVIEW.md#walk-a-city-edit), use **Submit for review** to
-save each edited file from the last successful build. Check the diffs
-at the indicated paths, commit on your branch and compare with regional main.
+save a [Git patch](docs/PREVIEW.md#save-a-source-patch) or individual
+files from the last successful build. Review the diff, commit on your
+branch and compare with regional main.
 Nothing is sent automatically. Don't commit the compiled download.
 Propose new areas and shared boundaries with the regional owner first.
 Submit a source PR there. If you lack access, [describe the change](https://github.com/abird-ai/alaya-world/issues/new)

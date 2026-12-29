@@ -43,10 +43,10 @@ function identify(value: unknown) {
   return region;
 }
 
-export type Snapshot = SourceIndex<File> & {region: SourceRegion};
+export type Snapshot = SourceIndex<File> & {region: SourceRegion; folder?: true};
 export async function repository(files: ArrayLike<File & {webkitRelativePath: string}>): Promise<Snapshot> {
   const folder = folderIndex(files);
-  return {...folder, region: identify(await header(folder.index.get('region.json')!))};
+  return {...folder, folder: true, region: identify(await header(folder.index.get('region.json')!))};
 }
 
 // One flat district only. Never guess subdirectories, search a previous
