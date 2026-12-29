@@ -311,6 +311,13 @@ storage: refused saved bytes, matched clean originals, ignored a late
 picker after Undo and saved again only to the working folder. Simulated
 pickers, not a native OS check.
 
+World dev.155: [read-only project entry](../../../docs/PREVIEW.md#open-a-private-workspace).
+Both type checks, 13 registrations and 132 tests passed. L5 Chromium:
+Singapore, a 126-file US copy and the Swiss manifest → read-only folder
+at 375 px opened the matching Solo city without manual compilation.
+Stale chooser results were ignored. Browse layouts stayed source-only.
+No new public workbench or native picker claim.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

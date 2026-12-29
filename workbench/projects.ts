@@ -81,7 +81,18 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (event.repeat && event.key === 'Enter' && event.target instanceof Element &&
         event.target.matches('button, summary')) event.preventDefault();
   });
-  const readOnly = el<HTMLInputElement>('folder'), readLabel = readOnly.nextElementSibling!, files = el<HTMLInputElement>('files');
+  // Project entry and manual layout browsing have different replacement rules.
+  // Keep each native file chooser bound to just one action.
+  const readOnly = el<HTMLInputElement>('folder'), readLabel = readOnly.labels![0], files = el<HTMLInputElement>('files');
+  const browse = readOnly.cloneNode() as HTMLInputElement;
+  browse.id = 'browseFolder';
+  const browseLabel = document.createElement('label');
+  browseLabel.htmlFor = browse.id;
+  browseLabel.className = 'action secondary';
+  browseLabel.textContent = 'Browse layouts';
+  readOnly.before(browse, browseLabel);
+  const folders = folder.parentElement!;
+  folders.append(readOnly, readLabel);
   const remoteTitle = remote.querySelector('summary')!, initialTitle = remoteTitle.textContent;
   let first: Offer | undefined, opener: HTMLElement | undefined;
   function dismiss() {
@@ -91,8 +102,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     remoteTitle.textContent = initialTitle;
     hint.remove();
     citySource.remove();
-    if (readOnly.parentElement === panel) files.before(readOnly, readLabel);
-    remote.before(access, folder);
+    remote.before(folders, access);
     remote.append(cancel);
     remote.after(name);
   }
@@ -109,8 +119,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       start + ' Public project: ' + region.repository.slice('https://github.com/'.length) + '. No sign-in.';
     citySource.textContent = 'Open ' + placeName(city) + ' from GitHub';
     citySource.hidden = localOnly;
-    heading.after(hint, citySource, folder, name, access);
-    if (folder.hidden && !readOnly.disabled) folder.after(readOnly, readLabel);
+    heading.after(hint, citySource, folders, name, access);
     signal.addEventListener('abort', () => {
       if (first !== visit) return;
       stop();
@@ -244,8 +253,16 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   }
   panel.hidden = false;
   folder.hidden = !directorySupported();
-  if (folder.hidden) el('access').textContent = 'Direct folder access isn’t available here. Use the local file controls below or open a public repository.';
-  else el('folder').nextElementSibling!.textContent = 'Read-only folder';
+  browseLabel.hidden = readLabel.hidden = !('webkitdirectory' in readOnly);
+  readLabel.textContent = 'Open read-only folder';
+  if (!folder.hidden) readLabel.classList.add('secondary');
+  readOnly.setAttribute('aria-describedby', access.id);
+  access.textContent = folder.hidden && readLabel.hidden ? 'No folder picker here. Use Open files or a public repository.' :
+    'Choose the folder containing region.json, not the file. A matching city opens in Solo. ' +
+    (readLabel.hidden ? '' : 'Read-only edits are downloads. Files stay here even if the picker says “upload”. ') +
+    (folder.hidden ? '' : 'Only Save asks to write. Build writes one file even if the browser grants access to the whole folder.');
+  el('help').textContent = (readLabel.hidden ? '' : 'Browse a folder to choose a layout without starting a walk. ') +
+    'Use Open files for city.json or court.json and its companions. Nothing is uploaded.';
   el('temporary').textContent = 'Edits are in memory. Only Save to folder writes a file. Undo changes the draft, not the disk.';
 
   let local: LocalProject | undefined, project: Project | undefined;
@@ -309,7 +326,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   }
   function label() {
     if (!project) return '';
-    if (!project.repository) return 'Local folder · ' + project.snapshot.region.name;
+    if (!project.repository) return (local ? 'Local folder · ' : 'Read-only folder · ') + project.snapshot.region.name;
     if (project.pull) return `${project.snapshot.region.name} · PR #${project.pull.number}`;
     if (project.topic) return `${project.snapshot.region.name} · ${project.topic.branch}`;
     return project.repository + ' @ ' + project.revision;
@@ -323,7 +340,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     pending?.request.abort();
     pending = undefined;
     opener = undefined;
-    if (first && 'webkitdirectory' in readOnly) readOnly.disabled = false;
+    if ('webkitdirectory' in readOnly) readOnly.disabled = false;
     folder.disabled = fetchButton.disabled = citySource.disabled = false;
     cancel.hidden = true;
     if (restore) fetchButton.focus();
@@ -360,10 +377,8 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     pending = {request, note};
     refreshBase();
     opener = disk ? source === 'folder' ? folder : readOnly : visit ? citySource : fetchButton;
-    if (visit) {
-      readOnly.disabled = true;
-      name.before(cancel);
-    }
+    readOnly.disabled = true;
+    if (visit) name.before(cancel);
     cancel.hidden = disk && !visit;
     folder.disabled = fetchButton.disabled = citySource.disabled = true;
     name.textContent = disk ? 'Reading the folder…' : 'Opening public source from GitHub…';
@@ -415,11 +430,16 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       else if (!cancelled) name.textContent = message + ' ' + label();
     }
   }
-  function readFolder(files: FileList) {
-    if (!first) return false;
-    void open(files, first);
-    return true;
-  }
+  // A native picker may outlive the walk or selection that opened it.
+  let picking: {visit?: Offer} | undefined;
+  readOnly.onclick = () => { picking = {visit: first}; };
+  readOnly.oncancel = () => { picking = undefined; };
+  readOnly.onchange = () => {
+    const current = !picking || picking.visit === first;
+    picking = undefined;
+    if (current && !readOnly.disabled && readOnly.files?.length) void open(readOnly.files, first);
+    readOnly.value = '';
+  };
   citySource.onclick = () => { if (first && !citySource.hidden) void open('github', first); };
   folder.onclick = () => void open('folder', first);
   fetchButton.onclick = () => void open('github');
@@ -509,7 +529,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     review.append(reviewChanges({...context, inputs: used, changes, patch, highlights, signal: checking.signal,
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()}));
   }
-  return {clear, stop, retire, show, preview, sync, readFolder, attaching, offerFailed, edit: actions.edit,
+  return {clear, stop, retire, show, preview, sync, browse, attaching, offerFailed, edit: actions.edit,
     get saving() { return writes.saving; },
     get source() { return revision(); }};
 }

@@ -172,7 +172,7 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     compare.textContent = original?.root === current?.root ? 'Show draft' :
       ref === 'branch' ? 'Show pinned commit' : ref ? 'Show PR head' : 'Show original';
     const locked = !!peek || building || !!pending || !!checking;
-    playDraft.disabled = !!peek || court && locked;
+    playDraft.disabled = !!peek || building || court && locked;
     review.disabled = locked || !!resume;
     compare.disabled = retryView.disabled = locked;
     retryView.hidden = court || !draft || refused !== draft.root || current?.city !== draft.city || current.root === draft.root;

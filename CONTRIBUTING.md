@@ -41,6 +41,8 @@ in the private workspace. Save its source locally; it isn't a regional PR.
    [private workspace](docs/PREVIEW.md#open-a-private-workspace).
    For a public fork, keep the registered upstream in `region.json` and
    note the fork's displayed commit. For private source, use a local folder.
+   In the workspace, **Open read-only folder** starts a matching city
+   without write access. **Browse layouts** lets you pick a district first.
 2. Try your edit in memory. In the workspace, choose **Edit** to compare
    [shared colours](docs/PREVIEW.md#compare-colours-in-the-same-visit)
    or [change a lamp or canopy](docs/PREVIEW.md#change-a-shape-in-the-same-visit).

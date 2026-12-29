@@ -65,6 +65,8 @@ textarea,#agentCode,#reviewChanges input{display:block;width:100%;resize:vertica
 #projects[data-walk] #openDirectory{background:transparent;color:var(--ink);border:1px solid currentColor}
 #projects[data-walk] #openDirectory:hover{background:var(--ink);color:white}
 #projects .action{min-height:3rem;align-content:center}
+#projectTitle+.pickers{margin-top:.8rem}
+#projects .pickers #openDirectory{margin:0}
 #projects .pickers+a.action{display:block;text-align:center;margin-top:.7em}
 #projects h3{margin-top:1rem}
 #projects .chip{display:inline-block;vertical-align:middle;width:1.75em;height:1.75em;border-radius:.3rem;border:1px solid currentColor;margin-inline:.2em;forced-color-adjust:none}
@@ -181,10 +183,8 @@ pre{font-size:.77rem}
   </section>
 <section id="projects" aria-labelledby="projectTitle" hidden>
   <h2 id="projectTitle">Open a project</h2>
-  <button type="button" id="playOrchard" class="secondary" aria-describedby="orchardHelp" disabled>Create a world</button>
-  <p id="orchardHelp">Start in Orchard Court, a fictional courtyard you can edit. No files or account needed.</p>
-  <p id="access">Choose the folder containing <code>region.json</code>. No upload. Only Save asks to write. Your browser may grant access to the whole folder; Build writes just the file you choose.</p>
-  <button type="button" id="openDirectory" aria-describedby="access">Open folder</button>
+  <div class="pickers"><button type="button" id="openDirectory" aria-describedby="access">Open folder</button></div>
+  <p id="access"></p>
   <details id="remote"><summary>Open from public GitHub</summary>
     <label for="github">Owner/repository, branch or PR link</label>
     <textarea id="github" rows="2" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" translate="no" placeholder="abird-ai/alaya-world-sg" aria-describedby="fetchHelp"></textarea>
@@ -193,6 +193,8 @@ pre{font-size:.77rem}
     <button id="cancelGithub" type="button" class="secondary" hidden>Cancel</button>
   </details>
   <p id="projectName" role="status"></p>
+  <button type="button" id="playOrchard" class="secondary" aria-describedby="orchardHelp" disabled>Create a world</button>
+  <p id="orchardHelp">Start in Orchard Court, a fictional courtyard you can edit. No files or account needed.</p>
 </section>
 <section aria-labelledby="title">
   <div class="row"><h2 id="title">Edit local files</h2><button type="button" id="clear" hidden>Clear draft</button></div>

@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.154 checkout,
+**Local only, not public Build.** Use a trusted World dev.155 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -105,11 +105,15 @@ worker, not as a file or iframe. Without the private host, use the
 - Choose **Play Singapore**, **Play San Francisco** or, when enabled,
   **Play Zürich** to visit the installed original without source files.
   Choose **Edit** to [start a change from the walk](#start-a-change-from-the-walk).
-- Or start at **Open a project**. **Open folder** requests read access to
-  the regional root containing `region.json`. For public source you can
-  also [open a GitHub revision](#public-github-source). A matching city
-  builds automatically and opens in Solo if accepted. Solo receives the
-  city ID, compiled package and digest, not source files or folder handles.
+- Under **Open a project**, choose **Open folder** or **Open read-only
+  folder**. Select the folder containing `region.json`, not the file.
+  The browser may say “upload”. No files leave your device. Read-only
+  projects use downloads instead of writing to disk.
+- Both folder choices and [public GitHub revisions](#public-github-source)
+  automatically build the matching city and open it in Solo if accepted.
+  Solo receives the city ID, compiled package and digest, not source files
+  or folder handles. If you opened just `region.json`, choose the folder
+  next. You don't need to select the manifest first.
 - **Back to play** hides the editor and resumes the current view. In
   **Edit**, **Close view** ends the visit but keeps the project and draft.
   **Clear draft** discards them.
@@ -234,9 +238,10 @@ this isn't an atomic transaction. Undo and clear never reverse disk writes.
 To restore the original on disk, edit back to it, apply, then save the file.
 The Git patch compares with the original, not with your most recent save.
 
-For read-only input, use **Other ways to open** → **Read-only folder**
-(**Open local folder** without direct access) or **Open files**, then
-**What to build** → **Build draft**.
+To choose a specific district without starting a walk, use **Other ways
+to open** → **Browse layouts**, select a folder, then **What to build**
+→ **Build draft**. This is also read-only. **Open files** accepts a single
+layout and its companions.
 Use [downloads](#save-a-source-patch) for read-only projects or if you
 decline write access.
 

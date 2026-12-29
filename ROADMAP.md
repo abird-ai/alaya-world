@@ -297,6 +297,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.154: [rebuild a folder draft](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
   against separately chosen originals. Verify the patch and package
   without writing, switching projects or implying a Git revision.
+- [x] Dev.155: [open a read-only folder directly in Solo](docs/PREVIEW.md#open-a-private-workspace).
+  Keep manual layout selection separate. Never grant a save target.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

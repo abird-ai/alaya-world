@@ -158,6 +158,13 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
   },
 }) : undefined;
 
+// A project compilation must not finish over a newer Play action.
+if (workspace) for (const {link} of walks) controls.push(document.querySelector<HTMLButtonElement>(link)!);
+
+function startCheck() {
+  for (const control of controls) control.disabled = true;
+  workspace?.preview.compiling(true);
+}
 function stop() {
   loading = undefined;
   active?.abort();
@@ -397,7 +404,10 @@ function choose(keepCity?: string) {
   const error = mismatch(snapshot, location.value);
   if (error) return fail(error);
   if (!districts.length) {
-    status.textContent = region.name + ' manifest ready. region.json alone isn’t a layout. Open the full regional folder or use Open files for city.json or court.json and its companions.';
+    const walk = workspace && cityWalk(region.id, location.value);
+    status.textContent = region.name + ' manifest ready. region.json alone isn’t a layout. ' +
+      (walk ? 'To play ' + placeName(walk.city) + ', open the folder containing it under “Open a project”.' :
+        'Open the full regional folder or use Open files for city.json or court.json and its companions.');
     return;
   }
   for (const {district, kind} of districts) if (!location.value || location.value === district)
@@ -411,6 +421,7 @@ async function loadSource(source: Promise<Snapshot>, trySample = false) {
   workspace?.preview.stop();
   stop();
   loading = source;
+  if (workspace) startCheck();
   clear.hidden = false;
   status.textContent = 'Reading source…';
   try {
@@ -486,8 +497,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   }, {signal: request.signal});
   let data: BuildResult;
   try {
-    for (const control of controls) control.disabled = true;
-    workspace?.preview.compiling(true);
+    startCheck();
     status.textContent = 'Checking ' + entry.district + '…';
     // Loose inputs have inferred names, not paths in a repository.
     const before = source.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
@@ -612,9 +622,10 @@ selection.onchange = () => {
   clearReplacement();
   status.textContent = 'Ready to build ' + selection.selectedOptions[0].text + '.';
 };
-folder.onchange = () => {
-  if (folder.files?.length && !workspace?.readFolder(folder.files)) void loadSource(repository(folder.files));
-  folder.value = '';
+const browse = workspace?.browse ?? folder;
+browse.onchange = () => {
+  if (browse.files?.length) void loadSource(repository(browse.files));
+  browse.value = '';
 };
 files.onchange = () => {
   const pending = snapshot && !snapshot.districts.length && country.value === snapshot.region.id
@@ -677,6 +688,8 @@ if (window.location.hostname === 'alaya.town' && self.origin !== 'null') {
       void loadSource(looseFiles([new File([json(example(region))], 'court.json')]), true);
     };
   }
-  if ('webkitdirectory' in folder) folder.disabled = false;
-  else status.textContent = 'No folder picker in this browser. Use Open files or the CLI below.';
+  if ('webkitdirectory' in folder) {
+    folder.disabled = browse.disabled = false;
+    if (workspace) controls.push(folder);
+  } else status.textContent = 'No folder picker in this browser. Use Open files or the CLI below.';
 }
