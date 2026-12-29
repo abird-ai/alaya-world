@@ -1,6 +1,7 @@
 import {localAgent} from './assist.ts';
 import {agentBrief} from './brief.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
+import {folderSaves} from './folder-saves.ts';
 import {openGitHub} from './github.ts';
 import {reviewChanges} from './review.ts';
 import {soloViewer} from './viewer.ts';
@@ -10,7 +11,8 @@ declare const __ASSIST__: string;
 interface Project {snapshot: Snapshot; repository?: string; revision?: string}
 
 export function projects(viewer: string, walks: {link: string; city: string}[], actions: {
-  open: (snapshot: Snapshot, connect: () => void) => void;
+  open: (snapshot: Snapshot, connect: () => void, recover?: string) => void;
+  unbuilt: () => File | undefined;
   edit: (city: string, slot?: string) => boolean;
   dirty: () => boolean;
   busy: () => boolean;
@@ -21,7 +23,9 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   const cancel = el<HTMLButtonElement>('cancelGithub'), name = el('projectName'), status = el('status');
   const play = el<HTMLButtonElement>('playDraft'), saves = el('saveSource'), review = el('reviewChanges');
   const panel = el('projects');
-  const main = document.querySelector('main')!;
+  const writes = folderSaves(saves, status, {
+    busy: actions.busy, stop, unbuilt: actions.unbuilt, reopen: path => void open(true, path),
+  });
   const agent = __ASSIST__ ? localAgent(__ASSIST__, message => { status.textContent = message; }) : undefined;
   if (agent) panel.prepend(agent.disconnect);
   let brief: ReturnType<typeof agentBrief> | undefined, checking: AbortController | undefined;
@@ -44,6 +48,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
       if (!folder.hidden) folder.focus(); else el('folder').focus();
       return;
     }
+    stop();
     remote.open = true;
     github.value = city === 'singapore' ? 'abird-ai/alaya-world-sg' : 'abird-ai/alaya-world-us';
     github.focus();
@@ -127,7 +132,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     button.className = 'action';
     button.append(...old.childNodes);
     button.firstChild!.textContent = button.firstChild!.textContent!.replace(' ↗', '');
-    button.onclick = () => preview.open(city);
+    button.onclick = () => { stop(); preview.open(city); };
     old.replaceWith(button);
   }
   panel.hidden = false;
@@ -149,12 +154,13 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   function clear() {
     stop();
     agent?.close();
+    writes.connect();
     project = local = undefined;
     github.value = name.textContent = '';
     remote.open = false;
   }
-  async function open(disk: boolean) {
-    if (pending || actions.busy()) return;
+  async function open(disk: boolean, recover?: string) {
+    if (pending || actions.busy() || (recover && !local)) return;
     preview.stop();
     brief?.clear();
     const request = pending = new AbortController();
@@ -162,21 +168,24 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     folder.disabled = fetchButton.disabled = true;
     name.textContent = disk ? 'Reading the folder…' : 'Opening public source from GitHub…';
     try {
-      const next = disk ? await pickDirectory() : await openGitHub(github.value, request.signal);
+      const next = recover ? await local!.reopen() : disk ? await pickDirectory() : await openGitHub(github.value, request.signal);
       if (pending !== request) return;
       stop();
       actions.open(next.snapshot, () => {
         agent?.close();
         project = next;
         local = 'save' in next ? next : undefined;
+        writes.connect(local);
         name.textContent = label();
         remote.open = false;
-      });
+      }, recover);
     } catch (error) {
       if (pending !== request) return;
       stop();
-      if (!(error instanceof DOMException && error.name === 'AbortError'))
-        name.textContent = (error instanceof Error ? error.message : 'Could not open this project.') + ' ' + label();
+      const cancelled = error instanceof DOMException && error.name === 'AbortError';
+      const message = error instanceof Error ? error.message : 'Could not open this project.';
+      if (recover) status.textContent = (cancelled ? 'Reopen cancelled.' : message) + ' Your draft is unchanged.';
+      else if (!cancelled) name.textContent = message + ' ' + label();
     }
   }
   folder.onclick = () => void open(true);
@@ -186,7 +195,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
   cancel.onclick = stop;
 
   function retire() {
-    saves.replaceChildren();
+    writes.retire();
     checking?.abort();
     checking = undefined;
     review.replaceChildren();
@@ -206,7 +215,7 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     const {region, district, root} = context;
     if (bundle) {
       play.hidden = false;
-      play.onclick = () => preview.open(district, root, bundle);
+      play.onclick = () => { stop(); preview.open(district, root, bundle); };
       if (district === 'orchard') {
         orchard = true;
         labelBuild();
@@ -243,44 +252,13 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
       colour.focus();
     }, agent);
     el('editor').append(brief.panel);
+    writes.show(originals, edits, context.paths);
     if (!patch.size) return;
     // Freeze only the byte pairs that contributed a hunk to this exact patch.
     const changes = new Map(context.paths.map(path => [path, {before: originals.get(path)!, after: edits.get(path)!}]));
     checking = new AbortController();
     review.append(reviewChanges({...context, changes, patch, signal: checking.signal,
       repository: project?.repository, revision: project?.revision}));
-    const disk = local;
-    if (!disk) return;
-    for (const [path, file] of edits) {
-      const before = originals.get(path);
-      if (before === undefined) continue;
-      const button = document.createElement('button');
-      button.className = 'secondary';
-      button.type = 'button';
-      button.textContent = 'Save to folder · ' + path;
-      button.onclick = async () => {
-        if (!button.isConnected || disk !== local || actions.busy()) return;
-        stop(); // A late project read must not switch the editor during permission or write.
-        if (actions.dirty()) { status.textContent = 'Build your latest changes before saving.'; return; }
-        saving = true;
-        main.inert = true;
-        button.disabled = true;
-        status.textContent = 'Checking the file on disk…';
-        try {
-          await disk.save(path, before, file, () => button.isConnected && disk === local);
-          if (button.isConnected) status.textContent = 'Saved ' + path + '. Undo affects the draft only.';
-        } catch (error) {
-          if (button.isConnected) status.textContent = error instanceof Error ? error.message : 'Save failed. Use the download instead.';
-        } finally {
-          saving = false;
-          main.inert = false;
-          button.disabled = false;
-          button.focus();
-        }
-      };
-      saves.append(button);
-    }
   }
-  let saving = false;
-  return {clear, stop, retire, show, preview, sync, get saving() { return saving; }};
+  return {clear, stop, retire, show, preview, sync, get saving() { return writes.saving; }};
 }

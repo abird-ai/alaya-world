@@ -2,8 +2,19 @@ import {sourceLimit} from '../src/source.ts';
 import {sourcePath} from './folder.ts';
 import {repository, type Snapshot} from './sources.ts';
 
+export class SaveConflict extends Error {
+  constructor(readonly reason: 'changed' | 'replaced' | 'unverified', readonly baseline: string, options?: ErrorOptions) {
+    super(reason === 'changed' ? 'File changed on disk. Reopen the folder.' :
+      reason === 'replaced' ? 'File moved or replaced. Reopen the folder.' :
+      'Could not verify the save. Check the file on disk and reopen the folder.', options);
+    this.name = 'SaveConflict';
+  }
+}
+
 export interface LocalProject {
   readonly snapshot: Snapshot;
+  reopen(): Promise<LocalProject>;
+  lastSave(path: string): string | undefined;
   // Successful builds pin consumed originals in snapshot.index before offering Save.
   save(path: string, before: string, after: File, isCurrent?: () => boolean): Promise<void>;
 }
@@ -24,6 +35,7 @@ interface SourceHandle {
 interface Directory {
   kind: 'directory';
   name: string;
+  isSameEntry(other: Directory): Promise<boolean>;
   values(): AsyncIterable<Directory | SourceHandle>;
   getDirectoryHandle(name: string): Promise<Directory>;
   getFileHandle(name: string): Promise<SourceHandle>;
@@ -33,7 +45,7 @@ declare const window: {
   origin: string;
   isSecureContext: boolean;
   navigator: {userActivation: {isActive: boolean}};
-  showDirectoryPicker(options: {mode: 'read'}): Promise<Directory>;
+  showDirectoryPicker(options: {mode: 'read'; startIn?: Directory}): Promise<Directory>;
 };
 
 export function directorySupported() {
@@ -50,20 +62,20 @@ function requireClick() {
 // Fatal UTF-8 with the BOM retained is one-to-one with the worker's source bytes.
 const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
 async function text(file: File) {
-  if (file.size > sourceLimit) throw Error('Source exceeds 64 KiB.');
+  if (file.size > sourceLimit) return;
   const bytes = await file.arrayBuffer();
-  if (bytes.byteLength !== file.size) throw Error('File changed. Reopen the folder.');
-  return utf8.decode(bytes);
+  if (bytes.byteLength !== file.size) return;
+  try { return utf8.decode(bytes); } catch { return; }
 }
 
 async function check(root: Directory, path: string, handle: SourceHandle, expected: string, modified?: number) {
   const parts = path.split('/'), name = parts.pop()!;
   for (const part of parts) root = await root.getDirectoryHandle(part);
   const current = await root.getFileHandle(name);
-  if (!await handle.isSameEntry(current)) throw Error('File replaced. Reopen the folder.');
+  if (!await handle.isSameEntry(current)) throw new SaveConflict('replaced', expected);
   const file = await current.getFile();
   if ((modified !== undefined && modified !== file.lastModified) || await text(file) !== expected)
-    throw Error('File changed on disk. Reopen the folder.');
+    throw new SaveConflict('changed', expected);
   return file.lastModified;
 }
 
@@ -105,8 +117,17 @@ async function indexDirectory(root: Directory) {
 
 export async function pickDirectory(): Promise<LocalProject> {
   requireClick();
-  const root = await window.showDirectoryPicker({mode: 'read'});
+  return openDirectory(await window.showDirectoryPicker({mode: 'read'}));
+}
+
+async function openDirectory(root: Directory): Promise<LocalProject> {
   const {snapshot, targets} = await indexDirectory(root);
+  async function reopen() {
+    requireClick();
+    const selected = await window.showDirectoryPicker({mode: 'read', startIn: root});
+    if (!await root.isSameEntry(selected)) throw Error('Choose the same folder to reopen this project.');
+    return openDirectory(selected);
+  }
   let saving = false;
   async function save(path: string, before: string, after: File, isCurrent?: () => boolean) {
     function requireCurrent() {
@@ -117,9 +138,11 @@ export async function pickDirectory(): Promise<LocalProject> {
     if (!target || !original || typeof before !== 'string' || after?.name !== target.handle.name ||
       original.size > sourceLimit || after.size > sourceLimit) throw Error('Choose a source edit from a successful build.');
     if (saving) throw Error('Wait for the current save to finish.');
+    const {handle, modified, saved} = target;
+    const baseline = saved ?? before;
+    let closing = false;
     saving = true;
     try {
-      const {handle, modified, saved} = target;
       if (typeof handle.requestPermission !== 'function' || typeof handle.createWritable !== 'function' ||
         typeof handle.isSameEntry !== 'function')
         throw Error('This browser cannot save to the folder. Use the file download instead.');
@@ -129,7 +152,8 @@ export async function pickDirectory(): Promise<LocalProject> {
       requireCurrent();
       const next = await text(after);
       requireCurrent();
-      await check(root, path, handle, saved ?? before, modified);
+      if (next === undefined) throw Error('Choose a readable UTF-8 source edit.');
+      await check(root, path, handle, baseline, modified);
       requireCurrent();
       if (await text(original) !== before) throw Error('Original input changed. Reopen the folder.');
       requireCurrent();
@@ -139,28 +163,33 @@ export async function pickDirectory(): Promise<LocalProject> {
         requireCurrent();
         await stream.write(after);
         requireCurrent();
-        await check(root, path, handle, saved ?? before, modified);
+        await check(root, path, handle, baseline, modified);
         requireCurrent();
+        closing = true;
         await stream.close();
       } catch (error) {
         await stream.abort().catch(() => {});
         throw error;
       }
-      try {
-        target.modified = await check(root, path, handle, next);
-        target.saved = next;
-      } catch {
-        targets.delete(path);
-        throw Error('Could not verify the save. Check the file on disk and reopen the folder.');
-      }
+      target.modified = await check(root, path, handle, next);
+      target.saved = next;
     } catch (error) {
+      // Once close starts even a permission or abort error leaves the disk state uncertain.
+      if (closing) {
+        targets.delete(path);
+        throw new SaveConflict('unverified', baseline);
+      }
       if (error instanceof DOMException) {
         if (error.name === 'NoModificationAllowedError') throw Error('File busy. Close other writers and try again.');
-        if (error.name === 'NotAllowedError') throw Error('File access lost. Reopen the folder or use the file download.');
+        if (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+          throw Error('File access lost. Reopen the folder or use the file download.');
+        if (error.name === 'AbortError') throw Error('Save cancelled.');
+        if (error.name === 'NotFoundError' || error.name === 'TypeMismatchError')
+          throw new SaveConflict('replaced', baseline, {cause: error});
         throw Error('Save failed. Check the file on disk and reopen the folder.');
       }
       throw error;
     } finally { saving = false; }
   }
-  return {snapshot, save};
+  return {snapshot, save, reopen, lastSave: path => targets.get(path)?.saved};
 }

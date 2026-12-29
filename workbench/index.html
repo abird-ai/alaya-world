@@ -50,6 +50,10 @@ button:disabled{opacity:.6}
 textarea,#github,#agentCode,#reviewChanges input{display:block;width:100%;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:inherit}
 #source{min-height:11rem;font:1rem/1.45 monospace;tab-size:2}
 #projects button,#saveSource button,#playDraft,#editor details button{font-size:1rem;min-height:3rem;margin:.6rem 0;overflow-wrap:anywhere}
+#saveSource{overflow-wrap:anywhere}
+#saveSource [data-conflict]{border-left:.25rem solid var(--gold);padding:.6rem 1rem;margin-bottom:1rem}
+#saveSource h3{font-size:1.35rem}
+#saveSource .action{min-height:3rem;margin:0 .5rem .6rem 0}
 #agentContext{font-size:1rem}
 #reviewChanges button{margin-block:.6rem}
 #reviewChanges{overflow-wrap:anywhere}
@@ -159,7 +163,7 @@ pre{font-size:.77rem}
   <h2 id="projectTitle">Open a project</h2>
   <button type="button" id="playOrchard" class="secondary" aria-describedby="orchardHelp" disabled>Create a world</button>
   <p id="orchardHelp">Start in Orchard Court, a fictional courtyard you can edit. No files or account needed.</p>
-  <p id="access">Open a regional folder on this device. Only Save asks to write. No files are uploaded.</p>
+  <p id="access">Choose the folder containing <code>region.json</code>. No upload. Only Save asks to write. Your browser may grant access to the whole folder; Build writes just the file you choose.</p>
   <button type="button" id="openDirectory" aria-describedby="access">Open folder</button>
   <details id="remote"><summary>Open a public GitHub repository</summary>
     <label for="github">Repository URL or owner/repository</label>

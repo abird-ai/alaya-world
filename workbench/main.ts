@@ -88,11 +88,18 @@ function discardEditor() {
 }
 const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
   dirty: editor.dirty,
+  unbuilt: editor.unbuilt,
   busy: (): boolean => !!loading || !!active || !!workspace?.saving,
-  open(next, connect) {
+  open(next, connect, recover) {
+    if (active) return;
     const walk = cityWalk(next.region.id);
-    const city = next.districts.find(item => item.kind === 'city' && item.district === walk?.city);
-    if (active || !discardable(!city)) return;
+    const match = recover ? next.districts.find(item => item.kind + '/' + item.district === selectedSource?.entry) :
+      next.districts.find(item => item.kind === 'city' && item.district === walk?.city);
+    if (recover && (!match || next.region.id !== snapshot?.region.id || !next.index.has(recover)))
+      return fail('The folder no longer contains the matching project and file.');
+    const city = match?.kind === 'city' && match.district === walk?.city ? match : undefined;
+    if (recover ? !confirm('Reopen this folder and replace your draft with the files on disk? Download any changes you want to keep first.') :
+      !discardable(!city)) return;
     function commit() {
       connect();
       snapshot = next;
@@ -101,11 +108,11 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
       country.value = next.region.id;
       refreshCountry();
       choose(city?.district);
-      if (city) selection.value = 'city/' + city.district;
+      if (match) selection.value = match.kind + '/' + match.district;
       else if (!choices.hidden) selection.focus();
     }
-    const entry = city ?? replacementEntry(next, '');
-    if (entry) compile(undefined, {source: next, entry, commit, play: !!city});
+    const entry = match ?? replacementEntry(next, '');
+    if (entry) compile(undefined, {source: next, entry, commit, play: !!city, recover});
     else commit();
   },
   edit(city, slot) {
@@ -277,6 +284,8 @@ function show(draft: Draft, changes: Blob, paths: string[], district: string) {
   places.open = false;
   places.querySelector('p')!.textContent = draft.kind === 'city' ? draft.places.join(' · ') : '';
   result.hidden = false;
+  // The original-only build would silently discard the current overlay. Use explicit Undo.
+  if (workspace) build.hidden = true;
   status.textContent = orchard ? 'Orchard Court is ready. Play this draft to enter it.' :
     edits.size ? 'Draft ready with edits to: ' + [...edits.keys()].join(', ') :
     'Draft ready. Edit a file here or choose the source again after editing on disk.';
@@ -346,6 +355,7 @@ function clearReplacement(keepCity?: string) {
   past.length = future.length = 0;
   releaseDownloads();
   result.hidden = true;
+  build.hidden = false;
   for (const node of result.querySelectorAll('[data-value]')) node.textContent = '';
   editor.close();
   edits.clear();
@@ -431,7 +441,7 @@ function refreshUndo() {
   undoFile.hidden = edits.size < 2 || !edits.has(part.value);
   undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
 }
-type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void; play?: boolean};
+type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void; play?: boolean; recover?: string};
 function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Opening, replacement = false) {
   const source = opening?.source ?? snapshot;
   const entry = opening?.entry ?? source?.districts.find(item => item.kind + '/' + item.district === selection.value);
@@ -485,6 +495,8 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
         if (restore && document.activeElement === document.body) undoFile.focus();
         return;
       }
+      if (opening?.recover && !data.inputs.has(opening.recover))
+        return fail('The reopened project no longer uses this file. Your draft is unchanged.');
       const orchard = workspace && source.orchard;
       if (orchard && (data.draft.kind !== 'court' || data.draft.reader !== 1 || data.draft.region !== 'earth/us' ||
           data.draft.destination !== 'us-orchard' || data.draft.frame !== 'orchard-v1'))
@@ -591,7 +603,7 @@ files.onchange = () => {
 sample.onclick = () => {
   void loadSource(looseFiles([new File([json(example(starter()))], 'court.json')]), true);
 };
-build.onclick = () => compile();
+build.onclick = () => { if (!build.hidden) compile(); };
 part.onchange = () => {
   if (selectedSource && !discardEditor()) {
     part.value = selectedSource.path;

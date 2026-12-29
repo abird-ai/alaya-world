@@ -181,6 +181,14 @@ undo/redo and explicit replay. Declined, cancelled and wrong-root switches
 retained a Singapore folder save. A fresh profile reopened the exact saved
 layout with Internet blocked and the local pair running. No public change.
 
+World dev.138: [folder recovery](../../../docs/PREVIEW.md#recover-a-folder-edit).
+Both type checks, 13 registrations and 104 tests passed. Linux Chromium:
+native folder selection, separate write denial and grant, one exact file,
+external change, wrong folder refusal and same-folder reopen on a copy.
+Browser storage: unbuilt backup and declined reopen retained the Solo visit;
+lost close acknowledgment blocked only that path through rebuild and Undo.
+No automatic merge, regional write or public rollout.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

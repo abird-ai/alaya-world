@@ -241,15 +241,21 @@ export function sourceEditor(build: (file: File) => void, report: (message: stri
   };
   // Free typing invalidates the indexed shortcuts, not the raw drawing finder.
   source.oninput = clearTools;
-  apply.onclick = () => {
-    if (!path) return;
+  function serialize(): File {
     let line = 0;
     const text = source.value.replaceAll('\n', () => endings[line++] ?? endings[0] ?? '\n');
-    const file = new File([bom, text], path.split('/').pop()!);
-    if (file.size > sourceLimit) return report('Source exceeds 64 KiB. Shorten it before building.');
+    return new File([bom, text], path.split('/').pop()!);
+  }
+  function unbuilt(): File | undefined {
+    return dirty() ? serialize() : undefined;
+  }
+  apply.onclick = () => {
+    if (!path) return;
+    const file = source.textLength > sourceLimit ? undefined : serialize();
+    if (!file || file.size > sourceLimit) return report('Source exceeds 64 KiB. Shorten it before building.');
     build(file);
   };
   const controls = [edit, apply, palette, slot, colour, tint, source, drawing, find];
   if (shapes) controls.push(shapes.shape);
-  return {open, close, edit, dirty, accept, selectPaint, selectDrawing: shapes?.selectDrawing ?? (() => false), controls};
+  return {open, close, edit, dirty, unbuilt, accept, selectPaint, selectDrawing: shapes?.selectDrawing ?? (() => false), controls};
 }

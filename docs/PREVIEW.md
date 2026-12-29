@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.137 checkout,
+**Local only, not public Build.** Use a trusted World dev.138 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -195,15 +195,31 @@ With several files edited, select one to **Undo this file only**.
 
 Edits stay in memory. Only a project opened with **Open folder** offers
 **Save to folder** followed by a path. Choose it separately for each edited
-file from the last successful build. Grant write access if prompted. The
-editor checks the file against the original or last verified save and reads
-it back. Avoid other writers. Undo and clear never reverse disk writes.
+file from the last successful build. The browser may grant write access
+to the **whole folder**. Build writes only the named file, checks against
+the original or last verified save and reads it back. Avoid other writers:
+this isn't an atomic transaction. Undo and clear never reverse disk writes.
+To restore the original on disk, edit back to it, apply, then save the file.
+The Git patch compares with the original, not with your most recent save.
 
 For read-only input, use **Other ways to open** → **Read-only folder**
 (**Open local folder** without direct access) or **Open files**, then
 **What to build** → **Build draft**.
-Use [downloads](#save-a-source-patch) for read-only projects or if a save
-fails. Check the file on disk and reopen the folder after a failed save.
+Use [downloads](#save-a-source-patch) for read-only projects or if you
+decline write access.
+
+### Recover a folder edit
+
+- **File changed outside Build**: the file changed, moved or disappeared.
+  Build stopped before replacing it. **Check the file on disk** means the
+  write may have finished but couldn't be verified. Don't assume it failed.
+- Saving that path stops. Other edits and the current preview stay available.
+  Download the original, last verified save (if different) and last build.
+  If you keep editing, back up **unbuilt changes** separately.
+- **Reopen folder** → choose the same root → confirm replacement. Build
+  checks the selected project and file again, and waits for Solo on playable
+  cities. Cancelling or failing keeps your draft. Compare the backups with
+  the reopened source and reapply changes manually. No force write or merge.
 
 ### Public GitHub source
 
