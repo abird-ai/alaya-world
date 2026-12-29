@@ -2,7 +2,9 @@ import {localAgent} from './assist.ts';
 import {agentBrief} from './brief.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {folderSaves} from './folder-saves.ts';
-import {openGitHub, type Branch, type Pull} from './github.ts';
+import {openGitHub, reviewLink, type Branch, type Pull} from './github.ts';
+import {compareLayout, type Comparison} from './incoming.ts';
+import {noteLimit, parseNote, type LayoutNote} from './note.ts';
 import {revisionStatus} from './revision.ts';
 import {reviewChanges} from './review.ts';
 import type {BuiltProject} from './replay.ts';
@@ -26,7 +28,7 @@ export function cityFeature(city: string, slot?: string) {
 }
 
 export function projects(viewer: string, walks: {link: string; city: string; region: string}[], actions: {
-  open: (snapshot: Snapshot, connect: () => void, recover?: string, first?: FirstEdit) => void;
+  open: (snapshot: Snapshot, connect: () => void, options: {recover?: string; first?: FirstEdit; review?: Comparison}) => void;
   empty: () => boolean;
   unbuilt: () => File | undefined;
   edit: (city: string, slot?: string) => boolean;
@@ -35,7 +37,18 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
 }) {
   const el = <T extends HTMLElement = HTMLElement>(id: string) => document.querySelector<T>('#' + id)!;
   const folder = el<HTMLButtonElement>('openDirectory'), remote = el<HTMLDetailsElement>('remote');
-  const github = el<HTMLInputElement>('github'), fetchButton = el<HTMLButtonElement>('openGithub');
+  const github = el<HTMLTextAreaElement>('github'), fetchButton = el<HTMLButtonElement>('openGithub');
+  // Leave an overflow character so a long paste can't truncate to a valid note.
+  github.maxLength = noteLimit + 1;
+  github.labels[0].append(' or complete reviewer note');
+  el('fetchHelp').prepend('A link opens the current revision. A whole note checks the commits, layout and build roots before opening. ');
+  const ordinaryLabel = fetchButton.textContent;
+  // Accept a copied link with one terminal newline, never a prefix of a note.
+  const multiline = () => github.value.slice(0, -1).includes('\n');
+  function labelOpen() {
+    fetchButton.textContent = multiline() ? 'Check and open note' : ordinaryLabel;
+    github.rows = multiline() ? 6 : 2;
+  }
   const cancel = el<HTMLButtonElement>('cancelGithub'), name = el('projectName'), status = el('status');
   const play = el<HTMLButtonElement>('playDraft'), saves = el('saveSource'), review = el('reviewChanges');
   const panel = el('projects');
@@ -114,7 +127,11 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     name.textContent = message;
     target?.focus();
   }
-  const preview = soloViewer(viewer, (city, slot, signal) => {
+  function cancelRemote() {
+    if (opener === fetchButton) stopOpening();
+  }
+  const preview = soloViewer(viewer, cancelRemote, (city, slot, signal) => {
+    cancelRemote();
     brief?.clear();
     if (actions.edit(city, slot)) return;
     if (pending || actions.busy()) return;
@@ -136,6 +153,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     stop();
     remote.open = true;
     github.value = city === 'singapore' ? 'abird-ai/alaya-world-sg' : 'abird-ai/alaya-world-us';
+    labelOpen();
     github.focus();
   });
   const palette = el<HTMLSelectElement>('palette'), slot = el<HTMLSelectElement>('slot');
@@ -228,14 +246,15 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   el('temporary').textContent = 'Edits are in memory. Only Save to folder writes a file. Undo changes the draft, not the disk.';
 
   let local: LocalProject | undefined, project: Project | undefined, pending: AbortController | undefined;
-  let revisionCheck: AbortController | undefined;
+  let revisionCheck: AbortController | undefined, info: ReturnType<typeof revisionStatus> | undefined;
   const revision = () => project?.pull ?? project?.topic;
   const submit = el('submit'), submitTitle = submit.querySelector('summary')!;
   const patchLink = el('sourcePatch'), defaultTitle = submitTitle.textContent, saveTitle = patchLink.textContent;
-  function connect(next?: Project) {
+  function connect(next?: Project, note?: LayoutNote, review?: Comparison) {
     // Revision checks belong to the project, not to any one successful edit.
     revisionCheck?.abort();
     revisionCheck = undefined;
+    info = undefined;
     if (first) dismiss();
     project = next;
     const pull = next?.pull, source = revision();
@@ -246,14 +265,15 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (!source || !next?.tree) return;
     revisionCheck = new AbortController();
     const {signal} = revisionCheck;
-    const info = revisionStatus(source, next.snapshot, next.tree, signal);
-    name.after(info);
+    info = revisionStatus(source, next.snapshot, next.tree, signal, note, review);
+    const {panel} = info;
+    name.after(panel);
     const base = document.createElement('p'), pin = document.createElement('code');
     pin.textContent = 'head' in source ? source.head : source.revision;
     base.append(pull ? `Only your edits since PR #${pull.number}, not the PR itself. Apply to this exact head, not the upstream base: ` :
       'Only your edits, not earlier branch commits. Apply to this exact revision: ', pin);
     patchLink.before(base);
-    signal.addEventListener('abort', () => { info.remove(); base.remove(); }, {once: true});
+    signal.addEventListener('abort', () => { panel.remove(); base.remove(); }, {once: true});
   }
   function label() {
     if (!project) return '';
@@ -264,12 +284,17 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   }
   function stop() {
     brief?.clear();
+    stopOpening();
+  }
+  function stopOpening() {
+    const restore = opener === fetchButton && document.activeElement === cancel;
     pending?.abort();
     pending = undefined;
     opener = undefined;
     if (first && 'webkitdirectory' in readOnly) readOnly.disabled = false;
     folder.disabled = fetchButton.disabled = citySource.disabled = false;
     cancel.hidden = true;
+    if (restore) fetchButton.focus();
     name.textContent = label();
   }
   function clear() {
@@ -279,14 +304,25 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     connect();
     local = undefined;
     github.value = name.textContent = '';
+    labelOpen();
     remote.open = false;
   }
   async function open(source: 'folder' | 'github' | FileList, visit?: Offer, recover?: string) {
     if (pending || actions.busy() || (recover && !local) || visit?.signal.aborted) return;
-    if (first && !visit) dismiss();
-    preview.stop();
-    brief?.clear();
-    const request = pending = new AbortController(), disk = source !== 'github';
+    const disk = source !== 'github', input = github.value;
+    let note: LayoutNote | undefined;
+    if (!disk && !visit && multiline()) {
+      try { note = parseNote(input); }
+      catch (error) {
+        name.textContent = (error instanceof Error ? error.message : 'Invalid reviewer note.') + ' ' + label();
+        return;
+      }
+    } else {
+      if (first && !visit) dismiss();
+      preview.stop();
+      brief?.clear();
+    }
+    const request = pending = new AbortController();
     opener = disk ? source === 'folder' ? folder : readOnly : visit ? citySource : fetchButton;
     if (visit) {
       readOnly.disabled = true;
@@ -295,32 +331,50 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     cancel.hidden = disk && !visit;
     folder.disabled = fetchButton.disabled = citySource.disabled = true;
     name.textContent = disk ? 'Reading the folder…' : 'Opening public source from GitHub…';
-    if (visit && !disk) cancel.focus();
+    if ((visit && !disk) || note) cancel.focus();
+    function current() {
+      if (pending !== request) return false;
+      if (disk || visit || input === github.value && remote.open) return true;
+      stopOpening();
+      labelOpen();
+      return false;
+    }
     try {
-      const next = recover ? await local!.reopen() : source === 'folder' ? await pickDirectory() :
-        source === 'github' ? await openGitHub(visit?.region.repository ?? github.value, request.signal) :
+      if (note) name.textContent = 'Checking the shared revision on GitHub…';
+      const next: Project | LocalProject = recover ? await local!.reopen() : source === 'folder' ? await pickDirectory() :
+        source === 'github' ? await openGitHub(visit?.region.repository ?? note?.url ?? input.replace(/\n$/, ''), request.signal, note) :
         {snapshot: await repository(source)};
-      if (pending !== request) return;
+      if (!current()) return;
+      let review: Comparison | undefined;
+      if (note) {
+        const revision = 'tree' in next && (next.pull ?? next.topic);
+        if (!revision || !next.tree) throw Error('Expected a branch or pull request for this note.');
+        name.textContent = 'Comparing both public builds with the shared note…';
+        review = await compareLayout(revision, next.snapshot, next.tree, request.signal, note);
+        if (!current()) return;
+      }
       if (visit) {
         name.textContent = 'Checking ' + placeName(visit.city) + '…';
         cancel.hidden = false;
         cancel.focus();
-      } else stop();
+      } else stopOpening();
       actions.open(next.snapshot, () => {
         if (visit) stop();
         agent?.close();
-        connect(next);
+        connect(next, note, review);
         local = 'save' in next ? next : undefined;
         writes.connect(local);
         name.textContent = label();
         remote.open = false;
-      }, recover, visit && {...visit, slot: visit.slot ?? cityFeature(visit.city).paint, request: request.signal});
+      }, {recover, review, first: visit && {...visit, slot: visit.slot ?? cityFeature(visit.city).paint, request: request.signal}});
     } catch (error) {
-      if (pending !== request) return;
+      if (!current()) return;
       const cancelled = error instanceof DOMException && error.name === 'AbortError';
       const message = error instanceof Error ? error.message : 'Could not open this project.';
       if (visit) return offerFailed(cancelled ? 'Folder selection cancelled.' : message);
-      stop();
+      const previous = revision();
+      if (!cancelled && note && previous && reviewLink(previous) === note.url) info?.invalidate();
+      stopOpening();
       if (recover) status.textContent = (cancelled ? 'Reopen cancelled.' : message) + ' Your draft is unchanged.';
       else if (!cancelled) name.textContent = message + ' ' + label();
     }
@@ -333,11 +387,19 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   citySource.onclick = () => { if (first && !citySource.hidden) void open('github', first); };
   folder.onclick = () => void open('folder', first);
   fetchButton.onclick = () => void open('github');
-  github.oninput = () => { if (opener === fetchButton) stop(); };
-  github.onkeydown = e => { if (e.key === 'Enter' && !e.repeat && !e.isComposing) fetchButton.click(); };
+  github.oninput = () => {
+    cancelRemote();
+    labelOpen();
+  };
+  github.onkeydown = e => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey || multiline()) return;
+    e.preventDefault();
+    if (!e.repeat && github.value.trim()) fetchButton.click();
+  };
+  remote.ontoggle = () => { if (!remote.open) cancelRemote(); };
   cancel.onclick = () => {
     const target = opener;
-    stop();
+    stopOpening();
     target?.focus();
   };
 

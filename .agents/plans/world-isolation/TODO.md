@@ -267,6 +267,14 @@ Stopped and superseded replies were refused. Screen staging, undo, cold
 reopen, cancelled replacement and the existing city requests passed.
 No model or extra viewer permissions.
 
+World dev.149: [check a whole reviewer note](../../../docs/PREVIEW.md#share-with-a-reviewer).
+Both type checks, 13 registrations, 126 tests and four profiles passed.
+Offline Chromium with simulated GitHub: dev.146 note, both real Singapore
+commits and both standalone court roots matched. No unrelated city opened.
+A same-tree amendment failed before source reads. At 375 px, wrong PR
+roots, changed base, cancellation and Back kept the private draft and walk.
+No remote decision or publication.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

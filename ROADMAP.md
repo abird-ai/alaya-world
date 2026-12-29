@@ -283,6 +283,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.148: [try a paint suggestion without files](docs/PREVIEW.md#create-a-world)
   in Orchard Court. Review one paving tile or screen group. Build, then
   explicitly replay. No folder, camera or Git access through the brief.
+- [x] Dev.149: [check a whole reviewer note](docs/PREVIEW.md#share-with-a-reviewer).
+  Verify both commits, the layout and supplied roots before switching.
+  Show the changed layout even when a different city is playable.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

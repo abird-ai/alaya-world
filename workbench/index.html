@@ -47,7 +47,7 @@ input:disabled+label{opacity:.6;cursor:default}
 #sample{background:none;color:var(--ink);padding:0;text-decoration:underline;text-underline-offset:.2em}
 button:hover,.action:hover{background:#315b47;color:white}
 button:disabled{opacity:.6}
-textarea,#github,#agentCode,#reviewChanges input{display:block;width:100%;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:inherit}
+textarea,#agentCode,#reviewChanges input{display:block;width:100%;resize:vertical;color:var(--ink);background:white;border:1px solid #99ac9e;border-radius:.6rem;padding:.7rem;font:inherit}
 #source{min-height:11rem;font:1rem/1.45 monospace;tab-size:2}
 #projects button,#saveSource button,#playDraft,#editor details button{font-size:1rem;min-height:3rem;margin:.6rem 0;overflow-wrap:anywhere}
 #saveSource{overflow-wrap:anywhere}
@@ -185,9 +185,9 @@ pre{font-size:.77rem}
   <p id="access">Choose the folder containing <code>region.json</code>. No upload. Only Save asks to write. Your browser may grant access to the whole folder; Build writes just the file you choose.</p>
   <button type="button" id="openDirectory" aria-describedby="access">Open folder</button>
   <details id="remote"><summary>Open from public GitHub</summary>
-    <label for="github">Owner/repository or link to a repository, branch or PR</label>
-    <input id="github" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" maxlength="300" placeholder="abird-ai/alaya-world-sg" aria-describedby="fetchHelp">
-    <p id="fetchHelp">Paste a branch or PR link to open its current commit. GitHub reads are anonymous. For private projects, open a local folder.</p>
+    <label for="github">Owner/repository, branch or PR link</label>
+    <textarea id="github" rows="2" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" translate="no" placeholder="abird-ai/alaya-world-sg" aria-describedby="fetchHelp"></textarea>
+    <p id="fetchHelp">GitHub reads are anonymous. For private projects, open a local folder.</p>
     <button id="openGithub" type="button">Open from GitHub</button>
     <button id="cancelGithub" type="button" class="secondary" hidden>Cancel</button>
   </details>

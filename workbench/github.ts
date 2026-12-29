@@ -178,7 +178,7 @@ async function open(name: string, pin: string | undefined, signal: AbortSignal, 
   const reader = await openSource(name, pin, signal);
   const {snapshot, revision, root, inputs} = reader;
   if (upstream !== undefined && snapshot.region.repository !== upstream)
-    throw Error('The pull request source does not match the registered upstream.');
+    throw Error('The project source does not match the registered upstream.');
   await resolveSources(snapshot.districts, reader, signal);
   for (const [path, bytes] of inputs) if (path !== 'region.json') snapshot.index.set(path, file(path, bytes));
   signal.throwIfAborted();
@@ -198,33 +198,58 @@ async function withDeadline<T>(signal: AbortSignal, run: (active: AbortSignal) =
   }
 }
 
-export async function openGitHub(input: string, signal: AbortSignal): Promise<{
+// Match the original spelling, before any trimming or URL normalization.
+function reviewAddress(input: string): Pick<Pull, 'upstream' | 'number'> | Pick<Branch, 'repository' | 'branch'> | undefined {
+  const match = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/pull\/([1-9]\d{0,15})\/?$/.exec(input);
+  if (match) return {upstream: match[1], number: Number(match[2])};
+  const link = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/tree\/(.+?)\/?$/.exec(input);
+  if (link && topicBranch(link[2])) return {repository: link[1], branch: link[2]};
+}
+
+export function reviewTarget(url: string) {
+  const target = reviewAddress(url);
+  if (!target || url.endsWith('/')) return;
+  if ('number' in target) return positive(target.number) ? 'pull' : undefined;
+  try { unpinned(target.repository); } catch { return; }
+  return 'branch';
+}
+
+interface ExpectedRevision {head: string; base: string; upstream: string}
+const baseChanged = 'Upstream base changed since this note. Ask for a new note.';
+function checkRevision(expected: ExpectedRevision | undefined, head: string, base?: string) {
+  if (!expected) return;
+  if (head !== expected.head) throw Error('Proposal head changed since this note. Ask for a new note.');
+  if (base !== undefined && base !== expected.base) throw Error(baseChanged);
+}
+
+export async function openGitHub(input: string, signal: AbortSignal, expected?: ExpectedRevision): Promise<{
   snapshot: Snapshot; revision: string; tree: string; repository: string; pull?: Pull; topic?: Branch;
 }> {
   signal.throwIfAborted();
-  // Match the original spelling, before any trimming or URL normalization.
-  const match = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/pull\/([1-9]\d{0,15})\/?$/.exec(input);
-  if (match) return withDeadline(signal, async active => {
-    const pull = await readPull({upstream: match[1], number: Number(match[2])}, active);
+  const target = reviewAddress(input);
+  if (target && 'number' in target) return withDeadline(signal, async active => {
+    const pull = await readPull(target, active);
     if (pull === 'closed') throw Error('This pull request is closed or merged.');
     if (pull === 'retargeted') throw Error('Choose a pull request targeting the registered upstream’s main branch.');
+    checkRevision(expected, pull.head, pull.base);
     const result = await open(unpinned(pull.repository), pull.head, active, pull.upstream);
     if (await pullStatus(pull, active) !== 'unchanged')
       throw Error('The pull request or a branch changed while opening. Open the pull request again.');
     return {...result, pull};
   });
-  const link = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/tree\/(.+?)\/?$/.exec(input);
-  if (link && topicBranch(link[2])) {
-    const [, repository, branch] = link, name = unpinned(repository);
+  if (target) {
+    const {repository, branch} = target, name = unpinned(repository);
     return withDeadline(signal, async active => {
       const revision = await branchHead(name, branch, active);
-      const result = await open(name, revision, active);
+      checkRevision(expected, revision);
+      const result = await open(name, revision, active, expected?.upstream);
       if (await branchHead(name, branch, active) !== revision)
         throw Error('The GitHub branch moved while opening. Open the branch again.');
       active.throwIfAborted();
       return {...result, topic: {repository, branch, revision}};
     });
   }
+  if (expected) throw Error('Expected a public branch or pull request for this note.');
   const {name, pin} = project(input);
   return withDeadline(signal, active => open(name, pin, active));
 }
@@ -438,7 +463,7 @@ interface IncomingLayout {
 }
 
 export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapshot, headTree: string, signal: AbortSignal,
-  build: (layout: IncomingLayout, active: AbortSignal) => Promise<T>): Promise<T> {
+  build: (layout: IncomingLayout, active: AbortSignal) => Promise<T>, expectedBase?: string): Promise<T> {
   signal.throwIfAborted();
   const pin = 'number' in source ? pinnedPull(source) : pinnedBranch(source), pr = 'number' in pin;
   const {region} = snapshot;
@@ -460,6 +485,7 @@ export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapsho
       return main;
     }
     const base = await currentBase();
+    if (expectedBase !== undefined && base !== expectedBase) throw Error(baseChanged);
     const {changes, beforeTree} = await sourceChanges(upstream, base, name, head, active, headTree);
     const layout = changes.length === 1 && /^districts\/([^/]+)\/(court|city)\.json$/.exec(changes[0].path);
     const entry = layout && snapshot.districts.find(d => d.district === layout[1] && d.kind === layout[2]);

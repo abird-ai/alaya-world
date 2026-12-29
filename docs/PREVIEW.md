@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.148 checkout,
+**Local only, not public Build.** Use a trusted World dev.149 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -259,9 +259,11 @@ trailing slash are optional). To pin a revision, append `@SHA`, `/tree/SHA`
 or `/commit/SHA` with the full 40-digit hexadecimal commit ID. No
 subfolders, queries or credentials.
 
-**Open from GitHub** (or Enter) contacts GitHub anonymously.
-Use **Cancel** to stop. For private, unavailable or rate-limited repositories,
-open an authorized local copy instead.
+**Open from GitHub** (or Enter on a single line) contacts GitHub
+anonymously. For a [reviewer note](#share-with-a-reviewer), paste the
+whole message and choose **Check and open note**. Use **Cancel** to stop.
+For private, unavailable or rate-limited repositories, open an authorized
+local copy instead.
 
 For a plain repository the editor resolves its default branch once. It
 shows the repository and commit and reads the tree, manifest and declared
@@ -336,11 +338,25 @@ the selected text manually. Send it yourself. The note contains the
 public GitHub link, layout path, commit IDs and both build roots, not
 your patch, PR description, private workspace address or local edits.
 
-The reviewer pastes **only the first line** into **Open from public
-GitHub** in their own private workspace. Choose **Open from GitHub**,
-then [compare the proposed layout](#compare-a-proposed-layout). Stop if
-the layout, commits or roots differ or comparison fails. A link follows
-a branch or PR; it doesn't freeze it or record approval.
+**Received a note?** In a private workspace (dev.149), paste the **whole
+note** into **Open from public GitHub**. Check the public address on
+the first line. Choose **Check and open note** to read GitHub and build
+both versions. Pasting alone does nothing.
+
+- The editor checks the registered upstream, both commits, the changed
+  layout and every supplied root. An amended commit fails even if its
+  contents are identical. If the check fails, keep your draft and ask
+  the sender for a fresh note. Don't bypass a mismatch with just the URL.
+- On a match, inspect **View source change** and **Commits and build roots**.
+  The editor selects the proposed layout, not another city in its region.
+  Use **Play this draft** for a supported city. A standalone Promontory
+  proposal still needs the [guest preview](#promontory-guest-preview).
+  To check again without replacing your edits, choose **Compare proposed
+  layout**. A match describes that check, not authorship or approval.
+- Dev.149 also accepts unedited dev.146–148 notes. Older editors only
+  understand the first-line link. In those editors [compare the proposed
+  layout](#compare-a-proposed-layout) and check every value manually.
+  A link follows a branch or PR; it doesn't freeze the revision.
 
 ### Prepare a brief and review
 

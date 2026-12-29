@@ -43,7 +43,7 @@ const forward = document.querySelector<HTMLButtonElement>('#forwardStep')!;
 const compareView = document.querySelector<HTMLButtonElement>('#originalView')!;
 const history = document.querySelector<HTMLElement>('#history')!;
 const controls = [build, patch, part, undoFile, undo, combine, back, forward, compareView, ...editor.controls];
-if (__WORKSPACE__) controls.push(...document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+if (__WORKSPACE__) controls.push(...document.querySelectorAll<HTMLButtonElement | HTMLTextAreaElement>(
   '#editPaint, #editShape, #github, #openGithub, #openDirectory, #playOrchard'));
 let mounted = false;
 const walks = [
@@ -76,8 +76,8 @@ let active: AbortController | undefined;
 function discardable(sourceOnly = false) {
   if (!__WORKSPACE__) return true;
   if (workspace?.saving) return false;
-  if (sourceOnly && workspace?.preview.city === 'orchard')
-    return confirm('This source cannot play here. Close Orchard Court and open it as source only? Save any edits first.');
+  if (sourceOnly && workspace?.preview.city)
+    return confirm('This source cannot play here. Close ' + placeName(workspace.preview.city) + ' and open it as source only? Save any edits first.');
   return !edits.size && !editor.dirty() || confirm('Replace the current draft? Save or download unsaved changes first.');
 }
 function discardEditor() {
@@ -88,10 +88,10 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
   unbuilt: editor.unbuilt,
   busy: (): boolean => !!loading || !!active || !!workspace?.saving,
   empty: () => !snapshot,
-  open(next, connect, recover, first) {
+  open(next, connect, {recover, first, review}) {
     if (active) return;
     const walk = cityWalk(next.region.id, first?.city);
-    const match = recover ? next.districts.find(item => item.kind + '/' + item.district === selectedSource?.entry) :
+    const match = review ? review.entry : recover ? next.districts.find(item => item.kind + '/' + item.district === selectedSource?.entry) :
       next.districts.find(item => item.kind === 'city' && item.district === walk?.city);
     if (recover && (!match || next.region.id !== snapshot?.region.id || !next.index.has(recover)))
       return fail('The folder no longer contains the matching project and file.');
@@ -112,7 +112,10 @@ const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
       else if (!choices.hidden) selection.focus();
     }
     const entry = match ?? replacementEntry(next, '');
-    if (entry) compile(undefined, {source: next, entry, commit, play: !!city, recover, first});
+    // Open the reviewed layout, not an unrelated city in the same repository.
+    // Start beside the comparison if replacing a walk; otherwise offer Play this draft.
+    const play = !!city && (!review || !!workspace?.preview.city);
+    if (entry) compile(undefined, {source: next, entry, commit, play, recover, first, reviewed: review?.built});
     else commit();
   },
   edit(city, slot) {
@@ -441,7 +444,7 @@ function refreshUndo() {
   undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
 }
 type Opening = {source: Snapshot; entry: Snapshot['districts'][number]; commit: () => void;
-  play?: boolean; recover?: string; first?: FirstEdit};
+  play?: boolean; recover?: string; first?: FirstEdit; reviewed?: BuildResult};
 async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Opening, replacement = false) {
   const source = opening?.source ?? snapshot;
   const entry = opening?.entry ?? source?.districts.find(item => item.kind + '/' + item.district === selection.value);
@@ -484,7 +487,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
     status.textContent = 'Checking ' + entry.district + '…';
     // Loose inputs have inferred names, not paths in a repository.
     const before = source.folder && next.size ? new Map([...next.keys()].map(path => [path, originals.get(path)!])) : undefined;
-    data = await runBuild({...entry, files: source.index, edits: next, before}, request.signal);
+    data = opening?.reviewed ?? await runBuild({...entry, files: source.index, edits: next, before}, request.signal);
     if (request !== active) return;
     if (__WORKSPACE__ && first?.slot) {
       const {path, shape, palette} = cityFeature(first.city, first.slot);
@@ -497,7 +500,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
     if (orchard && (data.draft.kind !== 'court' || data.draft.reader !== 1 || data.draft.region !== 'earth/us' ||
         data.draft.destination !== 'us-orchard' || data.draft.frame !== 'orchard-v1'))
       throw Error('Keep the Orchard Court destination and local frame to play this draft.');
-    if (__WORKSPACE__ && opening?.play && workspace && (first || orchard || snapshot)) {
+    if (__WORKSPACE__ && opening?.play && workspace && (first || orchard || snapshot || opening.reviewed)) {
       // Keep the request and previous project until Solo accepts the new one.
       workspace.preview.compiling(false);
       if (first) workspace.attaching();
@@ -567,6 +570,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
     workspace.edit(first.city, first.slot);
     return;
   }
+  if (__WORKSPACE__ && opening?.reviewed && workspace) return workspace.preview.focusReview();
   if (opening?.play) document.querySelector<HTMLButtonElement>('#playDraft')!.click();
   else if (workspace && inView && data.draft.kind === 'city') {
     workspace.preview.update({city: entry.district, root: data.draft.root, file: new Blob([data.draft.data])});

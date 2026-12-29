@@ -1,12 +1,13 @@
 import {guestCourt, runBuild, type Draft} from './compile.ts';
 import {incomingLayout, reviewLink, type Branch, type Pull} from './github.ts';
+import type {LayoutNote} from './note.ts';
 import {sourcePatch} from './patch.ts';
 import {reviewerHandoff} from './review.ts';
 import {placeName, type Snapshot} from './sources.ts';
 
 // Build both pinned versions before the closing ref check. Never include the author's overlay.
-export function compareLayout(source: Branch | Pull, snapshot: Snapshot, tree: string, signal: AbortSignal) {
-  return incomingLayout(source, snapshot, tree, signal, async ({base, district, kind, path, files}, active) => {
+export async function compareLayout(source: Branch | Pull, snapshot: Snapshot, tree: string, signal: AbortSignal, note?: LayoutNote) {
+  const layout = await incomingLayout(source, snapshot, tree, signal, async ({base, district, kind, path, files}, active) => {
     const from = await runBuild({kind, district, files, edits: new Map()}, active);
     const to = await runBuild({kind, district, files: snapshot.index, edits: new Map()}, active);
     const a = from.draft, b = to.draft, left = from.inputs.get(path), right = to.inputs.get(path);
@@ -17,9 +18,20 @@ export function compareLayout(source: Branch | Pull, snapshot: Snapshot, tree: s
     const head = 'head' in source ? source.head : source.revision;
     return {a, b, path, left, right, base, head, url: reviewLink(source),
       upstream: snapshot.region.repository, repository: source.repository,
+      entry: {district, kind}, built: to,
       title: placeName(district) + (kind === 'court' ? ' · standalone court' : ' · city')};
-  });
+  }, note?.base);
+  if (note) {
+    if (layout.url !== note.url || layout.upstream !== note.upstream || layout.path !== note.path ||
+        layout.head !== note.head || layout.base !== note.base)
+      throw Error('The public revision or layout differs from this note. Ask for a new note.');
+    if (layout.b.root !== note.root || note.original !== undefined && layout.a.root !== note.original)
+      throw Error('The build roots differ from this note. Check the World version and ask the sender before continuing.');
+  }
+  return layout;
 }
+
+export type Comparison = Awaited<ReturnType<typeof compareLayout>>;
 
 function paragraph(text: string) {
   const p = document.createElement('p');
@@ -36,7 +48,7 @@ function paving(text: string) {
   return [chip, colour] as const;
 }
 
-export function showLayout(result: HTMLElement, comparison: Awaited<ReturnType<typeof compareLayout>>) {
+export function showLayout(result: HTMLElement, comparison: Comparison) {
   const {a, b, path, left, right, base, head, upstream, repository, title, url} = comparison;
   const heading = document.createElement('h3');
   heading.textContent = title;

@@ -1,8 +1,10 @@
 import {type Branch, type Pull, checkBranch, checkPull} from './github.ts';
-import {compareLayout, showLayout} from './incoming.ts';
+import {compareLayout, showLayout, type Comparison} from './incoming.ts';
+import type {LayoutNote} from './note.ts';
 import type {Snapshot} from './sources.ts';
 
-export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: string, signal: AbortSignal): HTMLElement {
+export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: string, signal: AbortSignal,
+  note?: LayoutNote, initial?: Comparison) {
   const pr = 'number' in source;
   const panel = document.createElement('section');
   panel.id = pr ? 'pullProject' : 'branchProject';
@@ -57,6 +59,15 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
   result.id = 'incomingResult';
   result.hidden = true;
   panel.append(result);
+  compare.status.tabIndex = -1;
+  function display(layout: Comparison) {
+    showLayout(result, layout);
+    result.hidden = false;
+    return note ?
+      'The public change matched the shared note at comparison. This is not approval.' :
+      'Compared both pinned versions. Your draft is unchanged.';
+  }
+  if (initial) compare.status.textContent = display(initial);
   function clearResult() {
     if (!signal.aborted && result.contains(document.activeElement)) check.button.focus();
     for (const link of result.querySelectorAll<HTMLAnchorElement>('a[download]')) URL.revokeObjectURL(link.href);
@@ -113,11 +124,9 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
           clearResult();
           check.status.textContent = '';
           status.textContent = 'Finding the changed layout and building both versions…';
-          const layout = await compareLayout(source, snapshot, tree, request);
+          const layout = await compareLayout(source, snapshot, tree, request, note);
           request.throwIfAborted();
-          showLayout(result, layout);
-          result.hidden = false;
-          finish('Compared both pinned versions. Your draft is unchanged.');
+          finish(display(layout));
           if (document.activeElement === button) status.scrollIntoView({block: 'nearest'});
         }
       } catch (error) {
@@ -128,5 +137,16 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
       }
     }, {signal});
   }
-  return panel;
+  // A failed reopen of this same link supersedes even a previously matched note.
+  function invalidate() {
+    active?.abort();
+    active = undefined;
+    for (const {button, cancel, status} of actions) {
+      button.removeAttribute('aria-disabled');
+      cancel.hidden = true;
+      status.textContent = '';
+    }
+    clearResult();
+  }
+  return {panel, invalidate};
 }

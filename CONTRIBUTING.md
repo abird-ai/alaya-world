@@ -69,8 +69,9 @@ in the private workspace. Save its source locally; it isn't a regional PR.
 Already reviewing a [branch](docs/PREVIEW.md#open-a-public-branch) or
 [PR](docs/PREVIEW.md#open-a-public-pull-request)? Paste its public link
 instead. [Compare the proposed layout](docs/PREVIEW.md#compare-a-proposed-layout)
-before making your own edits. With a [reviewer note](docs/PREVIEW.md#share-with-a-reviewer),
-check that the layout, both commits and build roots match.
+before making your own edits. If you received a [reviewer note](docs/PREVIEW.md#share-with-a-reviewer),
+paste the entire note and choose **Check and open note**. A mismatch
+stops the switch. Ask the sender for a new note.
 **Check source branch** checks its tip;
 **Check PR status** checks both head and base. Apply follow-up edits
 to the displayed commit.

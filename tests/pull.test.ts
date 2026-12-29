@@ -91,6 +91,18 @@ test('open only the pinned fork head, then fetch an amendment only on explicit r
   git.reads(requests.mock.calls);
 });
 
+test('refuse a changed reviewer note head or base before reading the same pull request tree', async () => {
+  const git = github(), note = {head, base, upstream};
+  using requests = git.offline();
+  git.pin(amendment, root, court);
+  git.pull.head.sha = git.source.object.sha = amendment;
+  await expect(openGitHub(url, signal, note)).rejects.toThrow(/head changed/i);
+  git.pull.head.sha = git.source.object.sha = head;
+  git.pull.base.sha = git.target.object.sha = amendment;
+  await expect(openGitHub(url, signal, note)).rejects.toThrow(/base changed/i);
+  for (const address of git.reads(requests.mock.calls)) expect(address).not.toMatch(/trees|raw\.githubusercontent/);
+});
+
 test('distinguish main drift, simultaneous changes, retargeting and closure on an upstream topic', async () => {
   const git = github(origin);
   using requests = git.offline();

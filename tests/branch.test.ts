@@ -130,11 +130,11 @@ function branchProject(kind: 'court' | 'city' = 'court') {
   const source = {repository, branch, revision: head};
   const snapshot: Snapshot = {region, folder: true, districts: [{district, kind}],
     index: new Map([['region.json', metadata], [path, new File([after], kind + '.json')]])};
-  const incoming = (tree = git.topic.tree.sha, build = () => {}) =>
+  const incoming = (tree = git.topic.tree.sha, build = () => {}, expectedBase?: string) =>
     incomingLayout(source, snapshot, tree, new AbortController().signal, async layout => {
       build();
       return layout;
-    });
+    }, expectedBase);
   return {...git, path, source, snapshot, incoming};
 }
 
@@ -170,6 +170,17 @@ test('incoming branch review brackets pinned reads and preserves the exact main 
       }
     }
   }
+});
+
+test('refuse a stale reviewer note before reading commits or building a valid topic on current main', async () => {
+  const git = branchProject();
+  using requests = git.offline();
+  let built = false;
+  await expect(git.incoming(undefined, () => { built = true; }, other)).rejects.toThrow(/base changed/i);
+  expect(built).toBe(false);
+  const urls = git.reads(requests.mock.calls);
+  expect(urls).toContain(git.base.refUrl);
+  for (const url of urls) expect(url).not.toMatch(/commits|trees|raw\.githubusercontent/);
 });
 
 test('refuse a stale opened branch, a different head tree or same-size drift from the opened file', async () => {

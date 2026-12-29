@@ -1,4 +1,5 @@
 import {copyField} from './copy.ts';
+import {formatNote, type LayoutNote} from './note.ts';
 import {githubHead, reviewLink, verifyBranch, type Branch, type Pull} from './github.ts';
 import {reproduce, type BuiltProject} from './replay.ts';
 
@@ -25,13 +26,10 @@ function field(panel: HTMLElement, hint: HTMLElement, name: string, control: HTM
   panel.append(label, wrapper);
 }
 
-interface LayoutNote {
-  url: string; path: string; upstream: string; base: string; head: string; root: string; original?: string;
-}
-
 // Only public revision metadata and build expectations. Never derive the
 // handoff from the editable PR description, patch text or displayed walk.
-export function reviewerHandoff({url, path, upstream, base, head, root, original}: LayoutNote, current: () => boolean) {
+export function reviewerHandoff(layout: LayoutNote, current: () => boolean) {
+  const {original} = layout;
   const prefix = original ? 'incoming' : 'branch';
   const panel = disclosure('Share with a reviewer');
   panel.id = prefix + 'Handoff';
@@ -43,16 +41,7 @@ export function reviewerHandoff({url, path, upstream, base, head, root, original
   note.id = prefix + 'Note';
   note.rows = 10;
   note.readOnly = true;
-  const text = note.value = [
-    url, '',
-    'In the private Ālaya Build workspace, paste the first line into “Open from public GitHub”.',
-    'If a walk starts, choose Review. Then choose “Compare proposed layout”.',
-    'Check “View source change” and “Commits and build roots”.',
-    'Stop if comparison fails or any revision, layout or root differs.', '',
-    `Layout: ${path}`, `Base: ${upstream} main @ ${base}`, `Head: ${head}`,
-    ...(original ? [`Original root: ${original}`, `Proposed root: ${root}`] :
-      [`Expected proposed root (contributor’s local build): ${root}`]),
-  ].join('\n');
+  const text = note.value = formatNote(layout);
   field(panel, hint, 'Reviewer note', note);
   const copy = document.createElement('button'), status = document.createElement('p');
   copy.id = original ? 'copyIncomingNote' : 'copyBranchNote';

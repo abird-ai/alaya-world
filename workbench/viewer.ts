@@ -17,7 +17,8 @@ function exact(data: object, ...keys: string[]) {
 type Candidate = {city: string; root: string; file: Blob};
 type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null;
   port?: MessagePort; waterfront?: boolean; scene?: boolean};
-export function soloViewer(origin: string, edit: (city: string, slot?: string, original?: AbortSignal) => void) {
+export function soloViewer(origin: string, cancelOpening: () => void,
+  edit: (city: string, slot?: string, original?: AbortSignal) => void) {
   const stage = document.querySelector<HTMLElement>('#stage')!;
   const bar = document.querySelector<HTMLElement>('#previewBar')!;
   const note = document.querySelector<HTMLElement>('#previewNote')!;
@@ -113,7 +114,10 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string, o
   function mode(play: boolean, slot?: string, focus?: HTMLElement) {
     const visit = current;
     if (!visit || pending || attaching) return;
-    if (play || focus) selection?.abort();
+    if (play || focus) {
+      cancelOpening();
+      selection?.abort();
+    }
     retireScene();
     document.body.classList.toggle('walking', play);
     document.body.classList.toggle('editing', !play);
@@ -125,12 +129,14 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string, o
     else inspect(visit, slot);
   }
   toggle.onclick = () => mode(!document.body.classList.contains('walking'));
-  review.onclick = () => {
-    const compare = document.getElementById('findLayout');
-    if (!compare || review.hidden) return;
-    if (document.body.classList.contains('walking')) mode(false, undefined, compare);
-    else compare.focus();
-  };
+  function focusReview() {
+    const result = document.getElementById('incomingResult');
+    const target = document.getElementById(result && !result.hidden ? 'incomingStatus' : 'findLayout');
+    if (!target) return;
+    if (document.body.classList.contains('walking')) mode(false, undefined, target);
+    else target.focus();
+  }
+  review.onclick = () => { if (!review.hidden) focusReview(); };
   visitFeature.onclick = () => {
     if (building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
     retireScene();
@@ -208,6 +214,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string, o
     if (pending?.city === orchard) stop('Preview cancelled.');
   });
   function endVisit(message: string) {
+    cancelOpening();
     selection?.abort();
     attaching?.(false);
     attaching = undefined;
@@ -369,5 +376,5 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string, o
     if (building && pending?.city === orchard) return stop();
     showComparison();
   }
-  return {open, admit, attach, close, stop, update, comparison, retry, compiling, scene, get city() { return current?.city; }};
+  return {open, admit, attach, close, stop, update, comparison, retry, compiling, scene, focusReview, get city() { return current?.city; }};
 }
