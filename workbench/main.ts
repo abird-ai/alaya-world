@@ -433,6 +433,16 @@ function compile(action?: File | 'undo-file' | 'back' | 'forward', opening?: Ope
         return;
       }
       stop();
+      if (opening?.play && workspace && !result.hidden) {
+        // Keep the previous project, including its save target, until Solo accepts the new one.
+        const main = document.querySelector('main')!;
+        main.inert = true;
+        try {
+          const file = new Blob([data.draft.data]);
+          if (!await workspace.preview.admit(entry.district, data.draft.root, file))
+            return fail('Project not switched.');
+        } finally { main.inert = false; }
+      }
       opening?.commit();
       if (workspace && !opening && !result.hidden && data.draft.kind === 'city' && (step || edits.size || next.size)) {
         if (step) step.pop(); else future.length = 0;

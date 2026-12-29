@@ -13,10 +13,9 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   const leave = document.querySelector<HTMLButtonElement>('#leaveView')!;
   const compare = document.querySelector<HTMLButtonElement>('#originalView')!;
   let draft: Candidate | undefined, original: Candidate | undefined;
-  let current: Visit | undefined, pending: Visit | undefined;
+  let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void} | undefined;
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
-  let resume = false, updateTimer: number;
-  let retry = '';
+  let resume: Candidate | undefined, updateTimer: number;
   function discard(visit?: Visit) {
     visit?.port?.close();
     visit?.frame.remove();
@@ -63,20 +62,23 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   function stop(message = '') {
     window.clearTimeout(timeout);
     discard(pending);
+    pending?.finish(false);
     pending = undefined;
-    queued = undefined;
-    resume = false;
+    queued = resume = undefined;
     status(message);
   }
   cancel.onclick = () => stop('Preview cancelled.');
-  function close() {
+  function endVisit(message: string) {
     discard(current);
     current = undefined;
     window.clearTimeout(updateTimer);
-    retry = '';
-    checking = undefined;
-    stop();
+    checking = queued = resume = undefined;
     document.body.classList.remove('walking', 'editing');
+    status(pending ? 'Opening ' + placeName(pending.city) + '…' : message);
+  }
+  function close() {
+    stop();
+    endVisit('');
   }
   leave.onclick = () => {
     close();
@@ -90,8 +92,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     status('Checking paint…');
     updateTimer = window.setTimeout(() => {
       // The viewer may have committed without replying. Never label an unknown revision.
-      close();
-      status('The preview stopped responding. Open the draft again.');
+      endVisit('The preview stopped responding. Open the draft again.');
     }, 45000);
     current.port!.postMessage({from: current.root, root: checking, file: candidate.file});
   }
@@ -102,7 +103,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     const port = visit.port = event.ports[0];
     port.onmessage = ({data}) => {
       if (current === visit) {
-        if (data === 'closed') { close(); return status('Preview ended. Open the draft again.'); }
+        if (data === 'closed') return endVisit('Preview ended. Open the draft again.');
         if (pending && data === 'edit') return;
         if (data === 'edit') return mode(false);
         if (!pending && !checking && data?.root === visit.root && typeof data.slot === 'string' && document.body.classList.contains('editing'))
@@ -110,15 +111,17 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
         if (!checking || data?.checked !== checking) return;
         window.clearTimeout(updateTimer);
         const accepted = data.visible === checking;
-        retry = accepted ? '' : checking;
         if (accepted) visit.root = checking;
         checking = undefined;
         const next = queued;
         queued = undefined;
         if (next && next.root !== visit.root) return update(next);
-        if (!pending) status(accepted || next ? '' : 'Change not shown. Stand still and retry, or use Play this draft for a new visit.');
-        if (resume && (accepted || next)) mode(true);
-        resume = false;
+        if (pending) return status('Opening ' + placeName(pending.city) + '…');
+        const play = resume;
+        resume = undefined;
+        if (play && play.root !== visit.root) return void start(play.city, play.root, play.file);
+        status(accepted || next ? '' : 'Change not shown. Stand still and retry, or use Play this draft for a new visit.');
+        if (play) mode(true);
         return;
       }
       if (pending !== visit) return;
@@ -127,7 +130,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
       discard(current);
       current = visit;
       window.clearTimeout(updateTimer);
-      retry = '';
+      visit.finish(true);
       pending = undefined;
       checking = undefined;
       visit.frame.className = 'active';
@@ -139,22 +142,33 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   });
   function open(city: string, root: string | null = null, file: Blob | null = null) {
     if (pending) stop();
-    if (current?.city === city && root && file && (checking || current.root === null && retry !== root)) {
-      resume = true;
-      update({city, root, file});
+    if (current?.city === city && root && file && (checking || current.root === null)) {
+      resume = {city, root, file};
+      if (checking === root) queued = undefined;
+      else update(resume);
       return;
     }
     if (current?.city === city && current.root === root && !checking) { stop(); mode(true); return; }
+    void start(city, root, file);
+  }
+  function start(city: string, root: string | null, file: Blob | null) {
     stop();
+    const {promise, resolve} = Promise.withResolvers<boolean>();
     const frame = document.createElement('iframe');
     frame.title = placeName(city);
     frame.referrerPolicy = 'no-referrer';
     frame.sandbox.add('allow-scripts', 'allow-same-origin');
     frame.src = origin + '/?solo=1';
-    pending = {frame, city, root, file};
+    pending = {frame, city, root, file, finish: resolve};
     status('Opening ' + placeName(city) + '…');
     timeout = window.setTimeout(() => stop('Could not open the Solo preview. Check the viewer and retry.'), 60000);
     stage.append(frame);
+    return promise;
   }
-  return {open, close, stop, update, comparison, get city() { return current?.city; }};
+  // Project identity changes only after a corresponding playable revision exists.
+  function admit(city: string, root: string, file: Blob) {
+    if (current?.city === city && current.root === root && !checking && !pending) return true;
+    return start(city, root, file);
+  }
+  return {open, admit, close, stop, update, comparison, get city() { return current?.city; }};
 }
