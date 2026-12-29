@@ -4,7 +4,7 @@ import type {LayoutNote} from './note.ts';
 import type {Snapshot} from './sources.ts';
 
 export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: string, signal: AbortSignal,
-  note?: LayoutNote, initial?: Comparison) {
+  refreshBase: () => void, note?: LayoutNote, initial?: Comparison) {
   const pr = 'number' in source;
   const panel = document.createElement('section');
   panel.id = pr ? 'pullProject' : 'branchProject';
@@ -60,8 +60,9 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
   result.hidden = true;
   panel.append(result);
   compare.status.tabIndex = -1;
+  let paint: ReturnType<typeof showLayout>;
   function display(layout: Comparison) {
-    showLayout(result, layout);
+    paint = showLayout(result, layout);
     result.hidden = false;
     return note ?
       'The public change matched the shared note at comparison. This is not approval.' :
@@ -71,6 +72,8 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
   function clearResult() {
     if (!signal.aborted && result.contains(document.activeElement)) check.button.focus();
     for (const link of result.querySelectorAll<HTMLAnchorElement>('a[download]')) URL.revokeObjectURL(link.href);
+    if (paint) paint.button.onclick = null;
+    paint = undefined;
     result.replaceChildren();
     result.hidden = true;
     compare.status.textContent = '';
@@ -103,6 +106,7 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
       if (document.activeElement === cancel) button.focus();
       cancel.hidden = true;
       status.textContent = message;
+      refreshBase();
     }
     cancel.addEventListener('click', () => {
       if (!active || cancel.hidden) return;
@@ -115,6 +119,7 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
       const request = AbortSignal.any([signal, active.signal]);
       for (const item of actions) item.button.setAttribute('aria-disabled', 'true');
       cancel.hidden = false;
+      refreshBase();
       try {
         if (action === check) {
           status.textContent = pr ? 'Checking the PR on GitHub…' : 'Checking the source branch on GitHub…';
@@ -148,5 +153,5 @@ export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: 
     }
     clearResult();
   }
-  return {panel, invalidate};
+  return {panel, invalidate, get paint() { return paint; }, get busy() { return !!active; }};
 }

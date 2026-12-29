@@ -456,7 +456,7 @@ async function compile(action?: File | 'undo-file' | 'back' | 'forward', opening
   // A late picker or repository read must not replace a newer build.
   loading = undefined;
   const first = __WORKSPACE__ ? opening?.first : undefined;
-  if (!first) workspace?.stop();
+  if (!first && !opening?.reviewed) workspace?.stop();
   const inView = !opening && !result.hidden && workspace?.preview.city === entry.district;
   // A display retry reuses the successful bytes. It is not another undo step.
   if (inView && apply && !editor.dirty()) {

@@ -34,6 +34,30 @@ export function paintOffsets(text: string) {
   return groups;
 }
 
+export function reviewedPaint(region: string, path: string, before: string, after: string):
+    {selection: string; before: string; after: string} | undefined {
+  const name = region === 'earth/sg' && path === 'districts/singapore/city.json' ? 'promontoryWalk' :
+    region === 'earth/us' && path === 'districts/san-francisco/city.json' ? 'gatePlaza' : undefined;
+  if (!name || before === after || before.length !== after.length) return;
+
+  let slots;
+  try {
+    // Preserve offsets and check raw strings before indexing replaces their contents.
+    const json = before.replace(/^\uFEFF/, ' ');
+    const paints = JSON.parse(json)?.art?.palettes?.[name];
+    if (!paints || typeof paints !== 'object' || Array.isArray(paints)) return;
+    slots = paintOffsets(json).get(name);
+  } catch { return; }
+  if (!slots) return;
+  for (const [slot, at] of slots) {
+    const from = before.slice(at, at + 7), to = after.slice(at, at + 7);
+    if (from === to) continue;
+    if (!/^#[a-f\d]{6}$/i.test(to) || from.toLowerCase() === to.toLowerCase() ||
+        before.slice(0, at) + to + before.slice(at + 7) !== after) return;
+    return {selection: name + '.' + slot, before: from, after: to};
+  }
+}
+
 export function orchardPaintOffsets(text: string) {
   const {groups, add, offsets} = paintIndex(text);
   if (!Array.isArray(offsets?.paving) || !Array.isArray(offsets.screens)) return groups;

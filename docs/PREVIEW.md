@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.149 checkout,
+**Local only, not public Build.** Use a trusted World dev.150 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -330,6 +330,25 @@ replace the walk, include your own edits or submit a review.
   review the latest changes before trying again. A matching comparison
   doesn't establish authorship, approval or release eligibility.
 
+#### Compare paint in your walk
+
+For a single Promontory or Golden Gate plaza paint change, the comparison
+shows both swatches, their values and what shares the paint.
+
+1. If you opened a note without a walk, choose **Play proposal**, then
+   **Review**. Otherwise use the walk already showing the proposed commit.
+2. Choose **Show upstream paint**. Wait for **Upstream** and its short
+   build root in the toolbar. Walk and edit controls pause for comparison.
+3. Choose **Return to proposal** to resume editing. If the preview refuses
+   to switch, retry or **Close view**. An unresponsive preview closes;
+   **Play proposal** starts a new walk.
+
+Both directions reuse the checked builds. No new GitHub reads, edits
+or undo steps. Your follow-up patch still starts at the proposed head.
+Save and undo any local changes before comparing. This works only for
+one colour literal in `promontoryWalk` or `gatePlaza`, not a standalone
+court or a change to a drawing.
+
 ### Share with a reviewer
 
 After comparing a layout, open **Share with a reviewer**. Check the
@@ -338,7 +357,7 @@ the selected text manually. Send it yourself. The note contains the
 public GitHub link, layout path, commit IDs and both build roots, not
 your patch, PR description, private workspace address or local edits.
 
-**Received a note?** In a private workspace (dev.149), paste the **whole
+**Received a note?** In a private workspace (dev.149 or later), paste the **whole
 note** into **Open from public GitHub**. Check the public address on
 the first line. Choose **Check and open note** to read GitHub and build
 both versions. Pasting alone does nothing.

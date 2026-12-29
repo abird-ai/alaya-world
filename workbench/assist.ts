@@ -53,7 +53,7 @@ function agentSetup(origin: string) {
 
 // Only the workspace built with --assist can reach this one companion.
 // The session stays in this tab; the agent receives no project identifier.
-export function localAgent(origin: string, report: (message: string) => void) {
+export function localAgent(origin: string, report: (message: string) => void, changed: () => void) {
   let session = '', expiry: number;
   let pending: AbortController | undefined;
   let requestId = '';
@@ -107,6 +107,7 @@ export function localAgent(origin: string, report: (message: string) => void) {
     stop.hidden = !pending;
     send.hidden = !session || !!pending || !requestId;
     status.textContent = message;
+    changed();
   }
   function cancel() {
     if (pending && session && requestId) void post('cancel', {session, requestId}).catch(() => {});
@@ -222,5 +223,5 @@ export function localAgent(origin: string, report: (message: string) => void) {
     return panel;
   }
   function focus() { (session ? send : setup.summary).focus(); }
-  return {preview, focus, reset, close, disconnect};
+  return {preview, focus, reset, close, disconnect, get busy() { return !!pending; }};
 }

@@ -275,6 +275,13 @@ A same-tree amendment failed before source reads. At 375 px, wrong PR
 roots, changed base, cancellation and Back kept the private draft and walk.
 No remote decision or publication.
 
+World dev.150: [compare paint in place](../../../docs/PREVIEW.md#compare-paint-in-your-walk).
+Both type checks, 13 registrations and 128 tests passed. Real Solo with
+simulated GitHub: Singapore branch by keyboard and San Francisco PR by
+touch at 375 px. Both kept the visit, proposal and history. Refusal in
+either direction, retry and close during a switch passed. A local MCP
+reply survived a rejected note. No actual PR or publication.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

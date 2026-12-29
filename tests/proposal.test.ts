@@ -1,4 +1,5 @@
 import {expect, test} from 'bun:test';
+import {reviewedPaint} from '../workbench/paint.ts';
 import {prepareBrief, proposedColour, replyLimit} from '../workbench/proposal.ts';
 
 const context = {
@@ -10,6 +11,29 @@ const requestId = crypto.randomUUID();
 const brief = prepareBrief(context, request, requestId)!;
 const paint = brief.paint!;
 const reply = {...paint, after: '#E07142'};
+
+test('incoming paint identifies the exact swatch or named colour in the swappable city palette', () => {
+  const city = (colour: string) => '\uFEFF{\r\n  "art":{"palettes":{"promontoryWalk":{"pet\\u0061ls":["#aBc123","' + colour + '"]}}}}\r\n';
+  expect(reviewedPaint(context.region, context.path, city('#aBc123'), city('#E07142'))).toEqual({
+    selection: 'promontoryWalk.petals[1]', before: '#aBc123', after: '#E07142',
+  });
+  const sf = '{"art":{"palettes":{"gatePlaza":{"oxide":"#777777"}}}}';
+  expect(reviewedPaint('earth/us', 'districts/san-francisco/city.json', sf, sf.replace('#777777', '#778877')))
+    .toEqual({selection: 'gatePlaza.oxide', before: '#777777', after: '#778877'});
+});
+
+test('incoming paint requires one literal RGB change and otherwise identical, unambiguous city source', () => {
+  const {region, path} = context;
+  const before = '{"art":{"palettes":{"promontoryWalk":{"tile":"#abc123","edge":"#111111"},"other":{"tile":"#222222"}},"details":{"color":"#333333"}}}';
+  const after = before.replace('#abc123', '#abcdef');
+  expect(reviewedPaint('earth/us', path, before, after)).toBeUndefined();
+  expect(reviewedPaint(region, 'districts/singapore/art/details.json', before, after)).toBeUndefined();
+  for (const other of [before, before.replace('#abc123', '#ABC123'), after.replace('#abcdef', '#abcdeg'),
+    after.replace('#111111', '#444444'), after + '\n', before.replace('#222222', '#444444'), before.replace('#333333', '#444444')])
+    expect(reviewedPaint(region, path, before, other)).toBeUndefined();
+  for (const bad of [before.replace('"tile":', '"t\\u0069le":"#000000","tile":'), before.replace('#333333', '\\q')])
+    expect(reviewedPaint(region, path, bad, bad.replace('#abc123', '#abcdef'))).toBeUndefined();
+});
 
 test('only a named paint gets a reply template for this request', () => {
   expect(paint).toEqual({requestId, root: context.root, path: context.path, selection: context.selection, before: context.colour});

@@ -17,7 +17,7 @@ function exact(data: object, ...keys: string[]) {
 type Candidate = {city: string; root: string; file: Blob};
 type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null;
   port?: MessagePort; waterfront?: boolean; scene?: boolean};
-export function soloViewer(origin: string, cancelOpening: () => void,
+export function soloViewer(origin: string, cancelOpening: () => void, refreshBase: () => void,
   edit: (city: string, slot?: string, original?: AbortSignal) => void) {
   const stage = document.querySelector<HTMLElement>('#stage')!;
   const bar = document.querySelector<HTMLElement>('#previewBar')!;
@@ -29,7 +29,15 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   review.id = 'reviewIncoming';
   review.className = 'secondary';
   review.hidden = true;
-  toggle.before(review);
+  const main = document.querySelector('main')!;
+  const back = document.createElement('button');
+  back.id = 'returnHead';
+  back.type = 'button';
+  back.className = 'secondary';
+  back.textContent = 'Return to proposal';
+  back.setAttribute('aria-describedby', note.id);
+  back.hidden = true;
+  toggle.before(review, back);
   const cancel = document.querySelector<HTMLButtonElement>('#cancelView')!;
   const leave = document.querySelector<HTMLButtonElement>('#leaveView')!;
   const playDraft = document.querySelector<HTMLButtonElement>('#playDraft')!;
@@ -39,9 +47,10 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   const retryView = document.querySelector<HTMLButtonElement>('#retryView')!;
   let refused: string | undefined, building = false;
   let draft: Candidate | undefined, original: Candidate | undefined, ref: 'branch' | number | undefined;
-  let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void} | undefined;
+  let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void; opener?: HTMLElement} | undefined;
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
   let resume: Candidate | undefined, updateTimer: number;
+  let peek: {head: Candidate; button: HTMLButtonElement} | undefined;
   let selection: AbortController | undefined, attaching: ((accepted: boolean) => void) | undefined;
   let activeScene: {controller: AbortController; receive: (data: Record<string, unknown>) => void} | undefined;
   function retireScene() {
@@ -54,7 +63,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   function scene(city: string, root: string): Scene | undefined {
     retireScene();
     const visit = current;
-    if (!visit?.scene || !visit.port || visit.city !== city || visit.root === null) return;
+    if (peek || !visit?.scene || !visit.port || visit.city !== city || visit.root === null) return;
     const port = visit.port;
     const ready = () => current === visit && visit.frame.isConnected && visit.frame.checkVisibility({visibilityProperty: true}) &&
       visit.frame.clientWidth > 1 && visit.frame.clientHeight > 1 && visit.root === root && draft?.city === city && draft.root === root &&
@@ -113,7 +122,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   }
   function mode(play: boolean, slot?: string, focus?: HTMLElement) {
     const visit = current;
-    if (!visit || pending || attaching) return;
+    if (!visit || pending || attaching || peek) return;
     if (play || focus) {
       cancelOpening();
       selection?.abort();
@@ -124,6 +133,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     toggle.textContent = play ? 'Edit' : 'Back to play';
     leave.hidden = play;
     if (visit.city !== orchard) visit.port!.postMessage(play ? 'play' : 'inspect');
+    refreshBase();
     if (play) visit.frame.focus();
     else if (focus) focus.focus();
     else inspect(visit, slot);
@@ -138,7 +148,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   }
   review.onclick = () => { if (!review.hidden) focusReview(); };
   visitFeature.onclick = () => {
-    if (building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
+    if (peek || building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
     retireScene();
     current.port!.postMessage({from: current.root, visit: visitFeature.value});
   };
@@ -150,25 +160,26 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     resume = undefined;
     refused = undefined;
     if (pending?.city === orchard && (draft?.city !== orchard || draft.root !== pending.root)) return stop();
-    if (current?.city === orchard && !pending) return status();
+    if (!pending && current && (current.city === orchard || ref && current.city === draft?.city)) return status();
     showComparison();
   }
   function showComparison() {
     const court = draft?.city === orchard;
-    review.hidden = !ref || !!pending || !current?.root || current.city !== draft?.city;
+    review.hidden = !!peek || !ref || !!pending || !current?.root || current.city !== draft?.city;
     subject.textContent = ref === 'branch' ? ' branch' : ' PR';
     review.ariaLabel = 'Review' + subject.textContent;
     compare.hidden = court || !current || !original || !draft || draft.city !== current.city || original.root === draft.root;
     compare.textContent = original?.root === current?.root ? 'Show draft' :
       ref === 'branch' ? 'Show pinned commit' : ref ? 'Show PR head' : 'Show original';
-    const locked = building || !!pending || !!checking;
-    playDraft.disabled = court && locked;
+    const locked = !!peek || building || !!pending || !!checking;
+    playDraft.disabled = !!peek || court && locked;
     review.disabled = locked || !!resume;
     compare.disabled = retryView.disabled = locked;
     retryView.hidden = court || !draft || refused !== draft.root || current?.city !== draft.city || current.root === draft.root;
     const waterfront = current?.waterfront && current.city === draft?.city;
     visitFeature.toggleAttribute('data-ready', !!waterfront);
     visitFeature.disabled = !waterfront || locked;
+    refreshBase();
   }
   compare.onclick = () => {
     if (draft && original && !checking && !pending) update(current?.root === original.root ? draft : original);
@@ -180,14 +191,16 @@ export function soloViewer(origin: string, cancelOpening: () => void,
       const source = city === draft?.city && ref;
       const baseName = source === 'branch' ? 'Pinned branch commit' : source ? `PR #${source} head` : 'Original';
       const draftName = source === 'branch' ? 'Branch draft' : source ? `Draft on PR #${source}` : 'Draft';
-      const version = city === orchard ? 'Showing' :
+      const version = peek && root !== peek.head.root ? 'Upstream' : city === orchard ? 'Showing' :
         root === original?.root ? baseName : root === draft?.root ? draftName : 'Project';
       frame.title = placeName(city) + (root ? ' · ' + version + ' ' + root.slice(0, 8) : ' · Original');
       frame.dataset.root = root ?? '';
-      frame.inert = !!attaching;
+      frame.inert = !!attaching || !!peek;
     }
     toggle.disabled = !!attaching;
-    toggle.hidden = !!pending || !current;
+    back.hidden = !peek;
+    back.ariaDisabled = String(!!checking);
+    toggle.hidden = !!peek || !!pending || !current;
     leave.hidden = !!pending || !current || !document.body.classList.contains('editing');
     cancel.hidden = !pending;
     const changed = !pending && current?.city === orchard && draft?.city === orchard && current.root !== draft.root;
@@ -198,11 +211,18 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   function stop(message = '') {
     retireScene();
     window.clearTimeout(timeout);
+    const restore = document.activeElement === cancel ? pending?.opener : undefined;
     discard(pending);
     pending?.finish(false);
     pending = undefined;
     // Pending frames never own the occupied visit's in-flight or queued repaint.
     status(message);
+    restore?.focus();
+  }
+  function stopLaunch() {
+    if (!pending && !resume) return;
+    resume = undefined;
+    stop();
   }
   cancel.onclick = () => {
     const replay = pending?.city === orchard && current?.city === orchard;
@@ -210,14 +230,19 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     if (replay) playDraft.focus();
   };
   // Editing again supersedes a replay even before the next build starts.
-  document.querySelector('main')!.addEventListener('input', () => {
+  main.addEventListener('input', () => {
     if (pending?.city === orchard) stop('Preview cancelled.');
   });
   function endVisit(message: string) {
+    const restore = document.activeElement === back ? peek?.button : undefined;
     cancelOpening();
     selection?.abort();
     attaching?.(false);
     attaching = undefined;
+    if (peek) {
+      peek = undefined;
+      main.inert = false;
+    }
     retireScene();
     discard(current);
     current = undefined;
@@ -225,23 +250,48 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     checking = queued = resume = undefined;
     document.body.classList.remove('walking', 'editing');
     status(message);
+    restore?.focus();
   }
   function close() {
     stop();
     endVisit('');
   }
   leave.onclick = () => {
-    const target = current?.city === orchard ? playOrchard : document.querySelector<HTMLButtonElement>('#playSG')!;
+    const city = current?.city;
+    const target = peek?.button ?? (city === orchard ? playOrchard :
+      document.querySelector<HTMLButtonElement>(city === 'san-francisco' ? '#playSF' : city === 'zurich' ? '#playZH' : '#playSG')!);
     close();
     target.focus();
   };
+  // Incoming review is a temporary display, never the original for authoring or Undo.
+  function baseUnavailable(city: string, head: string) {
+    if (peek) return 'Read-only comparison. Return to the proposal to keep working.';
+    if (building || pending || checking || queued || resume || attaching) return 'Wait for the preview to finish.';
+    if (!ref || !original || original.city !== city || original.root !== head) return 'Select the proposed city layout first.';
+    if (draft !== original) return 'Save and undo your local edits before comparing.';
+    if (current && (current.city !== city || current.root !== head || !document.body.classList.contains('editing')))
+      return 'Choose Play this draft, then Review to compare at the same camera.';
+  }
+  function showPaint(base: Candidate, head: string, button: HTMLButtonElement) {
+    if (!draft || baseUnavailable(base.city, head) || base.root === head) return;
+    if (!current) return void start(draft.city, head, draft.file, button);
+    peek = {head: draft, button};
+    main.inert = true;
+    current.port!.postMessage('play');
+    repaint(base);
+    back.focus();
+  }
+  back.onclick = () => { if (peek && !checking) repaint(peek.head); };
   function update(candidate: Candidate) {
+    if (!peek) repaint(candidate);
+  }
+  function repaint(candidate: Candidate) {
     if (!current || current.city === orchard || current.city !== candidate.city) return;
     retireScene();
     if (checking) { queued = candidate; status('Checking changes…'); return; }
     if (current.root === candidate.root) return status();
     checking = candidate.root;
-    status(attaching ? 'Opening project… Close view to stop.' : 'Checking changes…');
+    status(peek ? 'Comparing…' : attaching ? 'Opening project… Close view to stop.' : 'Checking changes…');
     updateTimer = window.setTimeout(() => {
       // The viewer may have committed without replying. Never label an unknown revision.
       endVisit(attaching ? 'The preview stopped responding. Open the city again.' : 'The preview stopped responding. Open the draft again.');
@@ -270,7 +320,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
             mode(false, draft?.root === visit.root ? data.slot : undefined);
           return;
         }
-        if ((!building || visit.root === null) && !pending && !checking && data?.root === visit.root &&
+        if (!peek && (!building || visit.root === null) && !pending && !checking && data?.root === visit.root &&
             typeof data.slot === 'string' && document.body.classList.contains('editing')) {
           retireScene();
           return inspect(visit, data.slot);
@@ -279,6 +329,18 @@ export function soloViewer(origin: string, cancelOpening: () => void,
         window.clearTimeout(updateTimer);
         const accepted = data.visible === checking;
         if (accepted) visit.root = checking;
+        if (peek) {
+          checking = undefined;
+          if (ports.length || data.visible !== visit.root) return endVisit('Preview unknown. Open the proposal again.');
+          if (visit.root !== peek.head.root) return status(accepted ? '' : 'Could not return. Retry or close the view.');
+          const restore = document.activeElement === back ? peek.button : undefined;
+          peek = undefined;
+          main.inert = false;
+          visit.port!.postMessage('inspect');
+          status(accepted ? '' : 'Paint not shown. Stand still and retry.');
+          restore?.focus();
+          return;
+        }
         refused = accepted ? undefined : checking;
         checking = undefined;
         if (attaching) {
@@ -320,7 +382,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
   });
   // Unlike a city, the starter has neither an installed original nor in-place updates.
   function ready(city: string, root: string | null, file: Blob | null) {
-    return city !== orchard || !building && !!root && file instanceof Blob;
+    return !peek && (city !== orchard || !building && !!root && file instanceof Blob);
   }
   function open(city: string, root: string | null = null, file: Blob | null = null) {
     if (!ready(city, root, file) || pending?.city === city && pending.root === root) return;
@@ -334,7 +396,7 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     if (current?.city === city && current.root === root && !checking) { stop(); mode(true); return; }
     void start(city, root, file);
   }
-  function start(city: string, root: string | null, file: Blob | null) {
+  function start(city: string, root: string | null, file: Blob | null, opener?: HTMLElement) {
     selection?.abort();
     stop();
     resume = undefined;
@@ -344,11 +406,11 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     frame.referrerPolicy = 'no-referrer';
     frame.sandbox.add('allow-scripts', 'allow-same-origin');
     frame.src = origin + '/?solo=1';
-    pending = {frame, city, root, file, finish: resolve};
+    pending = {frame, city, root, file, finish: resolve, opener};
     status();
     timeout = window.setTimeout(() => stop('Could not open the Solo preview. Check the viewer and retry.'), 60000);
     stage.append(frame);
-    if (city === orchard) cancel.focus();
+    if (opener || city === orchard) cancel.focus();
     return promise;
   }
   // Attach to this original walk or refuse. Never relocate the selected feature by restarting.
@@ -376,5 +438,6 @@ export function soloViewer(origin: string, cancelOpening: () => void,
     if (building && pending?.city === orchard) return stop();
     showComparison();
   }
-  return {open, admit, attach, close, stop, update, comparison, retry, compiling, scene, focusReview, get city() { return current?.city; }};
+  return {open, admit, attach, close, stop, stopLaunch, update, comparison, retry, compiling, scene, focusReview, baseUnavailable, showPaint,
+    get city() { return current?.city; }};
 }

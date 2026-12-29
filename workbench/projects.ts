@@ -59,7 +59,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   const agent = __ASSIST__ ? localAgent(__ASSIST__, message => {
     brief?.disconnected();
     status.textContent = message;
-  }) : undefined;
+  }, refreshBase) : undefined;
   if (agent) panel.prepend(agent.disconnect);
   // Invalidate on actual selection and source changes, not keyboard focus changes.
   const withdraw = (event: Event) => {
@@ -74,7 +74,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   hint.id = 'citySourceHelp';
   citySource.setAttribute('aria-describedby', heading.id + ' ' + hint.id);
   // A held Enter can follow focus from Edit to Open, or Preview to Share.
-  for (const area of [el('play'), panel, el('editor'), review]) area.addEventListener('keydown', event => {
+  for (const area of [el('play'), el('previewBar'), panel, el('editor'), review]) area.addEventListener('keydown', event => {
     if (event.repeat && event.key === 'Enter' && event.target instanceof Element &&
         event.target.matches('button, summary')) event.preventDefault();
   });
@@ -130,7 +130,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   function cancelRemote() {
     if (opener === fetchButton) stopOpening();
   }
-  const preview = soloViewer(viewer, cancelRemote, (city, slot, signal) => {
+  const preview = soloViewer(viewer, cancelRemote, refreshBase, (city, slot, signal) => {
     cancelRemote();
     brief?.clear();
     if (actions.edit(city, slot)) return;
@@ -245,9 +245,35 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   else el('folder').nextElementSibling!.textContent = 'Read-only folder';
   el('temporary').textContent = 'Edits are in memory. Only Save to folder writes a file. Undo changes the draft, not the disk.';
 
-  let local: LocalProject | undefined, project: Project | undefined, pending: AbortController | undefined;
+  let local: LocalProject | undefined, project: Project | undefined;
+  let pending: {request: AbortController; note?: LayoutNote} | undefined;
   let revisionCheck: AbortController | undefined, info: ReturnType<typeof revisionStatus> | undefined;
   const revision = () => project?.pull ?? project?.topic;
+  function refreshBase() {
+    const paint = info?.paint;
+    if (!paint) return;
+    const {button, help, base, head} = paint;
+    const reason = agent?.busy ? 'Finish or stop the assistant request first.' :
+      pending || info?.busy || actions.busy() ? 'Wait for the current check to finish.' :
+      actions.dirty() ? 'Finish your unbuilt edit first.' : preview.baseUnavailable(base.city, head);
+    const launch = !preview.city;
+    button.disabled = !!reason;
+    const hint = reason || (launch ? 'Then choose Review to compare the two paints in your walk.' :
+      'Compare here without editing. Return to the proposal to keep working.');
+    if (help.textContent !== hint) help.textContent = hint;
+    const id = launch ? 'playProposal' : 'showBase';
+    if (button.id === id) return;
+    button.id = id;
+    button.textContent = launch ? 'Play proposal' : 'Show upstream paint';
+    button.onclick = () => {
+      refreshBase();
+      if (button.disabled || button.id !== id || info?.paint !== paint) return;
+      if (launch) stop();
+      else paint.change.scrollIntoView({block: 'nearest'});
+      preview.showPaint(base, head, button);
+    };
+  }
+  for (const event of ['input', 'change']) el('choices').addEventListener(event, refreshBase);
   const submit = el('submit'), submitTitle = submit.querySelector('summary')!;
   const patchLink = el('sourcePatch'), defaultTitle = submitTitle.textContent, saveTitle = patchLink.textContent;
   function connect(next?: Project, note?: LayoutNote, review?: Comparison) {
@@ -265,9 +291,10 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     if (!source || !next?.tree) return;
     revisionCheck = new AbortController();
     const {signal} = revisionCheck;
-    info = revisionStatus(source, next.snapshot, next.tree, signal, note, review);
+    info = revisionStatus(source, next.snapshot, next.tree, signal, refreshBase, note, review);
     const {panel} = info;
     name.after(panel);
+    refreshBase();
     const base = document.createElement('p'), pin = document.createElement('code');
     pin.textContent = 'head' in source ? source.head : source.revision;
     base.append(pull ? `Only your edits since PR #${pull.number}, not the PR itself. Apply to this exact head, not the upstream base: ` :
@@ -288,7 +315,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   }
   function stopOpening() {
     const restore = opener === fetchButton && document.activeElement === cancel;
-    pending?.abort();
+    pending?.request.abort();
     pending = undefined;
     opener = undefined;
     if (first && 'webkitdirectory' in readOnly) readOnly.disabled = false;
@@ -296,6 +323,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     cancel.hidden = true;
     if (restore) fetchButton.focus();
     name.textContent = label();
+    refreshBase();
   }
   function clear() {
     stop();
@@ -317,12 +345,15 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
         name.textContent = (error instanceof Error ? error.message : 'Invalid reviewer note.') + ' ' + label();
         return;
       }
+      preview.stopLaunch();
     } else {
       if (first && !visit) dismiss();
       preview.stop();
       brief?.clear();
     }
-    const request = pending = new AbortController();
+    const request = new AbortController();
+    pending = {request, note};
+    refreshBase();
     opener = disk ? source === 'folder' ? folder : readOnly : visit ? citySource : fetchButton;
     if (visit) {
       readOnly.disabled = true;
@@ -333,7 +364,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     name.textContent = disk ? 'Reading the folder…' : 'Opening public source from GitHub…';
     if ((visit && !disk) || note) cancel.focus();
     function current() {
-      if (pending !== request) return false;
+      if (pending?.request !== request) return false;
       if (disk || visit || input === github.value && remote.open) return true;
       stopOpening();
       labelOpen();
@@ -444,6 +475,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
         shapeButton.onclick = () => edit(bay ? 'crest-lamp' : 'toll-canopy');
       }
     }
+    // A read-only note check doesn't retire an outstanding reply for this draft.
     brief = agentBrief(() => {
       const path = el<HTMLSelectElement>('part').value;
       if (!originals.has(path) || used.size && !used.has(path)) return;
@@ -451,7 +483,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       const selection = paint ? palette.value + '.' + slot.value :
         !el('drawings').hidden ? el<HTMLSelectElement>('drawing').value : undefined;
       return {region, district, root, path, selection, colour: paint ? colour.value : undefined, orchard};
-    }, () => !pending && !actions.dirty() && !actions.busy(), next => {
+    }, () => (!pending || !!pending.note) && !actions.dirty() && !actions.busy(), next => {
       colour.value = next;
       colour.dispatchEvent(new Event('input', {bubbles: true}));
       colour.focus();

@@ -1,6 +1,8 @@
 import {guestCourt, runBuild, type Draft} from './compile.ts';
 import {incomingLayout, reviewLink, type Branch, type Pull} from './github.ts';
 import type {LayoutNote} from './note.ts';
+import {reviewedPaint} from './paint.ts';
+import {paintScope} from './proposal.ts';
 import {sourcePatch} from './patch.ts';
 import {reviewerHandoff} from './review.ts';
 import {placeName, type Snapshot} from './sources.ts';
@@ -39,13 +41,16 @@ function paragraph(text: string) {
   return p;
 }
 
-function paving(text: string) {
-  const colour = JSON.parse(text.trimStart()).paving;
-  if (typeof colour !== 'string' || !/^#[0-9a-f]{6}$/i.test(colour)) return;
+function swatch(colour: string) {
   const chip = document.createElement('span');
   chip.className = 'chip';
   chip.style.backgroundColor = colour;
   return [chip, colour] as const;
+}
+
+function paving(text: string) {
+  const colour = JSON.parse(text.trimStart()).paving;
+  if (typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour)) return swatch(colour);
 }
 
 export function showLayout(result: HTMLElement, comparison: Comparison) {
@@ -63,6 +68,8 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
     }
     result.append(paragraph('The court is separate from the Singapore city view. Save both files and open them one at a time in the Promontory preview.'));
   }
+  const paint = a.kind === 'city' && a.root !== b.root && reviewedPaint(a.region, path, left, right);
+  const city = comparison.entry.district;
   const patch = document.createElement('pre');
   patch.id = 'incomingPatch';
   patch.translate = false;
@@ -90,11 +97,13 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
     const pin = paragraph(`${prior ? 'Original · ' + upstream : 'Proposed · ' + repository} @ ${commit}\nRoot: ${draft.root}`);
     pin.setAttribute('data-value', '');
     pin.translate = false;
-    link.href = URL.createObjectURL(new Blob([draft.data], {type: 'application/octet-stream'}));
+    const file = new Blob([draft.data], {type: 'application/octet-stream'});
+    link.href = URL.createObjectURL(file);
     pins.append(pin);
     downloads.append(link);
+    return file;
   }
-  save(a, true, base);
+  const file = save(a, true, base);
   save(b, false, head);
   if (guest) {
     const link = document.querySelector<HTMLAnchorElement>('#guest')!.cloneNode(true) as HTMLAnchorElement;
@@ -103,4 +112,16 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
     link.className = 'action';
     result.append(link);
   }
+  if (!paint) return;
+  const scope = paintScope({region: b.region, district: city, path, root: b.root, selection: paint.selection, colour: paint.after});
+  if (!scope) return;
+  const change = paragraph(paint.selection + ' · upstream ');
+  change.id = 'paintChange';
+  change.append(...swatch(paint.before), ' → proposed ', ...swatch(paint.after));
+  const button = document.createElement('button'), help = paragraph('');
+  button.type = 'button';
+  help.id = 'baseHelp';
+  button.setAttribute('aria-describedby', change.id + ' ' + help.id);
+  heading.after(change, paragraph(scope), button, help);
+  return {button, help, change, base: {city, root: a.root, file}, head: b.root};
 }
