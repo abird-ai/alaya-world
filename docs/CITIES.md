@@ -473,6 +473,17 @@ selection inline or as one district-local JSON file (≤64 KiB).
   track and platform calls on the supported market walk. Keep source
   notices. The client checks the supported alignment, stops and path
   geometry; neither file grants real-world access.
+- [Upper Bay 1](../src/city/streets/rides.ts) · dev.156, private New York
+  walking edition only. `art.upperBay` names a district JSON file with
+  `schema: 1`, `frame: "nyc/walk-v2"` and `service`. Use `false` to suspend
+  the crossing. Omission selects the earlier guide behavior, not suspension.
+  Otherwise supply integer `seconds` (60–120) and three four-number windows:
+  `libertyOutbound` (0.12–0.5), `libertyReturn` (0.4–0.8), `downtownReturn`
+  (0.3–1). Fractions of elapsed time mark start, full view, end of hold and
+  finish. Leave at least 0.04 between each pair in one window. Return views
+  may overlap. Both terminal starts must be within 17 m of their respective
+  boarding points. The matching client checks the four survey packs and
+  owns the vessel, channel, camera targets and access. Roll back together.
 - [Rail service](../src/city/streets/rail-service.ts) binds both termini,
   shared platforms, reserved medians and tight camera spans by stop ID.
   Give `name` a one-character line code followed by a space; `via`, `car`,

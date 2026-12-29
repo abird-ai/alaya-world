@@ -299,6 +299,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   without writing, switching projects or implying a Git revision.
 - [x] Dev.155: [open a read-only folder directly in Solo](docs/PREVIEW.md#open-a-private-workspace).
   Keep manual layout selection separate. Never grant a save target.
+- [x] Dev.156: [select the Upper Bay ferry](docs/CITIES.md#ground-cover-and-passenger-routes)
+  in the New York walking edition. Bound the duration and bow views to the
+  existing crossing. Keep private Solo and the compact city separate.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

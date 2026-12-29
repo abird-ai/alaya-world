@@ -716,13 +716,42 @@ test('a street row selects mapped uses and bounds repeating detail',()=>{
   expect(()=>build({...pattern,course:{...pattern.course,base:5}})).toThrow(/row course/);
 });
 
-function surveyedStreet(art:object){
+function streetSample(){
   const {region,map,home,pier,pack}=sample();
   const grid={west:0,north:0,columns:11,rows:6,pitch:20};
   const elevation={schema:1,grid,grade:[],paint:{land:1,water:2,park:3,bank:4,sea:5}};
-  return compileCity(region,map.id,{...map,layout:'layout.json',art,packs:{...map.packs,relief:{...pack,bytes:156}}},
-    [home,pier],{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation});
+  return {region,home,pier,map:{...map,layout:'layout.json',packs:{...map.packs,relief:{...pack,bytes:156}}},
+    layout:{schema:1,frame:map.grid.frame,ways:{},groups:{},elevation}};
 }
+
+function surveyedStreet(art:object){
+  const {region,map,home,pier,layout}=streetSample();
+  return compileCity(region,map.id,{...map,art},[home,pier],layout);
+}
+
+test('Upper Bay service requires the New York survey and both resolved terminal views',()=>{
+  const {region,map,home,pier,layout}=streetSample(),id='new-york',frame='nyc/walk-v2';
+  const grid={projection:'tangent',frame:'nyc-streets-v1',x:-73.97,z:40.79,east:84400,south:111050};
+  const center={lat:40.700619289,lon:-74.013042109},bounds={south:40.6,north:40.8,west:-74.1,east:-74};
+  const whitehall={...home,id:'nyc-whitehall',path:'/whitehall'};
+  const george={...pier,id:'nyc-st-george',path:'/st-george',start:{view:{lat:40.644748312,lon:-74.0732891},heading:0}};
+  const build=(upperBay:unknown,ports:unknown[]=[whitehall,george],projection=grid)=>compileCity(region,id,
+    {...map,id,key:'nyc',canonical:'/us/nyc',center,bounds,walkFrame:frame,grid:projection,art:{upperBay}},
+    [{...home,id},{...pier,start:{view:center,heading:0}},...ports],{...layout,frame:grid.frame}).art.upperBay;
+  const bay={schema:1,frame,service:{seconds:90,libertyOutbound:[.193,.293,.34,.44],
+    libertyReturn:[.469,.569,.616,.716],downtownReturn:[.38,.68,.87,.98]}} satisfies NonNullable<ReturnType<typeof build>>;
+  const off={...bay,service:false};
+  expect(build(bay)).toEqual(bay);
+  expect(build(off,[])?.service).toBe(false);
+  expect(()=>build(off,[],{...grid,east:84401})).toThrow(/Upper Bay survey/);
+  expect(()=>build(bay,[george])).toThrow(/nyc-whitehall/);
+  expect(()=>build(bay,[whitehall,{...george,start:{view:center,heading:0}}])).toThrow(/nyc-st-george/);
+  expect(()=>build(bay,[whitehall,{...george,center,start:{road:'Ferry Lane'}}])).toThrow(/nyc-st-george/);
+  const ride=(edit:object)=>build({...bay,service:{...bay.service,...edit}});
+  expect(ride({seconds:60,libertyOutbound:[.12,.16,.3,.5],libertyReturn:[.4,.56,.6,.8],downtownReturn:[.3,.5,.7,1]})).toBeDefined();
+  for(const edit of [{seconds:90.5},{libertyOutbound:[.12,.22,.259,.5]},{libertyReturn:[.4,.5,.6,.81]},
+    {downtownReturn:[.3,.6,1]},{extra:1}])expect(()=>ride(edit)).toThrow(/art.upperBay/);
+});
 
 test('one sailing lap carries only its own hull, paint and teams',()=>{
   const dinghies={speed:3,level:0,range:700,colors:['#123456'],

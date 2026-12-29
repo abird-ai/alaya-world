@@ -318,6 +318,12 @@ at 375 px opened the matching Solo city without manual compilation.
 Stale chooser results were ignored. Browse layouts stayed source-only.
 No new public workbench or native picker claim.
 
+World dev.156: [Upper Bay 1](../../../docs/CITIES.md#ground-cover-and-passenger-routes).
+Both type checks, 13 registrations and 133 tests passed. Isolated NYC
+assembly kept the short guide independent. The expanded guide selected
+78 s, 96 s and suspended service without changing the four retained
+packs or either area. No new channel geometry or public selection.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

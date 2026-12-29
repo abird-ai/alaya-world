@@ -71,7 +71,7 @@ export function regionalSource(read: (path: string) => Uint8Array) {
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
     const art=fields(fields(source).art);
-    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','fleet','waterscape','stands','overlooks','marquees','gateways','squares','gatherings','cover','streetcar','bayTour','overpass','parade','railway','river','streetLife','tram','civic','oldTown','harbour','fabric','boulevard','precinct','townscape',
+    components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','fleet','waterscape','stands','overlooks','marquees','gateways','squares','gatherings','cover','streetcar','bayTour','upperBay','overpass','parade','railway','river','streetLife','tram','civic','oldTown','harbour','fabric','boulevard','precinct','townscape',
       'depot','greenway','exposition','conservatory','skyrail','roadstead','memorial','leisure');
     for(const slot of ['civic','harbour']){
       const drawings=fields(fields(art[slot]).drawings);

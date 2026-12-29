@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {validStreetLife,type StreetLife} from './streets/life.ts';
 import {validGatherings,type Gatherings} from './streets/gatherings.ts';
 import {readCover} from './streets/cover.ts';
-import {bayTour,streetcar} from './streets/rides.ts';
+import {bayTour,streetcar,upperBay} from './streets/rides.ts';
 import {surveyBytes} from './streets/survey.ts';
 import {selectedCircuit,selectedRiders,validCircuit,validRiders,type Circuit,type Riders} from './streets/circuit.ts';
 import {validPanorama,type Panorama} from './streets/panorama.ts';
@@ -176,7 +176,7 @@ const city = z.strictObject({
   art: z.strictObject({drawings:z.unknown().optional(),lettering: lettering.optional(), details: details.optional(),walls:walls.optional(),rotundas:rotundas.optional(),rows:rows.optional(),
     streetLife:z.custom<StreetLife>(validStreetLife).optional(),
     gatherings:z.custom<Gatherings>(validGatherings).optional(),cover:z.unknown().optional(),
-    bayTour:bayTour.optional(),streetcar:streetcar.optional(),
+    bayTour:bayTour.optional(),upperBay:upperBay.optional(),streetcar:streetcar.optional(),
     townscape:z.unknown().optional(),precinct:z.unknown().optional(),boulevard:z.unknown().optional(),fabric:z.unknown().optional(),harbour:z.unknown().optional(),oldTown:z.looseObject({survey:z.array(surveyedWay).max(12)}).optional(),
     civic:z.unknown().optional(),tram:z.unknown().optional(),roofProfiles:z.unknown().optional(),ridges:z.unknown().optional(),
     depot:z.unknown().optional(),greenway:z.unknown().optional(),exposition:z.unknown().optional(),
@@ -324,7 +324,7 @@ export function buildCity(region: unknown, district: string, source: unknown, en
       if(data.walkFrame!==supported[kind]||data.grid.frame!==data.key+'-streets-v1'||!data.walkFrame.startsWith(data.key+'/'))
         throw Error('Incompatible railway selection');
     }
-    const {streetcar,bayTour,overpass,parade}=data.art;
+    const {streetcar,bayTour,upperBay,overpass,parade}=data.art;
     if(parade!==undefined){
       if(!island)throw Error('Parade requires an estuary');
       readParade(parade,data.grid.frame,data.walkFrame);
@@ -336,6 +336,20 @@ export function buildCity(region: unknown, district: string, source: unknown, en
     if(streetcar&&(!site?.marketHall||streetcar.frame!==data.walkFrame))throw Error('Missing streetcar walk');
     if(bayTour&&(!island||!boats?.launches||bayTour.frame!==data.grid.frame||!byId.has(bayTour.boarding.place)))
       throw Error('Missing bay tour boarding or vessel');
+    if(upperBay){
+      const {grid}=data;
+      if(data.scene!=='streets'||!site?.elevation||data.region!=='earth/us'||data.id!=='new-york'||data.key!=='nyc'||
+        data.walkFrame!==upperBay.frame||grid.frame!=='nyc-streets-v1'||grid.projection!=='tangent'||
+        grid.x!==-73.97||grid.z!==40.79||grid.east!==84400||grid.south!==111050)
+        throw Error('Incompatible Upper Bay survey');
+      const terminals=[['nyc-whitehall',-3633,9928],['nyc-st-george',-8714,16125.4]] as const;
+      if(upperBay.service)for(const [id,x,z] of terminals){
+        const port=places.find(p=>p.id===id),start=port?.start;
+        const view=start&&typeof start==='object'&&'view' in start&&start.view;
+        if(!port?.center||!view||Math.hypot((view.lon-grid.x)*grid.east-x,(grid.z-view.lat)*grid.south-z)>=17)
+          throw Error('Missing Upper Bay terminal view: '+id);
+      }
+    }
   }
   catch(e) { throw new CourtError(String(e)); }
   if (island)networkCoach(data.art,!!data.packs.buses,site?.bus,site?.service);

@@ -21,6 +21,18 @@ export const bayTour=z.strictObject({
   t.every(([at],i)=>!i||at>t[i-1][0])&&sights.every(({from,to},i)=>
     (!i||from>=sights[i-1].to)&&to>=from+5&&to<=t.at(-1)![0]),'Invalid tour timing');
 
+function sightWindow(min:number,max:number){
+  const at=z.number().min(min).max(max);
+  return z.tuple([at,at,at,at]).refine(t=>t.every((next,i)=>!i||next-t[i-1]>=.04-Number.EPSILON),'Invalid sight timing');
+}
+export const upperBay=z.strictObject({
+  schema:z.literal(1),frame:z.literal('nyc/walk-v2'),
+  service:z.union([z.literal(false),z.strictObject({
+    seconds:z.int().min(60).max(120),libertyOutbound:sightWindow(.12,.5),
+    libertyReturn:sightWindow(.4,.8),downtownReturn:sightWindow(.3,1),
+  })]),
+});
+
 export const streetcar=z.strictObject({
   schema:z.literal(2),frame:z.string().max(100),units:z.literal('metres east,south'),service:z.unknown(),
   credit:label,source:url,snapshot:z.iso.datetime(),license:url,notice:url,check:url,
