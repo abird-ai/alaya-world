@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.160 checkout,
+**Local only, not public Build.** Use a trusted World dev.161 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -141,6 +141,22 @@ the walk agree. **Close view** before choosing a project to search again.
 Once you have a project, save or download any work you need before
 **Clear draft**. The country and district list includes non-playable
 proposals; it isn’t a list of installed walks.
+
+### Suggest a change without a project
+
+1. Find a Singapore or San Francisco detail, or choose its ring in
+   **Edit** before opening a project. Choose **Suggest a change**.
+2. Describe what should change and why. If only one bench or lamp needs
+   attention, say where it is. Paint and drawings can be shared across
+   many objects. Leave out personal or private information.
+3. **Preview suggestion** shows the city, detail and your words. Edit
+   your description and preview again to revise the note.
+4. **Copy suggestion** and send it to a contributor yourself. If the
+   browser blocks copying, select and copy the note manually.
+
+No sign-in, files or project download needed. The note is not a patch
+or a submission. Copy it before choosing another detail, returning to
+Play, closing the view or opening a project. Nothing is posted or saved.
 
 ### Start a change from the walk
 

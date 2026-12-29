@@ -51,6 +51,7 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
   let resume: Candidate | undefined, updateTimer: number;
   let peek: {head: Candidate; button: HTMLButtonElement} | undefined;
+  let selectedSlot: string | undefined;
   let selection: AbortController | undefined, attaching: ((accepted: boolean) => void) | undefined;
   let activeScene: {controller: AbortController; receive: (data: Record<string, unknown>) => void} | undefined;
   function retireScene() {
@@ -116,8 +117,11 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     visit?.frame.remove();
   }
   function inspect(visit: Visit, slot?: string) {
+    if (slot && slot === selectedSlot && visit.root === null && selection && !selection.signal.aborted)
+      return edit(visit.city, slot, selection.signal);
     selection?.abort();
     selection = visit.root === null && !checking ? new AbortController() : undefined;
+    selectedSlot = slot;
     edit(visit.city, slot, selection?.signal);
   }
   function mode(play: boolean, slot?: string, focus?: HTMLElement) {

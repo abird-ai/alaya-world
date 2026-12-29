@@ -1,4 +1,5 @@
 import {expect, test} from 'bun:test';
+import {suggestionTarget} from '../workbench/places.ts';
 import {reviewedPaint} from '../workbench/paint.ts';
 import {prepareBrief, proposedColour, proposedHeight, replyLimit} from '../workbench/proposal.ts';
 
@@ -11,6 +12,14 @@ const requestId = crypto.randomUUID();
 const brief = prepareBrief(context, request, requestId)!;
 const paint = brief.paint!;
 const reply = {...paint, after: '#E07142'};
+
+test('a file-free suggestion names a public detail, never an arbitrary or private selection', () => {
+  expect(suggestionTarget('singapore', 'tile')).toBe('Singapore · Promontory promenade paving');
+  expect(suggestionTarget('singapore', 'red')).toBeUndefined();
+  expect(suggestionTarget('san-francisco')).toBeUndefined();
+  expect(suggestionTarget('zurich', 'lake')).toBeUndefined();
+  expect(suggestionTarget('orchard', 'orchard')).toBeUndefined();
+});
 
 test('incoming paint identifies the exact swatch or named colour in the swappable city palette', () => {
   const city = (colour: string) => '\uFEFF{\r\n  "art":{"palettes":{"promontoryWalk":{"pet\\u0061ls":["#aBc123","' + colour + '"]}}}}\r\n';

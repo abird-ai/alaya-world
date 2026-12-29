@@ -35,6 +35,71 @@ function field(panel: HTMLElement, hint: HTMLElement, name: string, control: HTM
   panel.append(label, wrapper);
 }
 
+// No project or revision: the contributor describes a detail, not a verified change.
+export function suggestion(target: string) {
+  const panel = disclosure('Suggest a change'), help = document.createElement('p');
+  panel.id = 'suggestChange';
+  help.id = 'suggestHelp';
+  help.textContent = target + '. No account or files needed. If this detail repeats, say which ones you mean. ' +
+    'Copy your note before switching details, returning to Play, closing the view or opening a project.';
+  panel.append(help);
+  const input = document.createElement('textarea'), note = document.createElement('textarea');
+  input.id = 'suggestText';
+  input.required = true;
+  input.maxLength = 500;
+  input.rows = 3;
+  input.setAttribute('aria-invalid', 'false');
+  field(panel, help, 'What should change and why? (up to 500 characters)', input);
+  const preview = document.createElement('button'), result = document.createElement('div');
+  preview.id = 'previewSuggestion';
+  preview.type = 'button';
+  preview.textContent = 'Preview suggestion';
+  result.hidden = true;
+  note.id = 'suggestionNote';
+  note.readOnly = true;
+  note.rows = 6;
+  field(result, help, 'Check for private details before sharing', note);
+  const copy = document.createElement('button'), status = document.createElement('p');
+  copy.id = 'copySuggestion';
+  copy.type = 'button';
+  copy.textContent = 'Copy suggestion';
+  status.id = 'suggestionStatus';
+  status.setAttribute('role', 'status');
+  result.append(copy);
+  panel.append(preview, result, status);
+
+  const text = () => 'Suggestion: ' + target + '\n\n' + input.value.trim();
+  const retire = copyField(copy, note, status, value => panel.isConnected && panel.open && !result.hidden &&
+    value === note.value && value === text(), 'Copied, not submitted.');
+  input.oninput = () => {
+    retire();
+    result.hidden = true;
+    status.textContent = note.value = '';
+    input.setAttribute('aria-invalid', 'false');
+    input.setAttribute('aria-describedby', help.id);
+  };
+  panel.ontoggle = () => {
+    if (panel.open) return;
+    retire();
+    if (!result.hidden) status.textContent = '';
+  };
+  preview.onclick = () => {
+    retire();
+    if (!input.value.trim() || input.value.length > input.maxLength) {
+      status.textContent = 'Describe the change in 500 characters or fewer.';
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', status.id);
+      input.focus();
+      return;
+    }
+    note.value = text();
+    result.hidden = false;
+    status.textContent = 'Nothing sent. Copy the note to share with a contributor.';
+    note.focus();
+  };
+  return panel;
+}
+
 // Only public revision metadata and build expectations. Never derive the
 // handoff from the editable PR description, patch text or displayed walk.
 export function reviewerHandoff(layout: LayoutNote, current: () => boolean) {

@@ -400,6 +400,8 @@ function replacementEntry(next: Snapshot, place: string) {
   return entries.length === 1 ? entries[0] : entries.find(item => item.kind + '/' + item.district === selection.value);
 }
 function choose(keepCity?: string) {
+  // Browsing proposal destinations doesn't replace a project-free walk.
+  if (!snapshot && workspace?.preview.city && !loading && !active) return;
   stop();
   clearReplacement(keepCity);
   const prior = selection.value;

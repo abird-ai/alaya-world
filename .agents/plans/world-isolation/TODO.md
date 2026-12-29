@@ -357,6 +357,14 @@ simulated GitHub, SF crown, local lake retry and Orchard passed. Kept
 the previous walk on cancelled replacement. No source reads on search,
 no implicit sharing, no hosted change.
 
+World dev.161: [suggest a change without a project](../../../docs/PREVIEW.md#suggest-a-change-without-a-project).
+Both type checks, 13 registrations, 147 tests and four profiles passed.
+L5 Chromium: keyboard bench note, denied clipboard, delayed denial after
+Play and fresh lamp selection in the same walk. At 375 px, touch copied
+distinct fascia and crown notes. Cancelled replacement kept the note;
+successful attachment removed it. Mock clipboard, no project reads for
+suggestions, no submission or public change.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

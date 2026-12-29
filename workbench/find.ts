@@ -1,14 +1,5 @@
+import {details} from './places.ts';
 import {placeName} from './sources.ts';
-
-const details = [
-  ['singapore', 'teak', 'Promontory bench slats', 'Edit colour', 'sg marina bay benches wood seats paint color'],
-  ['singapore', 'tile', 'Promontory promenade paving', 'Edit colour', 'sg marina bay walkway tiles pavement paint color'],
-  ['singapore', 'crest-lamp', 'Marina Barrage lamps', 'Edit light band height', 'sg lights'],
-  ['san-francisco', 'red', 'Golden Gate toll canopy fascia', 'Edit plaza colour', 'sf bridge paint color'],
-  ['san-francisco', 'toll-canopy', 'Golden Gate toll canopy crown', 'Edit height', 'sf bridge plaza roof'],
-  ['zurich', 'lake', 'Lake water', 'Needs a local folder', 'swiss switzerland open water tint paint color colour'],
-  ['orchard', 'orchard', '', 'Create, no files', 'new world starter fictional courtyard'],
-] as const;
 
 function fold(text: string) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -37,7 +28,7 @@ export function placeFinder(cities: readonly string[], choose: (city: string, sl
   status.setAttribute('role', 'status');
   panel.append(label, input, matches, status);
 
-  const available = details.filter(([city]) => city === 'orchard' || cities.includes(city));
+  const available = details().filter(([city]) => city === 'orchard' || cities.includes(city));
   const entries = available.map(([city, slot, title, action, aliases]) => {
     const button = document.createElement('button');
     button.type = 'button';

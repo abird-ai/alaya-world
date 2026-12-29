@@ -4,11 +4,12 @@ import type {BuildResult} from './compile.ts';
 import {directorySupported, pickDirectory, type LocalProject} from './directory.ts';
 import {folderSaves} from './folder-saves.ts';
 import {placeFinder} from './find.ts';
+import {suggestionTarget} from './places.ts';
 import {openGitHub, reviewLink, sameRevision, type Branch, type Pull} from './github.ts';
 import {compareLayout, type Comparison} from './incoming.ts';
 import {noteLimit, parseNote, type LayoutNote} from './note.ts';
 import {revisionStatus} from './revision.ts';
-import {prepareReview, reviewChanges} from './review.ts';
+import {prepareReview, reviewChanges, suggestion} from './review.ts';
 import type {BuiltProject} from './replay.ts';
 import {soloViewer} from './viewer.ts';
 import {placeName, regions, repository, type Snapshot} from './sources.ts';
@@ -98,13 +99,15 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   const folders = folder.parentElement!;
   folders.append(readOnly, readLabel);
   const remoteTitle = remote.querySelector('summary')!, initialTitle = remoteTitle.textContent;
-  let first: Offer | undefined, opener: HTMLElement | undefined;
+  let first: Offer | undefined, opener: HTMLElement | undefined, idea: HTMLDetailsElement | undefined;
   function dismiss() {
     first = undefined;
     panel.removeAttribute('data-walk');
     heading.textContent = initialHeading;
     remoteTitle.textContent = initialTitle;
     hint.remove();
+    idea?.remove();
+    idea = undefined;
     citySource.remove();
     remote.before(folders, access);
     remote.append(cancel);
@@ -124,8 +127,13 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
     citySource.textContent = 'Open ' + placeName(city) + ' from GitHub';
     citySource.hidden = localOnly;
     heading.after(hint, citySource, folders, name, access);
+    const target = suggestionTarget(city, slot);
+    if (target) {
+      idea = suggestion(target);
+      citySource.after(idea);
+    }
     signal.addEventListener('abort', () => {
-      if (first !== visit) return;
+      if (first?.signal !== signal) return;
       stop();
       dismiss();
     }, {once: true});
@@ -151,6 +159,12 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   const preview = soloViewer(viewer, cancelRemote, refreshBase, (city, slot, signal) => {
     cancelRemote();
     brief?.clear();
+    // The same ring keeps its note, but supersedes any outstanding source chooser or read.
+    if (signal && first?.signal === signal) {
+      stop();
+      first = {...first};
+      return offerControl().focus();
+    }
     if (actions.edit(city, slot)) return;
     if (pending || actions.busy()) return;
     if (signal && actions.empty()) {

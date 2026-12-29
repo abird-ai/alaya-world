@@ -311,6 +311,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   without replacing the project or posting the draft.
 - [x] Dev.160: [find a place or detail](docs/PREVIEW.md#find-a-place-or-detail)
   in the private workspace. Open the original in Edit before choosing a project.
+- [x] Dev.161: [suggest a change without a project](docs/PREVIEW.md#suggest-a-change-without-a-project).
+  Preview and copy a place-specific note. Sharing remains manual.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

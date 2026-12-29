@@ -33,7 +33,9 @@ permission to copy photographs, scans or models.
 ## Preview before a PR
 
 [Choose a place](https://alaya.town/build) to find its repository or start a
-proposal. Discuss new areas and shared boundaries with the regional owner first.
+proposal. In a private walk, [suggest a change without a project](docs/PREVIEW.md#suggest-a-change-without-a-project)
+to a Singapore or San Francisco detail. Copy the note to share yourself.
+Discuss new areas and shared boundaries with the regional owner first.
 To practise without a repository, [create a fictional courtyard](docs/PREVIEW.md#create-a-world)
 in the private workspace. Save its source locally; it isn't a regional PR.
 
