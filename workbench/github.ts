@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {sourceLimit} from '../src/source.ts';
+import {matchRegion, sourceLimit} from '../src/source.ts';
 import {folderIndex, sourcePath} from './folder.ts';
 import {boundedBytes} from './response.ts';
 import {regions, repository, type Snapshot} from './sources.ts';
@@ -101,17 +101,15 @@ function file(path: string, bytes: Uint8Array<ArrayBuffer>) {
   return source as File & {webkitRelativePath: string};
 }
 
-async function openSource(name: string, pin: string | undefined, signal: AbortSignal, expectedTree?: string) {
-  const {revision, root} = await commit(name, pin, signal);
-  if (expectedTree !== undefined && root !== expectedTree) throw Error('The GitHub source tree differs from the one originally opened.');
+function sourceReader(name: string, revision: string, entries: ReadonlyMap<string, TreeEntry>, signal: AbortSignal,
+  reuse?: ReadonlyMap<string, File>, remaining = sourceBudget) {
   const files: {webkitRelativePath: string; size: number}[] = [];
-  for (const [path, entry] of await tree(name, root, signal)) {
+  for (const [path, entry] of entries) {
     if (entry.type === 'blob' && regional(path)) files.push({webkitRelativePath: 'root/' + path, size: entry.size});
   }
   if (!files.length) throw Error('Choose a regional repository with region.json at the root.');
   const {index, districts} = folderIndex(files);
   const inputs = new Map<string, Uint8Array<ArrayBuffer>>();
-  let remaining = sourceBudget;
   async function load(paths: Iterable<string>) {
     const batch = Array.from(paths, path => {
       const entry = index.get(path);
@@ -121,10 +119,18 @@ async function openSource(name: string, pin: string | undefined, signal: AbortSi
       return {path, size: entry.size};
     });
     await download(batch, async ({path, size}) => {
-      inputs.set(path, await raw(name, revision, path, size, signal));
+      const known = reuse?.get(path);
+      if (known && known.size !== size) throw Error('The opened source size differs: ' + path);
+      inputs.set(path, known ? new Uint8Array(await known.arrayBuffer()) : await raw(name, revision, path, size, signal));
     });
   }
+  return {districts, inputs, load};
+}
 
+async function openSource(name: string, pin: string | undefined, signal: AbortSignal, expectedTree?: string) {
+  const {revision, root} = await commit(name, pin, signal);
+  if (expectedTree !== undefined && root !== expectedTree) throw Error('The GitHub source tree differs from the one originally opened.');
+  const {districts, inputs, load} = sourceReader(name, revision, await tree(name, root, signal), signal);
   await load(['region.json']);
   const snapshot = await repository([file('region.json', inputs.get('region.json')!)]);
   signal.throwIfAborted();
@@ -132,17 +138,14 @@ async function openSource(name: string, pin: string | undefined, signal: AbortSi
   return {snapshot, revision, root, inputs, load};
 }
 
-async function open(name: string, pin: string | undefined, signal: AbortSignal, upstream?: string) {
-  const {snapshot, revision, root, inputs, load} = await openSource(name, pin, signal);
-  if (upstream !== undefined && snapshot.region.repository !== upstream)
-    throw Error('The pull request source does not match the registered upstream.');
+async function resolveSources(unresolved: Snapshot['districts'], {inputs, load}: Pick<ReturnType<typeof sourceReader>, 'inputs' | 'load'>,
+  signal: AbortSignal) {
   // Disable Zod's eval probe before initializing the bundled resolver's schemas.
   if ('document' in globalThis) z.config({jitless: true});
   const {regionalSource} = await import('../src/regional.ts');
   // The resolver constructs every path. Collect missing inputs with empty
   // records, then replay with real bytes before accepting a district.
   const empty = new TextEncoder().encode('{}');
-  let unresolved = snapshot.districts;
   while (unresolved.length) {
     signal.throwIfAborted();
     const pending = new Set<string>();
@@ -168,6 +171,15 @@ async function open(name: string, pin: string | undefined, signal: AbortSignal, 
     });
     await load(pending);
   }
+  signal.throwIfAborted();
+}
+
+async function open(name: string, pin: string | undefined, signal: AbortSignal, upstream?: string) {
+  const reader = await openSource(name, pin, signal);
+  const {snapshot, revision, root, inputs} = reader;
+  if (upstream !== undefined && snapshot.region.repository !== upstream)
+    throw Error('The pull request source does not match the registered upstream.');
+  await resolveSources(snapshot.districts, reader, signal);
   for (const [path, bytes] of inputs) if (path !== 'region.json') snapshot.index.set(path, file(path, bytes));
   signal.throwIfAborted();
   return {snapshot, revision, tree: root, repository: site + name};
@@ -225,14 +237,14 @@ export async function githubHead(repository: string, branch: string | undefined,
   return revision;
 }
 
-async function checkRepository(name: string, upstream: string, branch: string, signal: AbortSignal) {
+async function checkRepository(name: string, upstream: string, signal: AbortSignal) {
   const data = await metadata(api + name, sourceLimit, signal);
   if (!record(data) || data.full_name !== name || data.private !== false ||
       typeof data.default_branch !== 'string' || !data.default_branch.trim())
     throw Error('Use the exact URL of a public GitHub repository.');
   if (name !== upstream && (data.fork !== true || !record(data.parent) || data.parent.full_name !== upstream))
     throw Error('Choose the upstream repository or a direct public fork of it.');
-  if (branch === data.default_branch) throw Error('Choose a review branch, not the default branch.');
+  return data.default_branch;
 }
 
 async function branchHead(name: string, branch: string, signal: AbortSignal) {
@@ -253,11 +265,14 @@ export interface Branch {
   repository: string; branch: string; revision: string;
 }
 
+function pinnedBranch({repository, branch, revision}: Branch) {
+  if (!topicBranch(branch) || !sha(revision)) throw Error('Expected the original pinned GitHub branch.');
+  return {repository, branch, revision};
+}
+
 export async function checkBranch(topic: Branch, signal: AbortSignal): Promise<'unchanged' | 'amended'> {
   signal.throwIfAborted();
-  const {repository, branch, revision} = topic;
-  if (!topicBranch(branch) || !sha(revision)) throw Error('Expected the original pinned GitHub branch.');
-  const name = unpinned(repository);
+  const {repository, branch, revision} = pinnedBranch(topic), name = unpinned(repository);
   const head = await withDeadline(signal, active => branchHead(name, branch, active));
   signal.throwIfAborted();
   return head === revision ? 'unchanged' : 'amended';
@@ -330,12 +345,17 @@ async function pullStatus(pull: Pull, signal: AbortSignal): Promise<PullStatus> 
   return moved ? 'base-moved' : 'unchanged';
 }
 
-export async function checkPull(pull: Pull, signal: AbortSignal): Promise<PullStatus> {
-  signal.throwIfAborted();
+function pinnedPull(pull: Pull) {
   const pin = {...pull};
   if (pin.url !== `${pin.upstream}/pull/${pin.number}` || !positive(pin.id) || !positive(pin.upstreamId) ||
       !positive(pin.repositoryId) || !simpleBranch(pin.branch) || !sha(pin.base) || !sha(pin.head))
     throw Error('Expected the original pinned GitHub pull request.');
+  return pin;
+}
+
+export async function checkPull(pull: Pull, signal: AbortSignal): Promise<PullStatus> {
+  signal.throwIfAborted();
+  const pin = pinnedPull(pull);
   unpinned(pin.repository);
   return withDeadline(signal, active => pullStatus(pin, active));
 }
@@ -347,6 +367,44 @@ async function commitRoot(name: string, revision: string, signal: AbortSignal, p
   if (parent && (!Array.isArray(data.parents) || data.parents.length !== 1 || data.parents[0]?.sha !== parent))
     throw Error('The review branch must have exactly one commit directly on upstream main.');
   return data.tree.sha;
+}
+
+function branchRefs(upstream: string, name: string, branch: string, signal: AbortSignal) {
+  return Promise.all([branchHead(upstream, 'main', signal), branchHead(name, branch, signal)]);
+}
+
+async function sourceChanges(upstream: string, base: string, name: string, head: string,
+  signal: AbortSignal, expectedTree?: string) {
+  if (head === base) throw Error('The review branch has no commit beyond main.');
+  const [original, proposed] = await Promise.all([
+    commitRoot(upstream, base, signal), commitRoot(name, head, signal, base),
+  ]);
+  if (expectedTree !== undefined && proposed !== expectedTree)
+    throw Error('The head tree differs from the opened project. Reopen the branch or pull request.');
+  if (original === proposed) throw Error('The review commit contains no changes.');
+  const [before, after] = await Promise.all([tree(upstream, original, signal), tree(name, proposed, signal)]);
+  if (before.size !== after.size) throw Error('The branch adds or removes files or directories. Review it manually on GitHub.');
+  const changes: {path: string; before: number; after: number}[] = [];
+  const directories = new Set<string>();
+  for (const [path, a] of before) {
+    const b = after.get(path);
+    if (!b || a.type !== b.type || a.mode !== b.mode)
+      throw Error('The branch changes paths, file types or modes. Review it manually on GitHub.');
+    if (a.sha === b.sha) {
+      if (a.type === 'blob' && b.type === 'blob' && a.size !== b.size) throw Error('Inconsistent GitHub file sizes.');
+      continue;
+    }
+    if (a.type === 'tree') directories.add(path);
+    else if (a.type === 'blob' && b.type === 'blob' && sourcePath.test(path))
+      changes.push({path, before: a.size, after: b.size});
+    else throw Error('The branch changes files outside the supported sources. Review it manually on GitHub.');
+  }
+  // Only ancestors of changed leaves can have new directory IDs.
+  for (const {path} of changes) {
+    for (let i = path.indexOf('/'); i !== -1; i = path.indexOf('/', i + 1)) directories.delete(path.slice(0, i));
+  }
+  if (directories.size) throw Error('The tree contains other directory changes. Review it manually on GitHub.');
+  return {changes, beforeTree: before};
 }
 
 type Change = {before: string; after: File};
@@ -367,6 +425,60 @@ function reviewFiles(changes: ReadonlyMap<string, Change>) {
 
 function equal(a: Uint8Array, b: Uint8Array) {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+interface IncomingLayout {
+  base: string; path: string; district: string; kind: 'court' | 'city'; files: Map<string, File>;
+}
+
+export async function incomingLayout<T>(source: Branch | Pull, snapshot: Snapshot, headTree: string, signal: AbortSignal,
+  build: (layout: IncomingLayout, active: AbortSignal) => Promise<T>): Promise<T> {
+  signal.throwIfAborted();
+  const pin = 'number' in source ? pinnedPull(source) : pinnedBranch(source), pr = 'number' in pin;
+  const {region} = snapshot;
+  matchRegion(regions, region);
+  if (pr && pin.upstream !== region.repository)
+    throw Error('Choose a project for the registered region and its upstream main branch.');
+  if (!sha(headTree)) throw Error('Reopen the branch or pull request to pin the head tree.');
+  const upstream = unpinned(region.repository), name = unpinned(pin.repository), head = pr ? pin.head : pin.revision;
+  return withDeadline(signal, async active => {
+    if (!pr) await checkRepository(name, upstream, active);
+    async function currentBase() {
+      if (pr) {
+        if (await pullStatus(pin, active) !== 'unchanged')
+          throw Error('The pull request or one of its branches changed. Check GitHub and reopen the pull request.');
+        return pin.base;
+      }
+      const [main, tip] = await branchRefs(upstream, name, pin.branch, active);
+      if (tip !== head) throw Error('The source branch moved. Reopen the branch before comparing.');
+      return main;
+    }
+    const base = await currentBase();
+    const {changes, beforeTree} = await sourceChanges(upstream, base, name, head, active, headTree);
+    const layout = changes.length === 1 && /^districts\/([^/]+)\/(court|city)\.json$/.exec(changes[0].path);
+    const entry = layout && snapshot.districts.find(d => d.district === layout[1] && d.kind === layout[2]);
+    if (!entry) throw Error('Only one existing district court.json or city.json can be compared here. Review other changes manually on GitHub.');
+    const [{path, before, after}] = changes;
+    if (!before || !after || before > sourceLimit || after > sourceLimit)
+      throw Error('Both layouts must be readable files up to 64 KiB. Review this change manually on GitHub.');
+    const opened = snapshot.index.get(path);
+    const stale = 'The opened layout does not match the pinned head. Reopen the branch or pull request.';
+    if (!opened || opened.size !== after) throw Error(stale);
+    // Only the entry changed, but the old layout can require a component
+    // no longer referenced at the head. Resolve just that layout at the base.
+    const files = new Map(snapshot.index);
+    files.delete(path);
+    const reader = sourceReader(upstream, base, beforeTree, active, files, sourceBudget - after);
+    const [, end] = await Promise.all([reader.load([path]), raw(name, head, path, after, active)]);
+    if (!equal(end, new Uint8Array(await opened.arrayBuffer()))) throw Error(stale);
+    if (equal(reader.inputs.get(path)!, end)) throw Error('The layout is identical to upstream main. There is no change to compare.');
+    await resolveSources([entry], reader, active);
+    for (const [key, bytes] of reader.inputs) if (!files.has(key)) files.set(key, file(key, bytes));
+    const result = await build({base, path, district: entry.district, kind: entry.kind, files}, active);
+    if (await currentBase() !== base) throw Error('Upstream main moved during comparison. Check the branch again.');
+    active.throwIfAborted();
+    return result;
+  });
 }
 
 export interface ReviewSource {
@@ -427,29 +539,18 @@ export async function verifyBranch(input: {
     throw Error('Choose a branch other than main. Use up to 100 letters, digits, hyphens or underscores, with / between parts.');
   const files = reviewFiles(input.changes);
   return withDeadline(signal, async active => {
-    await checkRepository(name, base, branch, active);
+    if (branch === await checkRepository(name, base, active)) throw Error('Choose a review branch, not the default branch.');
     async function refs() {
-      const [main, head] = await Promise.all([branchHead(base, 'main', active), branchHead(name, branch, active)]);
+      const [main, head] = await branchRefs(base, name, branch, active);
       if (main !== revision) throw Error('Upstream main differs from the opened revision. Reopen main and review the edits again.');
       return head;
     }
     const head = await refs();
-    if (head === revision) throw Error('The review branch has no commit beyond main.');
-    const [original, proposed] = await Promise.all([
-      commitRoot(base, revision, active), commitRoot(name, head, active, revision),
-    ]);
-    if (original === proposed) throw Error('The review commit contains no changes.');
-    const [beforeTree, afterTree] = await Promise.all([tree(base, original, active), tree(name, proposed, active)]);
-    if (beforeTree.size !== afterTree.size) throw Error('The branch adds or removes files or directories.');
-    // Directory IDs change with their children. Compare membership and every leaf instead.
-    for (const [path, a] of beforeTree) {
-      const b = afterTree.get(path);
-      if (!b || a.type !== b.type || a.mode !== b.mode || (a.type !== 'tree' && !files.has(path) && a.sha !== b.sha))
-        throw Error('The branch changes paths, file modes or content outside the reviewed edits.');
-    }
-    for (const [path, {size, after}] of files) {
-      const a = beforeTree.get(path), b = afterTree.get(path);
-      if (a?.type !== 'blob' || b?.type !== 'blob' || a.sha === b.sha || a.size !== size || b.size !== after.size)
+    const {changes} = await sourceChanges(base, revision, name, head, active);
+    if (changes.length !== files.size) throw Error('The branch does not match the set of reviewed edits.');
+    for (const {path, before, after} of changes) {
+      const edit = files.get(path);
+      if (!edit || edit.size !== before || edit.after.size !== after)
         throw Error('The branch does not match the reviewed change: ' + path);
     }
     const utf8 = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});

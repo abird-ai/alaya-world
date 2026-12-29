@@ -158,10 +158,10 @@ export function projects(viewer: string, walks: {link: string; city: string}[], 
     patchLink.textContent = source ? 'Save follow-up patch' : saveTitle;
     submit.querySelector(':scope > p')!.toggleAttribute('hidden', !!source);
     el('compare').hidden = !!source;
-    if (!source) return;
+    if (!source || !next?.tree) return;
     revisionCheck = new AbortController();
     const {signal} = revisionCheck;
-    const info = revisionStatus(source, signal);
+    const info = revisionStatus(source, next.snapshot, next.tree, signal);
     name.after(info);
     const base = document.createElement('p'), pin = document.createElement('code');
     pin.textContent = 'head' in source ? source.head : source.revision;

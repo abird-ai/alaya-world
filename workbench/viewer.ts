@@ -22,6 +22,13 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   const bar = document.querySelector<HTMLElement>('#previewBar')!;
   const note = document.querySelector<HTMLElement>('#previewNote')!;
   const toggle = document.querySelector<HTMLButtonElement>('#toggleView')!;
+  const review = document.createElement('button'), subject = document.createElement('span');
+  review.append('Review', subject);
+  review.type = 'button';
+  review.id = 'reviewIncoming';
+  review.className = 'secondary';
+  review.hidden = true;
+  toggle.before(review);
   const cancel = document.querySelector<HTMLButtonElement>('#cancelView')!;
   const leave = document.querySelector<HTMLButtonElement>('#leaveView')!;
   const playDraft = document.querySelector<HTMLButtonElement>('#playDraft')!;
@@ -97,7 +104,7 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     visit?.port?.close();
     visit?.frame.remove();
   }
-  function mode(play: boolean, slot?: string) {
+  function mode(play: boolean, slot?: string, focus?: HTMLElement) {
     const visit = current;
     if (!visit || pending) return;
     retireScene();
@@ -107,9 +114,16 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
     leave.hidden = play;
     if (visit.city !== orchard) visit.port!.postMessage(play ? 'play' : 'inspect');
     if (play) visit.frame.focus();
+    else if (focus) focus.focus();
     else edit(visit.city, slot);
   }
   toggle.onclick = () => mode(!document.body.classList.contains('walking'));
+  review.onclick = () => {
+    const compare = document.getElementById('findLayout');
+    if (!compare || review.hidden) return;
+    if (document.body.classList.contains('walking')) mode(false, undefined, compare);
+    else compare.focus();
+  };
   visitFeature.onclick = () => {
     if (building || !current?.waterfront || pending || checking || current.city !== draft?.city) return;
     retireScene();
@@ -128,11 +142,15 @@ export function soloViewer(origin: string, edit: (city: string, slot?: string) =
   }
   function showComparison() {
     const court = draft?.city === orchard;
+    review.hidden = !ref || !!pending || !current?.root || current.city !== draft?.city;
+    subject.textContent = ref === 'branch' ? ' branch' : ' PR';
+    review.ariaLabel = 'Review' + subject.textContent;
     compare.hidden = court || !current || !original || !draft || draft.city !== current.city || original.root === draft.root;
     compare.textContent = original?.root === current?.root ? 'Show draft' :
       ref === 'branch' ? 'Show pinned commit' : ref ? 'Show PR head' : 'Show original';
     const locked = building || !!pending || !!checking;
     playDraft.disabled = court && locked;
+    review.disabled = locked || !!resume;
     compare.disabled = retryView.disabled = locked;
     retryView.hidden = court || !draft || refused !== draft.root || current?.city !== draft.city || current.root === draft.root;
     const waterfront = current?.waterfront && current.city === draft?.city;

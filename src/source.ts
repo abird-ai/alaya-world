@@ -82,7 +82,7 @@ export function parseRegion(value: unknown): RegionSource {
   return {...reference(input), schema: 1, kind: 'region-source', stage: 'planned', coordinateSystem: 'WGS84'};
 }
 
-export function matchRegion(registry: readonly SourceRegion[], region: RegionSource): void {
+export function matchRegion(registry: readonly SourceRegion[], region: SourceRegion): void {
   const expected = registry.find(item => item.id === region.id);
   assert(expected, 'Region is not registered');
   for (const key of referenceKeys as (keyof SourceRegion)[]) {

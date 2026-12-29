@@ -1,6 +1,8 @@
 import {type Branch, type Pull, checkBranch, checkPull} from './github.ts';
+import {compareLayout, showLayout} from './incoming.ts';
+import type {Snapshot} from './sources.ts';
 
-export function revisionStatus(source: Pull | Branch, signal: AbortSignal): HTMLElement {
+export function revisionStatus(source: Pull | Branch, snapshot: Snapshot, tree: string, signal: AbortSignal): HTMLElement {
   const pr = 'number' in source;
   const panel = document.createElement('section');
   panel.id = pr ? 'pullProject' : 'branchProject';
@@ -24,59 +26,107 @@ export function revisionStatus(source: Pull | Branch, signal: AbortSignal): HTML
     'Check whether the branch still points to this commit. Checking never changes your draft.';
   help.append(' The preview shows only the selected layout.');
 
-  const buttons = document.createElement('div');
-  buttons.className = 'pickers';
-  const check = document.createElement('button'), cancel = document.createElement('button');
-  check.type = cancel.type = 'button';
-  check.className = cancel.className = 'secondary';
-  check.id = pr ? 'checkPull' : 'checkSourceBranch';
-  check.textContent = pr ? 'Check PR status' : 'Check source branch';
-  check.setAttribute('aria-describedby', help.id);
-  cancel.id = pr ? 'cancelPull' : 'cancelSourceBranch';
-  cancel.textContent = 'Cancel check';
-  cancel.hidden = true;
-  buttons.append(check, cancel);
-  const status = document.createElement('p');
-  status.id = pr ? 'pullStatus' : 'sourceBranchStatus';
-  status.setAttribute('role', 'status');
-  panel.append(title, refs, help, buttons, status);
-
-  let active: AbortController | undefined;
-  function finish(message: string) {
-    active = undefined;
-    check.removeAttribute('aria-disabled');
-    if (document.activeElement === cancel) check.focus();
+  panel.append(title, refs, help);
+  function controls(buttonId: string, cancelId: string, statusId: string, label: string, hint: HTMLElement) {
+    const buttons = document.createElement('div');
+    buttons.className = 'pickers';
+    const button = document.createElement('button'), cancel = document.createElement('button');
+    button.type = cancel.type = 'button';
+    button.className = cancel.className = 'secondary';
+    button.id = buttonId;
+    button.textContent = label;
+    button.setAttribute('aria-describedby', hint.id);
+    cancel.id = cancelId;
+    cancel.textContent = 'Cancel check';
     cancel.hidden = true;
-    status.textContent = message;
+    buttons.append(button, cancel);
+    const status = document.createElement('p');
+    status.id = statusId;
+    status.setAttribute('role', 'status');
+    panel.append(buttons, status);
+    return {button, cancel, status};
   }
-  cancel.addEventListener('click', () => {
-    if (!active) return;
-    active.abort();
-    finish('Check cancelled.');
-  }, {signal});
-  check.addEventListener('click', async () => {
-    if (active || !panel.isConnected) return;
-    active = new AbortController();
-    const request = AbortSignal.any([signal, active.signal]);
-    check.setAttribute('aria-disabled', 'true');
-    cancel.hidden = false;
-    status.textContent = pr ? 'Checking the PR on GitHub…' : 'Checking the source branch on GitHub…';
-    let message: string;
-    try {
-      const result = pr ? await checkPull(source, request) : await checkBranch(source, request);
-      const reopen = ' Save your edits, then reopen the PR link here. This does not rebase your draft.';
-      message = {
-        unchanged: pr ? 'Head and base unchanged.' : 'Source branch unchanged.',
-        amended: pr ? 'Head changed.' + reopen : 'Source branch changed. Save your edits, then reopen the branch to use the new commit.',
-        'base-moved': 'Base changed.' + reopen,
-        'both-moved': 'Head changed. Base changed.' + reopen,
-        closed: 'PR closed. Check GitHub for details.',
-        retargeted: 'PR retargeted. Check the source and target on GitHub before sharing your edits.',
-      }[result];
-    } catch {
-      message = `${pr ? 'PR' : 'Source branch'} status unknown. Try again later.`;
+  const check = pr ? controls('checkPull', 'cancelPull', 'pullStatus', 'Check PR status', help) :
+    controls('checkSourceBranch', 'cancelSourceBranch', 'sourceBranchStatus', 'Check source branch', help);
+  const hint = document.createElement('p');
+  hint.id = 'incomingHelp';
+  hint.textContent = 'Compare one city.json or court.json changed in a single commit based on upstream main. Reads GitHub and builds both versions here, without your edits.';
+  panel.append(hint);
+  const compare = controls('findLayout', 'cancelLayout', 'incomingStatus', 'Compare proposed layout', hint);
+  const result = document.createElement('div');
+  result.id = 'incomingResult';
+  result.hidden = true;
+  panel.append(result);
+  function clearResult() {
+    if (!signal.aborted && result.contains(document.activeElement)) check.button.focus();
+    for (const link of result.querySelectorAll<HTMLAnchorElement>('a[download]')) URL.revokeObjectURL(link.href);
+    result.replaceChildren();
+    result.hidden = true;
+    compare.status.textContent = '';
+  }
+  signal.addEventListener('abort', clearResult, {once: true});
+
+  async function inspect(request: AbortSignal) {
+    const state = pr ? await checkPull(source, request) : await checkBranch(source, request);
+    request.throwIfAborted();
+    if (state !== 'unchanged') clearResult();
+    const reopen = ' Save your edits, then reopen the PR link here. This does not rebase your draft.';
+    return {
+      unchanged: pr ? 'Head and base unchanged.' : 'Source branch unchanged.',
+      amended: pr ? 'Head changed.' + reopen : 'Source branch changed. Save your edits, then reopen the branch to use the new commit.',
+      'base-moved': 'Base changed.' + reopen,
+      'both-moved': 'Head changed. Base changed.' + reopen,
+      closed: 'PR closed. Check GitHub for details.',
+      retargeted: 'PR retargeted. Check the source and target on GitHub before sharing your edits.',
+    }[state];
+  }
+
+  // Only one GitHub check per project. Local edits don't replace the opened revision.
+  let active: AbortController | undefined;
+  const actions = [check, compare];
+  for (const action of actions) {
+    const {button, cancel, status} = action;
+    function finish(message: string) {
+      active = undefined;
+      for (const item of actions) item.button.removeAttribute('aria-disabled');
+      if (document.activeElement === cancel) button.focus();
+      cancel.hidden = true;
+      status.textContent = message;
     }
-    if (!request.aborted && panel.isConnected) finish(message);
-  }, {signal});
+    cancel.addEventListener('click', () => {
+      if (!active || cancel.hidden) return;
+      active.abort();
+      finish('Check cancelled.');
+    }, {signal});
+    button.addEventListener('click', async () => {
+      if (active || !panel.isConnected) return;
+      active = new AbortController();
+      const request = AbortSignal.any([signal, active.signal]);
+      for (const item of actions) item.button.setAttribute('aria-disabled', 'true');
+      cancel.hidden = false;
+      try {
+        if (action === check) {
+          status.textContent = pr ? 'Checking the PR on GitHub…' : 'Checking the source branch on GitHub…';
+          const message = await inspect(request);
+          if (!request.aborted) finish(message);
+        } else {
+          clearResult();
+          check.status.textContent = '';
+          status.textContent = 'Finding the changed layout and building both versions…';
+          const layout = await compareLayout(source, snapshot, tree, request);
+          request.throwIfAborted();
+          showLayout(result, layout);
+          result.hidden = false;
+          finish('Compared both pinned versions. Your draft is unchanged.');
+          if (document.activeElement === button) status.scrollIntoView({block: 'nearest'});
+        }
+      } catch (error) {
+        if (request.aborted) return;
+        clearResult();
+        finish(action === check ? `${pr ? 'PR' : 'Source branch'} status unknown. Try again later.` :
+          error instanceof Error ? error.message : 'Could not compare this layout. Try again.');
+      }
+    }, {signal});
+  }
   return panel;
 }

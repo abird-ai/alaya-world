@@ -3,6 +3,11 @@ import type {Selection} from './worker.ts';
 
 declare const __WORKER__: string;
 export type Draft = Awaited<ReturnType<typeof buildDraft>>;
+export function guestCourt(draft: Draft) {
+  return draft.kind === 'court' && draft.reader === 2 && draft.destination === 'sg-promontory' &&
+    draft.frame === 'sg-promontory-v1';
+}
+
 export interface BuildResult {
   draft: Draft;
   inputs: Map<string, string>;

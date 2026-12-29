@@ -1,5 +1,5 @@
 import {example, json, looseFiles, manifest, placeName, regions, repository, targets, type Snapshot} from './sources.ts';
-import {BuildSourceError, runBuild, type BuildResult, type Draft} from './compile.ts';
+import {BuildSourceError, guestCourt, runBuild, type BuildResult, type Draft} from './compile.ts';
 import {sourceEditor} from './editor.ts';
 import {projects} from './projects.ts';
 
@@ -221,8 +221,7 @@ function show({draft, patch: changes, paths, used}: BuildResult, district: strin
   download.href = URL.createObjectURL(bundle);
   download.download = draft.root + (draft.kind === 'city' ? '.bin' : '.court');
   download.textContent = draft.kind === 'city' ? 'Save city package' : 'Save .court file';
-  const guest = draft.kind === 'court' && draft.reader === 2 && draft.destination === 'sg-promontory' &&
-    draft.frame === 'sg-promontory-v1';
+  const guest = guestCourt(draft);
   document.querySelector<HTMLElement>('#guest')!.hidden = !guest;
   document.querySelector('#identity')!.textContent = draft.region + ' / ' + draft.destination;
   document.querySelector('#root')!.textContent = draft.root;

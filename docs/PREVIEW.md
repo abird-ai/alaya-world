@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.142 checkout,
+**Local only, not public Build.** Use a trusted World dev.143 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -174,7 +174,8 @@ manual JSON remains available for custom drawings.
 ### Compare or retry a change
 
 - Use **Show original** and **Show draft** to compare the project's initial
-  build with your draft without changing the edits.
+  build with your draft without changing the edits. Branch and PR links
+  call that first build **Show pinned commit** or **Show PR head**.
 - **Undo** and **Redo** rebuild prior or later drafts (up to 12 steps),
   not individual keystrokes. A new successful edit clears redo history.
 - If you see **Change not shown**, the walk kept its previous appearance.
@@ -278,6 +279,26 @@ that head. Apply a follow-up patch to the exact head shown, not to
 upstream `main`. You can rebuild it locally and copy notes for the author.
 Neither this check nor playing the head reviews the complete PR,
 approves it, changes a branch or posts anything.
+
+### Compare a proposed layout
+
+Open a [branch](#open-a-public-branch) or [PR](#open-a-public-pull-request).
+If a city starts, choose **Review branch** or **Review PR** in the preview
+bar. Otherwise go to the project panel. **Compare proposed layout** asks
+GitHub which file changed and builds both versions locally. It doesn't
+replace the walk, include your own edits or submit a review.
+
+- Supports one commit directly on the registered upstream's current
+  `main`, changing one existing district's `court.json` or `city.json`.
+  For other changes, inspect the full comparison on GitHub.
+- Check the named layout, **View source change** and **Commits and build
+  roots**. The city you entered can be different from the changed layout.
+  For the Singapore paving proposal, save the original and proposed
+  `.court` files and open each in the [guest preview](#promontory-guest-preview).
+  The Singapore city already uses the proposed colour.
+- Build checks both branches again after compiling. If either moved,
+  review the latest changes before trying again. A matching comparison
+  doesn't establish authorship, approval or release eligibility.
 
 ### Prepare a brief and review
 

@@ -221,6 +221,14 @@ paving in memory reproduced the original root from fresh pinned reads.
 A moving simulated fork was refused without losing the draft. No PR,
 approval, submission or public editor change.
 
+World dev.143: [compare a proposed layout](../../../docs/PREVIEW.md#compare-a-proposed-layout).
+Both type checks, 13 registrations, 117 tests, four editor profiles and
+nine Chromium scenarios passed. The public Singapore branch changed the
+standalone Promontory court, not the city. Both packages matched the
+original and proposed bytes without leaving Solo. Simulated PRs: stale
+after compilation, cancellation, independent local edits, keyboard focus
+and narrow controls. No submission, approval or public activation.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

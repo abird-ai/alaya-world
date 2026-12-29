@@ -265,6 +265,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Dev.142: [open a public branch](docs/PREVIEW.md#open-a-public-branch)
   at its exact commit, recheck its tip and export follow-up changes.
   Verified with the Singapore paving branch.
+- [x] Dev.143: [compare a proposed layout](docs/PREVIEW.md#compare-a-proposed-layout)
+  on a branch or PR. Find one changed district layout, show the exact
+  diff and build both versions without applying local edits.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

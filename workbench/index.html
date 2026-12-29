@@ -58,14 +58,27 @@ textarea,#github,#agentCode,#reviewChanges input{display:block;width:100%;resize
 #reviewChanges button{margin-block:.6rem}
 #reviewChanges{overflow-wrap:anywhere}
 #reviewChanges summary{min-height:44px;align-content:center}
-#submit pre{max-height:18rem;overflow:auto;font-size:1rem}
+#submit pre,#projects pre{max-height:18rem;overflow:auto;font-size:1rem}
+#projects section{overflow-wrap:anywhere}
+#projects .action{min-height:3rem;align-content:center}
+#projects .pickers+a.action{display:block;text-align:center;margin-top:.7em}
+#projects h3{margin-top:1rem}
+#projects .chip{display:inline-block;vertical-align:middle;width:1.75em;height:1.75em;border-radius:.3rem;border:1px solid currentColor;margin-inline:.2em;forced-color-adjust:none}
 #projectName,#previewNote{overflow-wrap:anywhere}
 #projects h3 a{display:inline-block;min-height:3rem;align-content:center;overflow-wrap:anywhere}
-#previewBar{position:sticky;top:0;z-index:3;background:var(--ink);padding:.4rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;color:white}
+#previewBar{position:sticky;top:0;z-index:3;background:var(--ink);padding:.4rem .8rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;color:white}
 #previewBar button{min-height:44px;font-size:1rem;flex:none}
 #previewNote{color:inherit;flex:1}
 #leaveView{background:transparent;text-decoration:underline;padding-inline:.35rem}
-@media(max-width:38rem){#previewBar{gap:.4rem;flex-wrap:wrap}#previewNote{min-width:6rem}#previewBar button{padding-inline:.45rem}}
+.walking #stage,.editing #stage{container:stage / inline-size}
+.editing #previewBar{max-height:max(6.5rem,27dvh);overflow:auto}
+@container stage (max-width:46rem){
+  #previewBar{gap:.25rem .4rem;padding-inline:.6rem}
+  #previewNote{min-width:6rem;line-height:1.25}
+  .editing #previewNote{flex-basis:100%}
+  #previewBar button{padding:.5rem .4rem}
+  .editing #previewBar button span{display:none}
+}
 #stage iframe{position:fixed;inset:0;width:100%;height:100dvh;border:0;visibility:hidden}
 body.walking{width:100%;overflow:hidden}
 .walking :is(header,main,footer){display:none}
@@ -99,7 +112,7 @@ body:not(.editing) #visitFeature,#visitFeature:disabled:not([data-ready]){displa
 .workspace #editor label{font-size:1rem}
 .workspace #editor canvas{display:block;max-width:100%;height:auto;margin-block:.75rem;border-radius:.5rem}
 .workspace summary{align-content:center;min-height:44px}
-@media(max-width:52rem){body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}.editing .panel{padding:.9rem 1.1rem}.editing #previewBar{padding:.35rem .65rem}.editing #previewNote{line-height:1.25;flex-basis:100%}.editing #previewBar{row-gap:.25rem}.editing #paints{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:52rem){body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}.editing .panel{padding:.9rem 1.1rem}.editing #paints{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .workspace .hero{align-items:start}
 .workspace .heading{position:sticky;top:6rem}
 .workspace #title{font-size:1.5rem}

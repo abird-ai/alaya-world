@@ -1,38 +1,42 @@
 import {expect, spyOn, test} from 'bun:test';
-import {verifyBranch} from '../workbench/github.ts';
+import {incomingLayout, verifyBranch} from '../workbench/github.ts';
+import {json, manifest, regions, type Snapshot} from '../workbench/sources.ts';
 
 const http: {fetch(url: string, init?: RequestInit): Promise<Response>} = globalThis;
 const site = 'https://github.com/', api = 'https://api.github.com/repos/';
 const origin = 'abird-ai/alaya-world-sg', fork = 'someone/alaya-world-sg', upstream = site + origin;
 const revision = 'a'.repeat(40), head = 'b'.repeat(40), other = 'c'.repeat(40);
-const path = 'districts/promontory/court.json', before = '\uFEFF{"teak":"#123456"}\r\n', after = '{"teak":"#654321"}\r\n';
+const court = 'districts/promontory/court.json', before = '\uFEFF{"teak":"#123456"}\r\n', after = '{"teak":"#654321"}\r\n';
+const region = regions.find(entry => entry.repository === upstream)!;
+const metadata = new File([json(manifest(region))], 'region.json');
 const change = (before: string, text: string) => ({before, after: new File([text], 'court.json')});
 
-function github(name = fork, branch = 'review/promontory') {
+function github(name = fork, branch = 'review/promontory', path = court) {
   const input = {upstream, revision, repository: site + name, branch, changes: new Map([[path, change(before, after)]])};
   const main = {full_name: origin, private: false, default_branch: 'main', fork: false};
   const repo = {...main, full_name: name, fork: true, parent: {full_name: origin}};
-  const routes = new Map<string, unknown>([[api + origin, main]]);
-  if (name !== origin) routes.set(api + name, repo);
+  const routes = new Map<string, unknown>([[api + name, name === origin ? main : repo]]);
 
   function version(project: string, branch: string, sha: string, text: string) {
     const git = api + project + '/git/', id = (n: number) => sha.slice(0, 39) + n;
     const ref = {ref: 'refs/heads/' + branch, object: {type: 'commit', sha}};
     const commit = {sha, tree: {sha: id(1)}, parents: sha === head ? [{sha: revision}] : []};
     const readme = {path: 'README.md', type: 'blob', mode: '100644', sha: 'd'.repeat(40), size: 10};
+    const layout = {path, type: 'blob', mode: '100644', sha: id(4), size: Buffer.byteLength(text)};
     const tree = {sha: id(1), truncated: false, tree: [
       readme,
       {path: 'districts', type: 'tree', mode: '040000', sha: id(2)},
       {path: 'districts/promontory', type: 'tree', mode: '040000', sha: id(3)},
-      {path, type: 'blob', mode: '100644', sha: id(4), size: Buffer.byteLength(text)},
-      {path: 'region.json', type: 'blob', mode: '100644', sha: 'e'.repeat(40), size: 300},
+      layout,
+      {path: 'region.json', type: 'blob', mode: '100644', sha: 'e'.repeat(40), size: metadata.size},
     ]};
     const raw = `https://raw.githubusercontent.com/${project}/${sha}/${path}`;
-    routes.set(git + 'ref/heads/' + branch, ref);
+    const refUrl = git + 'ref/heads/' + branch;
+    routes.set(refUrl, ref);
     routes.set(git + 'commits/' + sha, commit);
     routes.set(git + 'trees/' + tree.sha + '?recursive=1', tree);
     routes.set(raw, text);
-    return {ref, commit, tree, readme, raw};
+    return {ref, refUrl, commit, tree, readme, layout, raw};
   }
 
   const base = version(origin, 'main', revision, before), topic = version(name, branch, head, after);
@@ -45,17 +49,24 @@ function github(name = fork, branch = 'review/promontory') {
       return typeof body === 'string' ? new Response(body) : Response.json(body);
     });
   }
+  function reads(calls: [string, RequestInit?][]) {
+    return calls.map(([url, options]) => {
+      expect(routes.has(url)).toBe(true);
+      expect(options?.method ?? 'GET').toBe('GET');
+      expect(options).toMatchObject({credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer'});
+      expect(options?.headers).toBeUndefined();
+      expect(options?.body).toBeUndefined();
+      return url;
+    });
+  }
   const verify = (signal = new AbortController().signal) => verifyBranch(input, signal);
-  return {input, repo, base, topic, routes, offline, verify};
+  return {input, repo, base, topic, routes, offline, reads, verify};
 }
 
 async function refused(git: ReturnType<typeof github>, afterFiles?: () => void) {
   using requests = git.offline(afterFiles);
   await expect(git.verify()).rejects.toThrow();
-  for (const [url, options] of requests.mock.calls) {
-    expect(git.routes.has(url)).toBe(true);
-    expect(options?.method ?? 'GET').toBe('GET');
-  }
+  git.reads(requests.mock.calls);
 }
 
 test('compare the exact reviewed commit on upstream or a direct public fork using only anonymous reads', async () => {
@@ -63,16 +74,10 @@ test('compare the exact reviewed commit on upstream or a direct public fork usin
     const git = github(name, branch);
     using requests = git.offline();
     expect(await git.verify()).toEqual({head, compare: `${upstream}/compare/main...${target}?expand=1`});
-    const urls = requests.mock.calls.map(([url]) => url);
+    const urls = git.reads(requests.mock.calls);
     expect(urls).toContain(api + name);
     expect(urls).toContain(git.base.raw);
     expect(urls).toContain(git.topic.raw);
-    for (const [, options] of requests.mock.calls) {
-      expect(options?.method ?? 'GET').toBe('GET');
-      expect(options).toMatchObject({credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer'});
-      expect(options?.headers).toBeUndefined();
-      expect(options?.body).toBeUndefined();
-    }
   }
 });
 
@@ -100,7 +105,7 @@ test('match both byte sequences, including same-size substitutions and UTF-8 BOM
   for (const edit of [change(before.replace('1', '9'), after), change(before, after.replace('6', '9')),
     change(before.slice(1), after), change(before, '\uFEFF' + after)]) {
     const git = github();
-    git.input.changes.set(path, edit);
+    git.input.changes.set(court, edit);
     await refused(git);
   }
 });
@@ -116,6 +121,86 @@ test('require canonical unpinned URLs, a direct public fork and a non-default to
   main.repo.default_branch = 'trunk';
   current.repo.default_branch = current.input.branch;
   for (const git of [pin, shorthand, copy, indirect, hidden, main, current, github('someone/renamed')]) await refused(git);
+});
+
+function branchProject(kind: 'court' | 'city' = 'court') {
+  const district = 'promontory', path = `districts/${district}/${kind}.json`;
+  const git = github('someone/renamed-fork', 'review/paint.v1', path);
+  const {repository, branch} = git.input;
+  const source = {repository, branch, revision: head};
+  const snapshot: Snapshot = {region, folder: true, districts: [{district, kind}],
+    index: new Map([['region.json', metadata], [path, new File([after], kind + '.json')]])};
+  const incoming = (tree = git.topic.tree.sha, build = () => {}) =>
+    incomingLayout(source, snapshot, tree, new AbortController().signal, async layout => {
+      build();
+      return layout;
+    });
+  return {...git, path, source, snapshot, incoming};
+}
+
+test('incoming branch review brackets pinned reads and preserves the exact main layout bytes', async () => {
+  for (const kind of ['court', 'city'] as const) {
+    const git = branchProject(kind);
+    git.repo.default_branch = git.source.branch; // Default branches can be read, not offered for submission.
+    const places = 'districts/promontory/places.json', walls = 'districts/promontory/walls.json';
+    const original = kind === 'court' ? before : '{"art":{"walls":"walls.json"}}';
+    if (kind === 'city') {
+      for (const side of [git.topic, git.base]) {
+        for (const path of [places, walls]) side.tree.tree.push({path, type: 'blob', mode: '100644', size: 2, sha: other});
+      }
+      git.base.layout.size = original.length;
+      git.routes.set(git.base.raw, original);
+      git.routes.set(git.base.raw.replace(git.path, walls), '{}');
+      git.snapshot.index.set(places, new File(['[]'], 'places.json'));
+    }
+    using requests = git.offline();
+    const layout = await git.incoming();
+    expect(layout).toMatchObject({base: revision, path: git.path, district: 'promontory', kind});
+    expect(await layout.files.get(git.path)!.bytes()).toEqual(new TextEncoder().encode(original));
+    if (kind === 'city') {
+      expect(await layout.files.get(walls)!.text()).toBe('{}');
+      expect(git.snapshot.index.has(walls)).toBe(false);
+    }
+    const urls = git.reads(requests.mock.calls);
+    expect(new Set(urls)).toEqual(new Set(git.routes.keys()));
+    for (const {refUrl} of [git.base, git.topic]) {
+      for (const {raw} of [git.base, git.topic]) {
+        expect(urls.indexOf(refUrl)).toBeLessThan(urls.indexOf(raw));
+        expect(urls.lastIndexOf(refUrl)).toBeGreaterThan(urls.indexOf(raw));
+      }
+    }
+  }
+});
+
+test('refuse a stale opened branch, a different head tree or same-size drift from the opened file', async () => {
+  const git = branchProject();
+  using requests = git.offline();
+  await expect(git.incoming(other)).rejects.toThrow();
+  git.source.revision = other;
+  await expect(git.incoming()).rejects.toThrow();
+  git.source.revision = head;
+  git.routes.set(git.topic.raw, after.replace('6', '9'));
+  await expect(git.incoming()).rejects.toThrow();
+  git.reads(requests.mock.calls);
+});
+
+test('require a public direct child changing only one existing layout and stable refs through the read', async () => {
+  const hidden = branchProject(), wrong = branchProject(), extra = branchProject(), added = branchProject();
+  hidden.repo.private = true;
+  wrong.topic.commit.parents = [{sha: other}];
+  extra.topic.readme.sha = other;
+  added.base.tree.tree = added.base.tree.tree.filter(entry => entry.path !== added.path);
+  for (const git of [hidden, wrong, extra, added]) {
+    using requests = git.offline();
+    await expect(git.incoming()).rejects.toThrow();
+    git.reads(requests.mock.calls);
+  }
+  for (const side of ['base', 'topic'] as const) {
+    const git = branchProject();
+    using requests = git.offline();
+    await expect(git.incoming(undefined, () => { git[side].ref.object.sha = other; })).rejects.toThrow(/moved/);
+    git.reads(requests.mock.calls);
+  }
 });
 
 test('abort during verification and do not start another read with a cancelled signal', async () => {
