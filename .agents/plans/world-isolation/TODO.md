@@ -396,6 +396,14 @@ in the original-relative patch and PR text. Incoming two-paint and
 height comparison refused. Both strict checks, 13 registrations, 148
 tests and four editor profiles passed.
 
+World dev.166: [private draft protection](../../../docs/PREVIEW.md#open-a-private-workspace).
+Reproduced silent Orchard reload after Close view. In Chromium, cancelling
+reload or navigation kept the edit, downloads and history. After Save →
+Undo, cancelling kept the Singapore walk, exact folder diff and disk bytes.
+Clearing the project or restoring the opening file allowed a clean exit.
+Both strict checks, 13 registrations, 148 tests, four profiles and six
+browser scenarios passed. No guard in portable or paired builds.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

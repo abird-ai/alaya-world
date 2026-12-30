@@ -321,6 +321,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Bring the last verified save into the draft or explicitly replace it.
 - [x] Dev.165: [explain several named paints](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
   in one file. Show reversals against the last save separately from the PR.
+- [x] Dev.166: request a browser warning before leaving a [private draft](docs/PREVIEW.md#open-a-private-workspace)
+  or losing a folder comparison. No automatic storage.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

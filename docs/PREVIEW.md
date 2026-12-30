@@ -74,7 +74,7 @@ repeatable builds. The trusted release compiler remains separate.
 
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.161 checkout,
+**Local only, not public Build.** Use a trusted World dev.166 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
@@ -118,7 +118,15 @@ worker, not as a file or iframe. Without the private host, use the
   next. You don't need to select the manifest first.
 - **Back to play** hides the editor and resumes the current view. In
   **Edit**, **Close view** ends the visit but keeps the project and draft.
-  **Clear draft** discards them.
+  **Clear draft** discards them without changing files on disk.
+
+Save or download your work before leaving the tab. The private editor
+asks the browser to warn on reload or exit if you have unbuilt changes,
+an edited draft, a folder conflict or a verified save that differs from
+the opening file. Cancelling keeps the walk and draft. The browser may
+skip the warning, especially without prior interaction. There is no
+autosave: reloading loses the draft, history and folder comparisons.
+Help links open in another tab.
 
 ### Find a place or detail
 

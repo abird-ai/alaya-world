@@ -41,6 +41,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   edit: (city: string, slot?: string) => boolean;
   height: (path: string) => string | undefined;
   stageHeight: (path: string, selection: string, before: string, after: string) => boolean;
+  hasDraft: () => boolean;
   dirty: () => boolean;
   busy: () => boolean;
 }) {
@@ -62,9 +63,25 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
   const play = el<HTMLButtonElement>('playDraft'), saves = el('saveSource'), review = el('reviewChanges');
   const panel = el('projects');
   const writes = folderSaves(saves, status, {
-    busy: actions.busy, stop, unbuilt: actions.unbuilt, reuse: actions.reuse,
+    busy: actions.busy, stop, unbuilt: actions.unbuilt, reuse: actions.reuse, saved: protectDraft,
     reopen: path => void open('folder', undefined, path),
   });
+  // Request the browser's own confirmation only while leaving would lose work.
+  // A cancelled navigation must not reset the draft or interrupt the walk.
+  function warn(event: BeforeUnloadEvent) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+  function protectDraft() {
+    if (actions.hasDraft() || writes.hasBackups) window.addEventListener('beforeunload', warn);
+    else window.removeEventListener('beforeunload', warn);
+  }
+  for (const event of ['input', 'change']) el('editor').addEventListener(event, protectDraft);
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="https:"]:not([target])')) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = 'Opens in a new tab';
+  }
   let brief: ReturnType<typeof agentBrief> | undefined, checking: AbortController | undefined;
   const agent = __ASSIST__ ? localAgent(__ASSIST__, message => {
     brief?.disconnected();
@@ -584,7 +601,7 @@ export function projects(viewer: string, walks: {link: string; city: string; reg
       repository: project?.repository, revision: project?.revision, tree: project?.tree, source: revision()});
     review.append(author.panel);
   }
-  return {clear, stop, retire, show, preview, sync, browse, finder, attaching, offerFailed, edit: actions.edit,
+  return {clear, stop, retire, show, preview, sync, browse, finder, attaching, offerFailed, protectDraft, edit: actions.edit,
     get offering() { return !!first; },
     get saving() { return writes.saving; },
     get saves() { return local?.saves; },

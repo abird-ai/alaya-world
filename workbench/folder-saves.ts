@@ -8,6 +8,7 @@ import {appendHighlights, disclosure, patchRegion} from './review.ts';
 export function folderSaves(container: HTMLElement, status: HTMLElement, actions: {
   busy: () => boolean;
   stop: () => void;
+  saved: () => void;
   unbuilt: () => File | undefined;
   reuse: (path: string, saved?: File) => void;
   reopen: (path: string) => void;
@@ -155,6 +156,7 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
         await disk.save(path, before, file, current);
         if (current()) {
           focus = matched();
+          actions.saved();
           status.textContent = 'Saved ' + path + '. Undo affects the draft only.';
         }
       } catch (error) {

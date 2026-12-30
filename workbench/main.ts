@@ -73,12 +73,15 @@ type City = Pick<Extract<Draft, {kind: 'city'}>, 'destination' | 'region' | 'are
 let previous: City | undefined;
 let original: City['areas'] | undefined;
 let active: AbortController | undefined;
+function hasDraft() {
+  return edits.size > 0 || editor.dirty();
+}
 function discardable(sourceOnly = false, withinProject = false) {
   if (!__WORKSPACE__) return true;
   if (workspace?.saving) return false;
   if (sourceOnly && workspace?.preview.city)
     return confirm('This source cannot play here. Close ' + placeName(workspace.preview.city) + ' and open it as source only? Save any edits first.');
-  if (edits.size || editor.dirty()) return confirm('Replace the current draft? Save or download unsaved changes first.');
+  if (hasDraft()) return confirm('Replace the current draft? Save or download unsaved changes first.');
   return withinProject || !workspace?.hasBackups ||
     confirm('Close this folder? You’ll lose the comparison with the files you opened. Files on disk won’t change.');
 }
@@ -86,7 +89,7 @@ function discardEditor() {
   return !__WORKSPACE__ || !editor.dirty() || confirm('Discard your unbuilt changes to this file?');
 }
 const workspace = __WORKSPACE__ ? projects(__WORKSPACE__.viewer, walks, {
-  dirty: editor.dirty,
+  hasDraft, dirty: editor.dirty,
   height: editor.height,
   stageHeight: editor.stageHeight,
   unbuilt: editor.unbuilt,
@@ -470,6 +473,7 @@ async function loadSource(source: Promise<Snapshot>, trySample = false) {
   }
 }
 function refreshUndo() {
+  workspace?.protectDraft();
   undoFile.hidden = edits.size < 2 || !edits.has(part.value);
   undoFile.ariaLabel = undoFile.hidden ? null : 'Undo this file only: ' + part.value;
 }
