@@ -285,7 +285,10 @@ this isn't an atomic transaction. Undo and clear never reverse disk writes.
 After Undo or a layout switch, the draft can contain the original file
 even though the folder still has your edit. Open **Draft differs from
 last save** to compare the last verified save (−) with this build (+).
-The Git patch still compares with the files you opened.
+For supported paints, this also shows any colours you’d undo on disk.
+For example, after saving a new bench colour, a paving-only draft based on
+the original will show the bench changing back. The review and Git patch
+still compare with the files you opened.
 
 - **Use last save in draft** brings that whole file back into the build
   without writing. Other draft files stay in place. To keep a saved bench
@@ -554,13 +557,15 @@ After a folder or repository edit builds, choose **Prepare for review**.
 For a branch or PR, review your edits to the pinned head, not changes
 already on that branch.
 
-**Last successful build** (dev.153) explains a single Promontory or
-Golden Gate plaza paint change per city file and an exact lamp or canopy
-height change per mounted drawing file. It can show both. Mixed edits in
-one file get no automatic description for that file. A partial summary
-means there's more to check. Open **View exact source patch** or **View
-follow-up patch** for the full [downloadable diff](#save-a-source-patch).
-Check nearby source lines for private material.
+**Last successful build** and the suggested PR description list each
+Promontory or Golden Gate plaza paint you changed (dev.165). You can
+also see a lamp or canopy height change in the same review. If a file
+includes other edits, even formatting, Build skips the automatic summary
+for that file. A partial summary means other files still need review.
+Open **View exact source patch** or **View follow-up patch** for the
+full [downloadable diff](#save-a-source-patch). Check nearby source lines
+for private material. [Switching to upstream paint](#compare-paint-in-your-walk)
+in a reviewer’s walk still requires a single paint change.
 
 Check the **last successful build**, not pending edits:
 

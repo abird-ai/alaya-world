@@ -1,3 +1,5 @@
+import {sourceLimit} from '../src/source.ts';
+
 // Index the displayed text, not re-serialized JSON. Preserve object keys
 // and replace every string value with its offset (as a string, so source
 // numbers can never point into the text). JSON.parse handles nesting.
@@ -44,11 +46,13 @@ export function lakePaint(text: string) {
   return {water, original, at: matches[0].index + full.indexOf('[')};
 }
 
-export function reviewedPaint(region: string, path: string, before: string, after: string):
-    {selection: string; before: string; after: string} | undefined {
+type PaintEdit = {selection: string; before: string; after: string};
+
+export function reviewedPaints(region: string, path: string, before: string, after: string) {
   const name = region === 'earth/sg' && path === 'districts/singapore/city.json' ? 'promontoryWalk' :
     region === 'earth/us' && path === 'districts/san-francisco/city.json' ? 'gatePlaza' : undefined;
-  if (!name || before === after || before.length !== after.length) return;
+  if (!name || before === after || before.length !== after.length ||
+      before.length > sourceLimit || new TextEncoder().encode(before).length > sourceLimit) return;
 
   let slots;
   try {
@@ -59,13 +63,24 @@ export function reviewedPaint(region: string, path: string, before: string, afte
     slots = paintOffsets(json).get(name);
   } catch { return; }
   if (!slots) return;
-  for (const [slot, at] of slots) {
+  // Only seven ASCII characters per literal may differ. Account for every gap,
+  // including untouched paints, other palettes, formatting and the final newline.
+  const edits: PaintEdit[] = [];
+  let end = 0;
+  for (const [slot, at] of [...slots].sort((a, b) => a[1] - b[1])) {
     const from = before.slice(at, at + 7), to = after.slice(at, at + 7);
     if (from === to) continue;
     if (!/^#[a-f\d]{6}$/i.test(to) || from.toLowerCase() === to.toLowerCase() ||
-        before.slice(0, at) + to + before.slice(at + 7) !== after) return;
-    return {selection: name + '.' + slot, before: from, after: to};
+        before.slice(end, at) !== after.slice(end, at)) return;
+    edits.push({selection: name + '.' + slot, before: from, after: to});
+    end = at + 7;
   }
+  if (edits.length && before.slice(end) === after.slice(end)) return edits;
+}
+
+export function reviewedPaint(region: string, path: string, before: string, after: string) {
+  const paints = reviewedPaints(region, path, before, after);
+  if (paints?.length === 1) return paints[0];
 }
 
 export function orchardPaintOffsets(text: string) {

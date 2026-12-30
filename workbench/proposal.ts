@@ -1,6 +1,6 @@
 import {heightChoice} from '../src/preview/heights.ts';
 import {sourcePath} from './folder.ts';
-import {reviewedPaint} from './paint.ts';
+import {reviewedPaint, reviewedPaints} from './paint.ts';
 
 export type Context = {
   region: string; district: string; root: string; path: string;
@@ -34,7 +34,22 @@ export function paintScope({region, district, path, selection, colour, orchard}:
   return 'Every surface that uses this named paint changes together.';
 }
 
-export function paintChange(layout: Pick<Context, 'region' | 'district' | 'path' | 'root'>, before: string, after: string) {
+type PaintLayout = Pick<Context, 'region' | 'district' | 'path' | 'root'>;
+
+export function paintHighlights(layout: PaintLayout, before: string, after: string) {
+  const paints = reviewedPaints(layout.region, layout.path, before, after);
+  if (!paints) return;
+  const lines: string[] = [];
+  for (const paint of paints) {
+    const scope = paintScope({...layout, selection: paint.selection, colour: paint.after});
+    if (!scope) return;
+    lines.push(paint.selection + ': ' + paint.before + ' → ' + paint.after + '. ' + scope);
+  }
+  return lines;
+}
+
+// Incoming comparisons still require exactly one paint.
+export function paintChange(layout: PaintLayout, before: string, after: string) {
   const paint = reviewedPaint(layout.region, layout.path, before, after);
   if (!paint) return;
   const scope = paintScope({...layout, selection: paint.selection, colour: paint.after});

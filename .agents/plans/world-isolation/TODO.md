@@ -388,6 +388,14 @@ and Tideglass → Cypress shared drawing recovery through history. Both
 strict checks, 13 registrations, 147 tests and four profiles passed.
 No automatic merge or repeat write.
 
+World dev.165: [multiple paints in one file](../../../docs/PREVIEW.md#check-the-base-and-prepare-a-pr).
+Chromium: two paints in each city, combined Singapore lamp height,
+Undo/Redo and partial coverage at an unchanged root. A saved bench
+reversal appeared only in the folder comparison. Reuse kept both colours
+in the original-relative patch and PR text. Incoming two-paint and
+height comparison refused. Both strict checks, 13 registrations, 148
+tests and four editor profiles passed.
+
 ## Remaining work
 
 - [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure

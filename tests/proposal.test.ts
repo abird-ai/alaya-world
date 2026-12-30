@@ -1,7 +1,7 @@
 import {expect, test} from 'bun:test';
 import {suggestionTarget} from '../workbench/places.ts';
-import {reviewedPaint} from '../workbench/paint.ts';
-import {prepareBrief, proposedColour, proposedHeight, replyLimit} from '../workbench/proposal.ts';
+import {reviewedPaint, reviewedPaints} from '../workbench/paint.ts';
+import {paintChange, prepareBrief, proposedColour, proposedHeight, replyLimit} from '../workbench/proposal.ts';
 
 const context = {
   region: 'earth/sg', district: 'singapore', root: 'a'.repeat(64), path: 'districts/singapore/city.json',
@@ -21,27 +21,49 @@ test('a file-free suggestion names a public detail, never an arbitrary or privat
   expect(suggestionTarget('orchard', 'orchard')).toBeUndefined();
 });
 
-test('incoming paint identifies the exact swatch or named colour in the swappable city palette', () => {
-  const city = (colour: string) => '\uFEFF{\r\n  "art":{"palettes":{"promontoryWalk":{"pet\\u0061ls":["#aBc123","' + colour + '"]}}}}\r\n';
-  expect(reviewedPaint(context.region, context.path, city('#aBc123'), city('#E07142'))).toEqual({
-    selection: 'promontoryWalk.petals[1]', before: '#aBc123', after: '#E07142',
-  });
-  const sf = '{"art":{"palettes":{"gatePlaza":{"oxide":"#777777"}}}}';
-  expect(reviewedPaint('earth/us', 'districts/san-francisco/city.json', sf, sf.replace('#777777', '#778877')))
-    .toEqual({selection: 'gatePlaza.oxide', before: '#777777', after: '#778877'});
+test('incoming paints keep distinct slots in source order; single-paint reviews require exactly one', () => {
+  const {region, path} = context;
+  const before = '\uFEFF{\r\n  "art":{"palettes":{"promontoryWalk":{"tile":"#123456","teak":"#123456",' +
+    '"pet\\u0061ls":["#aBc123","#aBc123"]}}}}\r\n';
+  const one = before.replace('#aBc123"]', '#E07142"]');
+  const petal = {selection: 'promontoryWalk.petals[1]', before: '#aBc123', after: '#E07142'};
+  expect(reviewedPaint(region, path, before, one)).toEqual(petal);
+  expect(paintChange(context, before, one)).toMatchObject(petal);
+
+  const many = one.replaceAll('#123456', '#456789');
+  expect(reviewedPaints(region, path, before, many)).toEqual([
+    {selection: 'promontoryWalk.tile', before: '#123456', after: '#456789'},
+    {selection: 'promontoryWalk.teak', before: '#123456', after: '#456789'},
+    petal,
+  ]);
+  for (const other of [before, many]) {
+    expect(reviewedPaint(region, path, before, other)).toBeUndefined();
+    expect(paintChange(context, before, other)).toBeUndefined();
+  }
 });
 
-test('incoming paint requires one literal RGB change and otherwise identical, unambiguous city source', () => {
+test('incoming paints refuse the entire change on ambiguous source or any non-paint edit', () => {
   const {region, path} = context;
-  const before = '{"art":{"palettes":{"promontoryWalk":{"tile":"#abc123","edge":"#111111"},"other":{"tile":"#222222"}},"details":{"color":"#333333"}}}';
+  const before = '{"art":{"palettes":{"promontoryWalk":{"tile":"#abc123","edge":"#aa1111"},"other":{"tile":"#222222"}},"details":{"color":"#333333"}}}';
   const after = before.replace('#abc123', '#abcdef');
-  expect(reviewedPaint('earth/us', path, before, after)).toBeUndefined();
-  expect(reviewedPaint(region, 'districts/singapore/art/details.json', before, after)).toBeUndefined();
-  for (const other of [before, before.replace('#abc123', '#ABC123'), after.replace('#abcdef', '#abcdeg'),
-    after.replace('#111111', '#444444'), after + '\n', before.replace('#222222', '#444444'), before.replace('#333333', '#444444')])
-    expect(reviewedPaint(region, path, before, other)).toBeUndefined();
+  expect(reviewedPaints('earth/us', path, before, after)).toBeUndefined();
+  expect(reviewedPaints(region, 'districts/singapore/art/details.json', before, after)).toBeUndefined();
+  for (const other of [before, after + '\n', after.replace('edge', 'side'), after.replace('#aa1111', '#AA1111'),
+    after.replace('#aa1111', '#44444g'), after.replace('#222222', '#444444'), after.replace('#333333', '#444444')])
+    expect(reviewedPaints(region, path, before, other)).toBeUndefined();
   for (const bad of [before.replace('"tile":', '"t\\u0069le":"#000000","tile":'), before.replace('#333333', '\\q')])
-    expect(reviewedPaint(region, path, bad, bad.replace('#abc123', '#abcdef'))).toBeUndefined();
+    expect(reviewedPaints(region, path, bad, bad.replace('#abc123', '#abcdef'))).toBeUndefined();
+});
+
+test('incoming paint accepts exactly 64 KiB and counts UTF-8 bytes, not code units', () => {
+  const path = 'districts/san-francisco/city.json';
+  const sf = '{"note":"é","art":{"palettes":{"gatePlaza":{"oxide":"#777777"}}}}';
+  const before = sf + ' '.repeat(64 * 1024 - Buffer.byteLength(sf));
+  const after = before.replace('#777777', '#778877');
+  const oxide = {selection: 'gatePlaza.oxide', before: '#777777', after: '#778877'};
+  expect(reviewedPaints('earth/us', path, before, after)).toEqual([oxide]);
+  expect(reviewedPaint('earth/us', path, before, after)).toEqual(oxide);
+  expect(reviewedPaints('earth/us', path, before + ' ', after + ' ')).toBeUndefined();
 });
 
 test('only a named paint gets a reply template for this request', () => {

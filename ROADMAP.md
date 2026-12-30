@@ -319,6 +319,8 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   through Undo and Redo.
 - [x] Dev.164: [compare the draft with a saved file](docs/PREVIEW.md#other-edits-and-saves).
   Bring the last verified save into the draft or explicitly replace it.
+- [x] Dev.165: [explain several named paints](docs/PREVIEW.md#check-the-base-and-prepare-a-pr)
+  in one file. Show reversals against the last save separately from the PR.
 - [ ] Qualify the dedicated hosted renderer and its workbench link.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.

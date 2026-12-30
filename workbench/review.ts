@@ -1,3 +1,4 @@
+import type {BuildResult} from './compile.ts';
 import {copyField} from './copy.ts';
 import {directorySupported, pickOriginal} from './directory.ts';
 import {repository as readFolder} from './sources.ts';
@@ -138,11 +139,7 @@ export function reviewerHandoff(layout: LayoutNote, current: () => boolean) {
   return panel;
 }
 
-interface Review extends BuiltProject, ReviewInputs {
-  patch: Blob;
-  highlights: string[];
-  heightPath?: string;
-  paintPath?: string;
+interface Review extends BuiltProject, ReviewInputs, Pick<BuildResult, 'patch' | 'highlights' | 'heightPath' | 'paintPath'> {
   repository?: string; revision?: string; tree?: string; source?: Pull | Branch; signal: AbortSignal;
 }
 
@@ -485,6 +482,14 @@ function patchCheck(input: PinnedReview, id: string, kind: 'pull' | 'branch', st
   return {panel, invalidate, invalidateLink};
 }
 
+export function appendHighlights(panel: HTMLElement, lines: string[]) {
+  for (const line of lines) {
+    const item = document.createElement('p');
+    item.textContent = line;
+    panel.append(item);
+  }
+}
+
 export function reviewChanges(input: Review) {
   const {region, district, paths, patch, repository, revision, root, upstream, branch, source, signal} = input;
   const id = 'review-' + ++nextReview;
@@ -496,11 +501,8 @@ export function reviewChanges(input: Review) {
   summary.append(heading);
   const {highlights} = input;
   const partial = highlights.length < paths.length;
-  for (const line of highlights) {
-    const item = document.createElement('p');
-    item.textContent = line;
-    summary.append(item);
-  }
+  const lines = highlights.flat();
+  appendHighlights(summary, lines);
   if (partial) {
     const more = document.createElement('p');
     more.textContent = highlights.length ? 'Partial summary. Review the other changes in the patch.' :
@@ -551,7 +553,6 @@ export function reviewChanges(input: Review) {
   draft.id = id;
   draft.name = 'description';
   draft.rows = 12;
-  const lines = [...highlights];
   if (partial) lines.push(highlights.length ? '[describe the other changes]' : '[describe what changed]');
   draft.value = `Place: ${region} / ${district}
 Changes:

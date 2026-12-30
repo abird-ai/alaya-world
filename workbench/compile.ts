@@ -18,7 +18,8 @@ export interface BuildResult {
   mounted: boolean;
   heightPath?: string;
   paintPath?: string;
-  highlights: string[];
+  // One group per fully described source file, not per changed value.
+  highlights: string[][];
 }
 type Reply = BuildResult | {error: string} | {digest: Uint8Array<ArrayBuffer>};
 export class BuildSourceError extends Error {}

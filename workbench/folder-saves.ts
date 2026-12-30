@@ -1,7 +1,8 @@
-import type {BuildResult} from './compile.ts';
+import type {BuildResult, Draft} from './compile.ts';
 import {SaveConflict, sourceText, type LocalProject} from './directory.ts';
 import {sourcePatch} from './patch.ts';
-import {disclosure, patchRegion} from './review.ts';
+import {paintHighlights} from './proposal.ts';
+import {appendHighlights, disclosure, patchRegion} from './review.ts';
 
 // A conflict belongs to this folder and path, not to one build of the draft.
 export function folderSaves(container: HTMLElement, status: HTMLElement, actions: {
@@ -49,7 +50,7 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
     conflicts.clear();
     project = next;
   }
-  function show(originals: Map<string, string>, {sources, paths, used}: BuildResult) {
+  function show(originals: Map<string, string>, {sources, paths, used, draft}: BuildResult) {
     if (!project) return;
     // Unedited builds record their read set in inputs, edited builds in used.
     for (const path of (used.size ? used : originals).keys()) {
@@ -58,11 +59,13 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
       const edit = sources.get(path), conflict = conflicts.get(path);
       const saved = project.saves.get(path);
       if (conflict) offer(project, path, before, edit ?? conflict.attempted, !edit);
-      else if (saved) offer(project, path, before, edit ?? new File([before], path.split('/').pop()!), false, saved.text);
+      else if (saved) offer(project, path, before, edit ?? new File([before], path.split('/').pop()!), false,
+        {last: saved.text, build: draft});
       else if (edit && paths.includes(path)) offer(project, path, before, edit, false);
     }
   }
-  function offer(disk: LocalProject, path: string, before: string, file: File, undone: boolean, saved?: string) {
+  function offer(disk: LocalProject, path: string, before: string, file: File, undone: boolean,
+      saved?: {last: string; build: Draft}) {
     const row = document.createElement('div');
     container.append(row);
     const button = document.createElement('button');
@@ -111,7 +114,7 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
       status.textContent = 'Build your latest changes before saving or using a saved file.';
       return false;
     }
-    async function compare(last: string) {
+    async function compare(last: string, build: Draft) {
       const draft = await sourceText(file).catch(() => undefined);
       if (!current()) return;
       if (draft === undefined) {
@@ -134,7 +137,12 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
         actions.reuse(path, last === before ? undefined : new File([last], file.name));
       };
       button.textContent = (draft === before ? 'Restore original in folder · ' : 'Replace saved file · ') + path;
-      review.append(help, diff, reuse, button);
+      review.append(help);
+      if (build.kind === 'city') {
+        const paints = paintHighlights({region: build.region, district: build.destination, root: build.root, path}, last, draft);
+        if (paints) appendHighlights(review, paints);
+      }
+      review.append(diff, reuse, button);
       row.append(review);
     }
     button.onclick = async () => {
@@ -167,7 +175,7 @@ export function folderSaves(container: HTMLElement, status: HTMLElement, actions
     };
     const conflict = conflicts.get(path);
     if (conflict) recover(conflict.error);
-    else if (saved !== undefined) void compare(saved);
+    else if (saved) void compare(saved.last, saved.build);
     else row.append(button);
   }
   return {connect, retire, show, get saving() { return saving; },

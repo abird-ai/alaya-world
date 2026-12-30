@@ -4,7 +4,7 @@ import {CourtError} from '../src/compiler.ts';
 import {sourceLimit} from '../src/regional.ts';
 import {sourceBudget} from './folder.ts';
 import {sourcePatch} from './patch.ts';
-import {paintChange} from './proposal.ts';
+import {paintHighlights} from './proposal.ts';
 import {reviewedHeight, shapePreset} from './shape.ts';
 
 declare const __WORKSPACE__: boolean;
@@ -40,7 +40,7 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
     const folder = 'districts/' + data.district + '/';
     let citySource: Uint8Array | undefined, library: Uint8Array | undefined;
     let mounted = false, heightPath: string | undefined, paintPath: string | undefined;
-    const highlights: string[] = [];
+    const highlights: string[][] = [];
     const draft = await buildDraft(path => {
       const original = used.get(path) ?? data.files.get(path);
       const edit = path !== 'region.json' && original ? data.edits.get(path) : undefined;
@@ -91,18 +91,18 @@ self.onmessage = async ({data}: MessageEvent<Selection>) => {
         const height = reviewedHeight(preset, before, after);
         if (height) {
           heightPath = path;
-          highlights.push(height);
+          highlights.push([height]);
         }
       }
     } : undefined);
     if (__WORKSPACE__ && draft.kind === 'city' && citySource) {
       const path = folder + 'city.json', before = data.before?.get(path);
       if (before && changes.has(path)) {
-        const paint = paintChange({region: draft.region, district: data.district, path, root: draft.root},
+        const paints = paintHighlights({region: draft.region, district: data.district, path, root: draft.root},
           before, utf8.decode(citySource));
-        if (paint) {
-          paintPath = path;
-          highlights.unshift(paint.selection + ': ' + paint.before + ' → ' + paint.after + '. ' + paint.scope);
+        if (paints) {
+          if (paints.length === 1) paintPath = path;
+          highlights.unshift(paints);
         }
       }
     }
