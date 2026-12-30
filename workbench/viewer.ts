@@ -1,5 +1,6 @@
 import {placeName} from './sources.ts';
 
+declare const __HOSTED_BUILD__: boolean;
 const orchard = 'orchard';
 
 export interface Scene {
@@ -17,7 +18,7 @@ function exact(data: object, ...keys: string[]) {
 type Candidate = {city: string; root: string; file: Blob};
 type Visit = {frame: HTMLIFrameElement; city: string; root: string | null; file: Blob | null;
   port?: MessagePort; waterfront?: boolean; scene?: boolean; opener?: HTMLElement; feature?: string};
-export function soloViewer(origin: string, cancelOpening: () => void, refreshBase: () => void,
+export function soloViewer(viewer: string, cancelOpening: () => void, refreshBase: () => void,
   edit: (city: string, slot?: string, original?: AbortSignal) => void) {
   const stage = document.querySelector<HTMLElement>('#stage')!;
   const bar = document.querySelector<HTMLElement>('#previewBar')!;
@@ -47,7 +48,7 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
   const retryView = document.querySelector<HTMLButtonElement>('#retryView')!;
   let refused: string | undefined, building = false;
   let draft: Candidate | undefined, original: Candidate | undefined, ref: 'branch' | number | undefined;
-  let current: Visit | undefined, pending: Visit & {finish: (accepted: boolean) => void} | undefined;
+  let current: Visit | undefined, pending: Visit & {challenge: string; finish: (accepted: boolean) => void} | undefined;
   let timeout: number, checking: string | undefined, queued: Candidate | undefined;
   let resume: Candidate | undefined, updateTimer: number;
   let peek: {head: Candidate; button: HTMLButtonElement} | undefined;
@@ -308,8 +309,13 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
   }
   window.addEventListener('message', event => {
     const visit = pending;
-    if (!visit || visit.port || event.origin !== origin || event.source !== visit.frame.contentWindow ||
-        event.data !== 'alaya:open-city:1' || event.ports.length !== 1) return;
+    if (!visit || visit.port) return;
+    // Opaque origins all serialize as 'null'. Bind this one port to the pending frame and its fragment.
+    if (__HOSTED_BUILD__) {
+      if (!(event instanceof MessageEvent) || !event.isTrusted || event.origin !== 'null' ||
+          event.data !== 'alaya:open-city:1:' + visit.challenge) return;
+    } else if (event.origin !== viewer || event.data !== 'alaya:open-city:1') return;
+    if (!event.source || event.source !== visit.frame.contentWindow || event.ports.length !== 1) return;
     const port = visit.port = event.ports[0];
     const barrage = visit.feature === 'crest-lamp';
     port.onmessage = ({data, ports}) => {
@@ -422,9 +428,14 @@ export function soloViewer(origin: string, cancelOpening: () => void, refreshBas
     const frame = document.createElement('iframe');
     frame.title = placeName(city);
     frame.referrerPolicy = 'no-referrer';
-    frame.sandbox.add('allow-scripts', 'allow-same-origin');
-    frame.src = origin + '/?solo=1';
-    pending = {frame, city, root, file, finish: resolve, opener, feature};
+    const challenge = __HOSTED_BUILD__ ? crypto.randomUUID() : '';
+    frame.sandbox.add('allow-scripts');
+    if (__HOSTED_BUILD__) frame.src = viewer + '?solo=1#' + challenge;
+    else {
+      frame.sandbox.add('allow-same-origin');
+      frame.src = viewer + '/?solo=1';
+    }
+    pending = {frame, city, root, file, challenge, finish: resolve, opener, feature};
     status();
     timeout = window.setTimeout(() => stop('Could not open the Solo preview. Check the viewer and retry.'), 60000);
     stage.append(frame);

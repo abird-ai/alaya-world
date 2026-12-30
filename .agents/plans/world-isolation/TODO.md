@@ -14,7 +14,11 @@ and district changes, not arbitrary city independence.
 passed local sandboxed Chromium editing, undo and offline download.
 A fictional folder patch passed `git apply --check`. Check the
 [public page](https://alaya.town/build) footer for the deployed version.
-The playable workspace remains local.
+[First-party Build dev.167](../../../docs/PREVIEW.md#build-a-first-party-workspace)
+remains local. Both type checks, 13 registrations and 150 tests passed.
+Chromium: Orchard repaint and replay, both cities and same-visit bench
+repaint with a pinned GitHub fixture. Verified opaque viewer isolation,
+draft cancellation and the existing private pair. No hosted activation.
 
 World dev.126 · [local editor and Solo review](../../../docs/PREVIEW.md#walk-a-city-edit).
 Sandboxed Chromium offline: Singapore and San Francisco colour edits,

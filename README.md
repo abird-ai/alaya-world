@@ -72,10 +72,11 @@ loading. Check the version in the footer. The [portable dev.166 editor](docs/PRE
 also lets you edit in the page, undo changes and download edited source
 or a [Git patch](docs/PREVIEW.md#save-a-source-patch).
 Use a [separate Solo viewer](docs/PREVIEW.md#walk-a-city-edit) to walk a
-supported city draft. Only the private loopback workspace
-embeds Solo, opens public GitHub forks, [branches](docs/PREVIEW.md#open-a-public-branch)
+supported city draft. The private loopback workspace and the
+[first-party editor build](docs/PREVIEW.md#build-a-first-party-workspace)
+embed Solo, open public GitHub forks, [branches](docs/PREVIEW.md#open-a-public-branch)
 and [pull requests](docs/PREVIEW.md#open-a-public-pull-request) at a pinned
-commit and offers explicit per-file saves to a local folder.
+commit and offer explicit per-file saves to a local folder.
 [Select a detail on the walk](docs/PREVIEW.md#start-a-change-from-the-walk)
 and open its project without restarting. You can also
 [compare a proposed layout](docs/PREVIEW.md#compare-a-proposed-layout)

@@ -324,7 +324,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 - [x] Qualify [portable dev.166](docs/PREVIEW.md#open-a-regional-folder)
   locally under the public sandbox: offline editing, undo, source downloads
   and regional Git patches. Hosting is a separate release.
-- [ ] Qualify the dedicated hosted renderer and its workbench link.
+- [x] Dev.167: [first-party Build](docs/PREVIEW.md#build-a-first-party-workspace)
+  and an opaque Solo preview under one prefix. Tested locally with both
+  a native server and Cloudflare Static Assets simulation.
+- [ ] Qualify hosted HTTPS delivery, compatible preview retention and rollback.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.
 - [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.

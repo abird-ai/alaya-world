@@ -76,6 +76,7 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
   heading.textContent = title;
   result.append(heading);
   const guest = guestCourt(a) && guestCourt(b);
+  const preview = document.querySelector<HTMLAnchorElement>('#guest');
   if (guest) {
     const from = paving(main.left), to = paving(main.right);
     if (from && to && from[1] !== to[1]) {
@@ -83,7 +84,8 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
       change.append(...from, ' → ', ...to);
       result.append(change);
     }
-    result.append(paragraph('The court is separate from the Singapore city view. Save both files and open them one at a time in the Promontory preview.'));
+    result.append(paragraph('The court is separate from the Singapore city view.' +
+      (preview ? ' Save both files and open them one at a time in the Promontory preview.' : '')));
   }
   const {paint, height, entry: {district: city}} = comparison;
   const patch = patchRegion('Proposed source change');
@@ -122,8 +124,8 @@ export function showLayout(result: HTMLElement, comparison: Comparison) {
   }
   const file = save(a, true, base);
   save(b, false, head);
-  if (guest) {
-    const link = document.querySelector<HTMLAnchorElement>('#guest')!.cloneNode(true) as HTMLAnchorElement;
+  if (guest && preview) {
+    const link = preview.cloneNode(true) as HTMLAnchorElement;
     link.id = 'incomingGuest';
     link.hidden = false;
     link.className = 'action';

@@ -3,11 +3,18 @@ import {BuildSourceError, guestCourt, runBuild, type BuildResult, type Draft} fr
 import {sourceEditor} from './editor.ts';
 import {lakePaint, paintOffsets} from './paint.ts';
 import {cityFeature, projects, type FirstEdit} from './projects.ts';
+import {buildEntry} from './profile.ts';
 
+declare const __HOSTED_BUILD__: boolean;
 declare const __WORKSPACE__: false | {editor: string; viewer: string; zurich: boolean};
-if (__WORKSPACE__ && (!isSecureContext || self !== top || window.opener || navigator.serviceWorker?.controller ||
-    self.origin !== __WORKSPACE__.editor || window.location.origin !== __WORKSPACE__.editor))
-  throw Error('Open the paired editor directly in its dedicated tab.');
+if (__WORKSPACE__) {
+  const {editor} = __WORKSPACE__;
+  if (!isSecureContext || self !== top || window.opener || self.origin !== editor || window.location.origin !== editor)
+    throw Error('Open the paired editor directly in its dedicated tab.');
+  const controller = navigator.serviceWorker?.controller;
+  if (__HOSTED_BUILD__ ? !buildEntry(editor, window.location.href, controller) : controller)
+    throw Error('Unexpected editor URL or service worker.');
+}
 
 declare const __CITY_PREVIEW__: string;
 const country = document.querySelector<HTMLSelectElement>('#country')!;
@@ -58,8 +65,8 @@ function cityWalk(region: string, city?: string) {
 }
 if (__CITY_PREVIEW__) {
   for (const {link, path} of walks) document.querySelector<HTMLAnchorElement>(link)!.href = __CITY_PREVIEW__ + path;
-  document.querySelector<HTMLElement>('#play')!.hidden = false;
 }
+if (__CITY_PREVIEW__ || __HOSTED_BUILD__) document.querySelector<HTMLElement>('#play')!.hidden = false;
 
 let snapshot: Snapshot | undefined;
 type Overlay = Map<string, File>;
@@ -195,8 +202,10 @@ function releaseDownloads() {
   submit.open = submit.hidden = false;
   saveOrchard.hidden = true;
   compare.removeAttribute('href');
-  cityPreview.hidden = true;
-  cityPreview.removeAttribute('href');
+  if (!__HOSTED_BUILD__) {
+    cityPreview.hidden = true;
+    cityPreview.removeAttribute('href');
+  }
 }
 function reset() {
   workspace?.clear();
@@ -249,8 +258,8 @@ function show(built: BuildResult, district: string) {
   download.href = URL.createObjectURL(bundle);
   download.download = draft.root + (draft.kind === 'city' ? '.bin' : '.court');
   download.textContent = draft.kind === 'city' ? 'Save city package' : 'Save .court file';
-  const guest = guestCourt(draft);
-  document.querySelector<HTMLElement>('#guest')!.hidden = !guest;
+  const guest = !__HOSTED_BUILD__ && guestCourt(draft);
+  if (!__HOSTED_BUILD__) document.querySelector<HTMLElement>('#guest')!.hidden = !guest;
   document.querySelector('#identity')!.textContent = draft.region + ' / ' + draft.destination;
   document.querySelector('#root')!.textContent = draft.root;
   document.querySelector('#details')!.textContent = draft.data.length.toLocaleString() + ' bytes · ' +
@@ -277,14 +286,14 @@ function show(built: BuildResult, district: string) {
   } else previous = undefined;
   const next = document.querySelector('#next')!;
   if (draft.kind === 'court') {
-    next.textContent = guest ?
+    next.textContent = __HOSTED_BUILD__ ? 'This court is separate from the city walk. Save the file for review.' : guest ?
       'Save your file, then choose it in the Promontory preview. The preview checks the frame before entry.' :
       'Use a matching local Solo court preview. This draft cannot enter the hosted Promontory preview.';
   } else if (!cityWalk(draft.region, draft.destination)) {
     next.textContent = 'No Solo city preview for ' + placeName(draft.destination) + ' here. Save the package for review.';
-  } else if (!__CITY_PREVIEW__) {
+  } else if (!__HOSTED_BUILD__ && !__CITY_PREVIEW__) {
     next.textContent = 'City data only. No Solo preview paired. Use a matching local Solo host with --city for supported edits.';
-  } else if (!workspace) {
+  } else if (!__HOSTED_BUILD__ && !workspace) {
     // The Solo picker, not a city arrival. No draft travels with the link.
     cityPreview.href = __CITY_PREVIEW__ + '/?solo=1';
     cityPreview.hidden = false;
@@ -363,7 +372,8 @@ function refreshLinks() {
   const availability = document.querySelector('#availability')!;
   const walk = cityWalk(region.id, id);
   if (region.id === 'earth/sg' && id === 'promontory') {
-    availability.textContent = (__CITY_PREVIEW__ ? 'Play Singapore opens the original. ' : '') +
+    availability.textContent = __HOSTED_BUILD__ ? 'Play Singapore opens the original city, not this separate court.' :
+      (__CITY_PREVIEW__ ? 'Play Singapore opens the original. ' : '') +
       'For this separate walk, choose the saved .court file in the Promontory guest preview.';
   } else if (!walk) {
     availability.textContent = 'No Solo city preview for ' + (id ? placeName(id) : region.name) + ' here. Build from a local layout or propose a change.';
@@ -715,7 +725,7 @@ patch.onchange = () => {
 clear.onclick = () => { if (discardable()) { reset(); country.focus(); } };
 window.addEventListener('pagehide', reset);
 reset();
-if (window.location.hostname === 'alaya.town' && self.origin !== 'null') {
+if (!__HOSTED_BUILD__ && window.location.hostname === 'alaya.town' && self.origin !== 'null') {
   status.textContent = 'Local files disabled: the workbench needs an isolated page. Reload or use the CLI.';
 } else if (!window.isSecureContext || !crypto.subtle || !window.Worker) {
   status.textContent = 'Open the downloaded page locally or use HTTPS. You can also use the CLI below.';

@@ -27,7 +27,7 @@ bun --no-env-file --no-install tools/workbench.ts /absolute/new-workbench.html
 Open the **built** file locally, not the [template](../workbench/index.html).
 It contains the compiler, World and Zod licences and a fictional starter,
 not a regional checkout. Use trusted copies: folder access can expose
-private files. At `alaya.town/build` the page requires a sandboxed opaque
+private files. At `alaya.town/build` the portable page requires a sandboxed opaque
 origin. It cannot read game storage. When the worker lacks Web Crypto, the
 owning page computes its checksums over a private message port.
 
@@ -78,9 +78,32 @@ or ≤128 individual files; ≤64 KiB per input, ≤4 MiB of worker reads, 30 s 
 or Git fetch. Use the CLI for larger trees, unsupported browsers, watch or
 repeatable builds. The trusted release compiler remains separate.
 
+## Build a first-party workspace
+
+World dev.167 can generate an editor for a trusted host with a matching
+Solo viewer. This command doesn't build the viewer or publish either page:
+
+```sh
+bun --no-env-file --no-install tools/workbench.ts NEW.html \
+  --build https://alaya.town "/build/preview/$digest/index.html"
+```
+
+Use a canonical HTTPS origin (or `http://127.0.0.1:<port>` locally) and
+64 lowercase hex digits for `digest`. Serve the editor directly at `/build`
+or `/build/index.html`, without a query, fragment, opener or enclosing frame.
+Unlike the portable editor it needs the host's real origin. Only the game's
+`/sw.js` may control it. Keep both pages trusted and serve the viewer without
+redirects.
+
+**Play** and **Create a world** use the [workspace controls](#open-a-private-workspace),
+not separate viewer links. No Zürich or loopback assistant. Each scripts-only
+sandbox opens the pinned viewer with `?solo=1#<uuid>`. The viewer sends
+`alaya:open-city:1:<uuid>` and one `MessagePort` to the exact parent origin.
+The editor accepts that handshake once from the pending opaque frame.
+
 ## Open a private workspace
 
-**Local only, not public Build.** Use a trusted World dev.166 checkout,
+**Local only, not public Build.** Use a trusted World dev.167 checkout,
 frozen dependencies and Bun 1.4.5. Supply the editor origin
 first, then the viewer. Both must be `http://127.0.0.1` with distinct
 non-default ports:
