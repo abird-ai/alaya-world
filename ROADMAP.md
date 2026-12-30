@@ -9,18 +9,16 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
 
 - [x] Define public/private boundaries and seed regional source records.
 - [x] Add small source-metadata validation.
-- [ ] Establish one canonical built-in sanctuary package/source owner and a
-  clean application baseline, then one visit-selection/current-save boundary.
-  Keep standalone startup and exact physical meaning; no old-path aliases or
-  legacy client/save migration is required.
-- [ ] Define and qualify one optional local regional pack through the existing
-  content lifecycle, with exact physical identity, approved same-origin delivery
-  and a separately admitted user-selected local bundle.
+- [x] Establish a standalone Sanctuary package and one visit-selection
+  and save boundary. No legacy client or save migration.
+- [x] Qualify a local outdoor court through the same content lifecycle.
+  User-selected file and approved same-origin delivery kept separate
+  identities; corrupt replacement, offline return and rollback passed.
 - [ ] Qualify the same content/publication contracts on Cloudflare-only and
   self-hosted-only targets, with one active writer and independent operation.
-- [ ] Add safe destination entry, saved selection and offline recovery; isolate
-  preview state from official visits even for the same place.
-- [ ] Add a lazy global atlas with manual entry into qualified places only.
+- [x] Verify safe destination entry, saved selection and offline recovery
+  with preview state isolated from official visits.
+- [x] Add a lazy global atlas with manual entry into qualified places only.
 - [x] [Local SDK, CLI and MCP](docs/COURTS.md): original outdoor courts.
   Frozen install, type check, eight tests, installed tarball and standalone
   Bun command passed. Local application preview exercised the compiled
@@ -241,9 +239,9 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   for a reviewed colour suggestion. Stop, reject or refine before applying.
   Check public GitHub revisions and prepare an editable PR title and description.
   No provider credentials, file access through MCP, Git writes or submission.
-- [~] [Exact branch handoff](docs/PREVIEW.md#check-a-pushed-branch):
-  match a single public topic commit to the successful source patch before
-  opening GitHub. Real PR, amendment and independent replay still open.
+- [x] Dev.135: [check a pushed branch](docs/PREVIEW.md#check-a-pushed-branch)
+  against the successful source patch. Verified the Singapore proposal.
+- [ ] Qualify a real PR, independent reviewer replay and amendment.
 - [x] Dev.136: [change mounted drawings in place](docs/PREVIEW.md#change-a-shape-in-the-same-visit).
   Compare the Marina Barrage lamp band and Golden Gate canopy crown with
   their originals, combine with paint and retry a refused visual update.
@@ -327,7 +325,10 @@ Owner: Ālaya maintainers. Source planning seed, 2026-12-14.
   Keep arbitrary repository code out of the browser.
 - [ ] Qualify wider hosted-app access and authorized model-visible captures.
 - [x] Select the first Singapore source layers: The Promontory and Toa Payoh Apex.
-- [ ] Compile and qualify one outdoor pedestrian pilot.
+- [x] Compile and walk the Promontory pedestrian pilot. Both local
+  delivery paths passed replacement, retry and offline rollback.
+- [ ] Independently review a real change and qualify admission, delivery
+  and rollback of the accepted revision on both providers.
 - [ ] Add optional hosted drafts, exact fork/PR previews and trusted publication;
   ordinary review links serve artifacts to the reviewer's own browser.
 - [ ] Qualify GitHub-hosted CI builds and separately privileged publication;

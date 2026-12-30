@@ -6,7 +6,7 @@ source decisions and release gates. Track OW10 tasks only in their local plan.
 
 ## Active
 
-- [ ] P1 world-isolation — Ālaya maintainers — SDK and Earth authoring boundaries; Jewel and a fictional assembly first. [Design](world-isolation/README.md) · [TODO](world-isolation/TODO.md)
+- [~] P1 world-isolation — Ālaya maintainers — Jewel, fictional hall and two-region district changes verified locally. Remaining site-specific behavior and city dispatch. [Design](world-isolation/README.md) · [TODO](world-isolation/TODO.md)
 
 ## Icebox
 

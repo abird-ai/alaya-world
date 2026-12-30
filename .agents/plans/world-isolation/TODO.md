@@ -7,7 +7,8 @@ Owner: Ālaya maintainers · [Design](README.md) · [Index](../TODO.md)
 Local SDK operations and Earth compilers support two reviewed city
 selections. [Sector compilation](../../../docs/CITIES.md#compile-sparse-sectors)
 and reassembly are offline tools, not independent runtime activation.
-Portable drawings do not yet establish whole-building independence.
+[Completed local checks](#completed-locally) cover supported buildings
+and district changes, not arbitrary city independence.
 
 World dev.126 · [local editor and Solo review](../../../docs/PREVIEW.md#walk-a-city-edit).
 Sandboxed Chromium offline: Singapore and San Francisco colour edits,
@@ -404,31 +405,35 @@ Clearing the project or restoring the opening file allowed a clean exit.
 Both strict checks, 13 registrations, 148 tests, four profiles and six
 browser scenarios passed. No guard in portable or paired builds.
 
+## Completed locally
+
+- [x] **OW10.0 — Audit.** Traced Singapore and San Francisco from source
+  through compilation and admission. Distinguished local inventories
+  and survey choices from shared validation.
+- [x] **OW10.1 — Reuse.** Bounded roof sections, mirrored details and
+  [Hall 1](../../../packages/sdk/src/hall.ts) served both the Earth kit
+  and a fictional pavilion in local metres.
+- [x] **OW10.2 — Jewel.** [Airport 8](../../../src/city/airport/halls.ts)
+  compiled the public room and Terminal 1 approach. Invalid joins failed;
+  a structural variant ran on the same client but required new selection.
+- [x] **OW10.3–5 — Supported assemblies.** Singapore and US districts
+  shared hall and street operations. Added, revised and removed Rainfold
+  and Tideglass on supported surveys without a client or SDK change.
+- [x] **OW10.6–7 — Local artifacts.** Packed tools reproduced six district
+  selections. Verified unchanged object reuse, missing dependencies,
+  offline reconstruction, removal and rollback in Solo.
+
 ## Remaining work
 
-- [ ] **OW10.0 — Audit.** Trace one Jewel assembly and one SF structure
-  through schema, compilation and admission. Separate shared validators
-  from fixed site inventories, geographic choices and instance defaults.
-- [ ] **OW10.1 — Reuse first.** Express required outputs with the existing
-  shape, deck, span, sweep, ribbon, canopy and detail contracts. For any
-  missing operation, specify limits, units, failure and compatibility;
-  demonstrate it in a local-frame fictional hall as well as the Earth kit.
-- [ ] **OW10.2 — Jewel.** Compile a complete SG assembly including its
-  entrance, support and finish dependencies. Diagnose a bad join at its
-  source. Show that a structural change needs review but no tool change.
-- [ ] **OW10.3–5 — Remove specialization.** Move remaining local recipes
-  and site checks to the owning regions as complete replacements pass.
-  Reuse shared operations in SF. Compile a new supported composition
-  without adding a scene name, district switch or regional source import.
-- [ ] **OW10.6–7 — Independent artifacts.** From explicit approved
-  inputs produce a complete immutable selection and a revision with
-  unchanged object reuse. Verify full reads, missing dependencies,
-  clean offline reconstruction and rollback with the consumer.
+- [ ] **OW10.4–5, OW10.8 — Remove remaining specialization.** Move local
+  recipes, site checks and choreography to the owning regions. Qualify
+  an unfamiliar city without named provider dispatch, regional source
+  imports or a client or SDK change.
 
 ## Validation
 
 Run existing SDK and Earth checks for changed contracts. Compare actual
 standalone and library output, source diagnostics and bounds. Use an
 unchanged consumer to verify support, camera and traversal; a compiler pass
-alone cannot establish those. No OW10 acceptance, tool release, hosted
-preview or publication is claimed.
+alone cannot establish those. These local milestones do not establish
+full OW10 independence, hosted preview or publication.
