@@ -1,6 +1,7 @@
 # Experience your world in Ālaya
 
-[Public Build](https://alaya.town/build) runs dev.125. Walk Singapore or
+[Public Build](https://alaya.town/build) is a portable compiler, not a
+3D viewer. Walk Singapore or
 San Francisco in a [private workspace](#open-a-private-workspace) or a
 [separate Solo tab](#walk-a-city-edit). Only the private workspace offers
 an optional Zürich visit. The [Promontory guest preview](#promontory-guest-preview)
@@ -12,9 +13,12 @@ opens one walk, not a city. Hosted drafts and sharing remain planned.
 country or open your own files. No install or sign-in. After loading, the
 page can compile offline. It does not fetch your repository or upload drafts.
 
-For in-page editing and source downloads, generate the **portable** editor
-from a trusted World dev.133 checkout with frozen dependencies and Bun
-1.4.5. Use a new output file outside your regional source:
+Check the version in the footer. **Dev.166** lets you edit and download
+source in the page. On **dev.125**, use **Open repository** and **Try a
+single file change** to supply a replacement instead. Save edits before
+reloading or leaving; there is no autosave. To keep your own **portable**
+copy, use a trusted World dev.166 checkout with frozen dependencies and
+Bun 1.4.5. Choose a new output file outside your regional source:
 
 ```sh
 bun --no-env-file --no-install tools/workbench.ts /absolute/new-workbench.html
@@ -35,9 +39,9 @@ owning page computes its checksums over a private message port.
    filters open or **Try a fictional courtyard** for the selected country
    (US by default). The starter makes no claim on a site.
 2. Choose local source and **Build draft**:
-   - **Open local folder** (**Open repository** on public Build) at the
-     root with `region.json`. A place filters `districts/<name>/city.json`
-     and `court.json` entries. Use **All countries** to clear the filter.
+   - **Open local folder** at the root with `region.json`. A place filters
+     `districts/<name>/city.json` and `court.json` entries.
+     Use **All countries** to clear the filter.
      Keep the registered upstream in a fork's manifest.
    - **Open files** with a standalone layout, or a registered `region.json`
      followed by the layout. With no manifest, a layout's declared region
@@ -45,9 +49,11 @@ owning page computes its checksums over a private message port.
      or `court.json` and all sibling inputs together (e.g. Promontory's
      `court.json` and `osm.geojson`). Use a folder for nested or library
      references. **Get the starter files** supplies editable examples.
-3. After a good build, pick a path and replacement under **Try a single
-   file change** on public Build. In the portable editor, use **Edit a
-   source file** → **Use a replacement file** or [edit in the page](#walk-a-city-edit).
+3. On dev.166, open **Edit a source file** after a good build, choose a file and
+   select **Edit here** → **Build edit** or **Use a replacement file**.
+   You can [combine city edits](#walk-a-city-edit), undo an edit or
+   download changed files under **Submit for review**. Folder edits can
+   also produce a [Git patch](#save-a-source-patch). Nothing is submitted.
    **Build draft** restores the selected files. Reselect after editing on disk.
    Compare consecutive builds of the same city. For example, change a colour
    in `art.palettes.promontoryWalk` (Singapore) or `art.palettes.gatePlaza`
@@ -673,7 +679,8 @@ A matching patch is not a review of rights, quality or release eligibility.
 
 ## Walk a city edit
 
-For a **separate** Solo tab, generate the paired dev.133 editor instead.
+Public Build can save a city package for a matching Solo viewer.
+To add direct links to a **separate** Solo tab, generate a paired dev.166 editor.
 For example, if the matching file reviewer is running locally on 4291:
 
 ```sh
@@ -820,8 +827,8 @@ existing bounds and budget; it cannot move a support or grant access.
 
 ## The contributor contract
 
-The following sections describe the target workflow. Hosted city and fork
-previews aren't available in dev.133.
+The following sections describe the target workflow. Public Build does not
+host city or fork previews.
 
 Use one regional world repository and its pinned public build tools to create
 content. Experience the result in the official hosted Ālaya application, with

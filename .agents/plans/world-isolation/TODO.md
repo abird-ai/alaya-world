@@ -10,12 +10,17 @@ and reassembly are offline tools, not independent runtime activation.
 [Completed local checks](#completed-locally) cover supported buildings
 and district changes, not arbitrary city independence.
 
+[Portable dev.166](../../../docs/PREVIEW.md#open-a-regional-folder)
+passed local sandboxed Chromium editing, undo and offline download.
+A fictional folder patch passed `git apply --check`. Check the
+[public page](https://alaya.town/build) footer for the deployed version.
+The playable workspace remains local.
+
 World dev.126 · [local editor and Solo review](../../../docs/PREVIEW.md#walk-a-city-edit).
 Sandboxed Chromium offline: Singapore and San Francisco colour edits,
 failed-edit retention, source and city downloads, original rebuild and
 clear. Walked both downloaded drafts and undid at the same entry and
 camera. Source comparison is manual; no PR or hosted city activation.
-Public Build remains dev.125.
 
 World dev.124 · SDK dev.28: [browser workbench](../../../docs/PREVIEW.md#open-a-regional-folder).
 Choose a country or city, find its source or propose a change. Both type

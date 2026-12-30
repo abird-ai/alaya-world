@@ -67,10 +67,12 @@ or inspect [court layouts](docs/COURTS.md). A matching local Solo app
 supports [paired browser control](docs/COURTS.md#connect-your-own-browser)
 and [watching one district](docs/COURTS.md#watch-one-district).
 
-[Public Build](https://alaya.town/build) (dev.125) compiles local files in
-your browser. The [portable editor](docs/PREVIEW.md#open-a-regional-folder)
-adds in-page edits and source downloads. [Pair it with Solo](docs/PREVIEW.md#walk-a-city-edit)
-to open a saved draft in a separate tab. Only the private loopback workspace
+[Public Build](https://alaya.town/build) compiles local files offline after
+loading. Check the version in the footer. The [portable dev.166 editor](docs/PREVIEW.md#open-a-regional-folder)
+also lets you edit in the page, undo changes and download edited source
+or a [Git patch](docs/PREVIEW.md#save-a-source-patch).
+Use a [separate Solo viewer](docs/PREVIEW.md#walk-a-city-edit) to walk a
+supported city draft. Only the private loopback workspace
 embeds Solo, opens public GitHub forks, [branches](docs/PREVIEW.md#open-a-public-branch)
 and [pull requests](docs/PREVIEW.md#open-a-public-pull-request) at a pinned
 commit and offers explicit per-file saves to a local folder.
