@@ -11,7 +11,7 @@ const places: Record<string, string[]> = {
   CH: ['zurich'], CN: ['guangzhou'], DE: ['berlin'], ES: ['barcelona'],
   GB: ['edinburgh', 'london', 'oxford'], IE: ['dublin'],
   IN: ['ayodhya', 'badrinath', 'bengaluru', 'chandigarh', 'chennai', 'kedarnath', 'madurai',
-    'mumbai', 'new-delhi', 'puri', 'somnath', 'tirumala', 'vaishno-devi', 'varanasi'],
+    'mumbai', 'new-delhi', 'puri', 'somnath', 'thiruchendur', 'tirumala', 'tirunelveli', 'vaishno-devi', 'varanasi'],
   JP: ['osaka', 'tokyo'], KR: ['jeju', 'seoul'], SG: ['singapore', 'promontory', 'toa-payoh-apex'],
   US: ['chicago', 'new-london', 'new-york', 'san-francisco'],
 };
