@@ -14,7 +14,7 @@ const usage = `alaya-world ${compilerVersion}
   alaya-world [--workspace <region>] assemble|sectors <district> <geography> <new-directory>
   alaya-world [--workspace <region>] rejoin <district> <candidate> <new-directory>
   alaya-world catalog <region> <district> [<region> <district> ...]
-  alaya-world [--workspace <region>] mcp [--preview <loopback-origin>]
+  alaya-world [--workspace <region>] mcp [--activities | --preview <loopback-origin>]
   alaya-world mcp --assist <editor-origin> <port>
   alaya-world [--workspace <region>] preview <loopback-origin> [--watch <district>]` +
   (pinnedGuestOrigin ? `\n  Pinned guest alternative to <loopback-origin>: ${pinnedGuestOrigin}` : '');
@@ -131,6 +131,10 @@ async function main() {
     const entries = Object.entries(catalog.cities).map(([id,c]) =>
       '  '+JSON.stringify(id)+': '+cityJSON(c).replaceAll('\n','\n  '));
     console.log('{"schema":'+catalog.schema+',"cities":{\n'+entries.join(',\n')+'\n}}');
+  } else if (command === 'mcp' && district === '--activities' && !extra.length) {
+    const {serve} = await import('./preview/mcp.ts');
+    const {activityCommand} = await import('../tools/activities.ts');
+    serve(workspace(root), undefined, activityCommand);
   } else if (command === 'mcp' && (args.length === 1 || district === '--preview' && extra.length === 1)) {
     const {serve} = await import('./preview/mcp.ts');
     const run = workspace(root);

@@ -30,6 +30,57 @@ Use your own AI agent, local model or modeling tools. API keys and subscription
 credentials stay with you. Public references are evidence, not automatic
 permission to copy photographs, scans or models.
 
+## Four ways to contribute an activity
+
+| Path | What to propose |
+| --- | --- |
+| **A · Place** | Put an empty net on a [city walk](docs/CITIES.md#activity-sites). Submit regional data, sources and clearances for content and physical review. |
+| **B · Compose** | Give that net a doubles game, or have friends meet, watch and walk home. Combine [supported actions](docs/ACTIVITIES.md), casts and schedules. Like A, this is regional data only. |
+| **C · Extend** | For behaviour the host lacks, propose a bounded contract here. Review the SDK and tools, the host implementation (provider) and the regional example separately. |
+| **D · Experiment privately** | An isolated trial needs explicit operator approval for one host, provider version, world revision, audience, action, budget and lifetime. No automatic promotion. |
+
+These are review paths, not a permissions API. A fork, signature, private
+repository, Solo preview or merge grants no execution or service access.
+Keep scripts, shaders, UI and remote URLs out of regional data. Test proposed
+code in isolation without credentials. A worker alone is not a sandbox.
+
+### Example capability proposal: watch local doubles
+
+**Request for a host that can draw a net but not run a match:** let a
+passer-by watch a rally and inspect the score without joining. Gwen’s Palawan
+volleyball study inspired the brief. The [Courtyard of Two Shadows](packages/sdk/examples/living-courtyard.md)
+is fictional. It implies no real site, roster or endorsement.
+
+- **Data vs code.** The region supplies the net, exact frame and walk,
+  `Activities 1` doubles seed and six fictional players. Document authorship,
+  [rights and credits](docs/LICENSING.md) for every input. The SDK checks the
+  data. The host selects separately reviewed code for movement, ball contacts,
+  scoring, accessible inspection and dismissal. No regional code runs.
+- **Reproduce.** From this checkout with Bun 1.4.5, run:
+
+  ```sh
+  bun --no-env-file --no-install tools/activities.ts validate \
+    fio-de-nevoa-local-v1 fio-de-nevoa/patio-v1 < packages/sdk/examples/living-courtyard.json
+  ```
+
+  Expect two nets, four routines and ten distinct actors. Change the walk
+  argument to `fio-de-nevoa/patio-v2`: expect rejection. For host review,
+  replay `sol-alto` with seed `2719` and the same roster and clock. Compare
+  the first rally and score, then leave and return without duplicating play.
+- **Costs and fallback.** Budget four players on court, two waiting and one
+  match ball per game. Report source bytes, frame time, peak memory and idle
+  work against the same net without `program`. That explicit empty court
+  keeps its contacts. Never silently drop an unsupported programme or obstacle.
+- **Permission and recovery.** Check support, permission for the operation,
+  rights, all dependencies, physical identity and budgets before use. Refuse
+  a mismatch and keep the last still-authorized selection. On cancellation,
+  expiry or revocation, discard late work, release actors and stop simulation.
+  Reopening or rolling back cannot revive a grant.
+
+The command checks source only, not walkability, simulation or device cost.
+This proposal needs no service, account or shared state. It does not enable
+Live play, approve a provider or publish a place.
+
 ## Preview before a PR
 
 [Choose a place](https://alaya.town/build) to find its repository or start a

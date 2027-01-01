@@ -28,6 +28,8 @@ function assemblies(city: City, walks: Uint8Array | undefined, cover: Cover) {
   // Selection tests a wall's first vertex, not its full footprint. An
   // arbitrarily long edge can remain visible beyond the selection box.
   const fixed=new Set(['art.rows','art.masonry','art.horizon','art.waterscape','art.scenic','layout.parkland'].map(field=>owners.get(field)));
+  // Claims and physical mounts are checked together across every site.
+  for(const [field,area] of owners)if(field==='art.activities'||field.startsWith('art.activities.'))fixed.add(area);
   // A skyline may draw well outside the local footprint window.
   for(const {survey,palette} of city.art.structures??[])if(survey){
     fixed.add(owners.get('art.structures'));

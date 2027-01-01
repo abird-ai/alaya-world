@@ -1,5 +1,6 @@
 export {workspace, operations, type Operation} from './workspace.ts';
 export {compileCity, cityCatalog, cityPackage, cityAreas, cityCells} from './city/compile.ts';
+export * from './city/streets/activities.ts';
 export {earthGrid, earthCoverage} from './earth/grid.ts';
 export {sectorFootprints, sectorAreas, sectorMembers} from './sectors/query.ts';
 export {earthFrame, earthPosition, type Geographic} from './earth/frame.ts';

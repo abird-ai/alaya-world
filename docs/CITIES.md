@@ -411,6 +411,70 @@ one local JSON component, not in the required directory. For example:
   in Live builds. The client still checks all resting spots, visibility,
   quiet mode and peer capacity. Never grants access.
 
+### Activity sites
+
+Set `art.activities` in `city.json` to an [Activities 1](../packages/sdk/src/activities.ts)
+object, a district-relative JSON path or an ordered list of 1–15 such paths
+(≤64 KiB per file). Use `file.json` or `folder/file.json`, never a deeper
+path. For example, `"activities":["beach/games.json","pier/walk.json"]`.
+Each file is a complete plan for the same frame and walk. The SDK’s
+[`joinActivities`](../packages/sdk/src/join-activities.ts) merges identical friends
+by ID, rejects conflicting definitions, then checks combined references, site
+clearance and limits. The compiler embeds one object; area ownership refers
+to that object, not filenames. Start with an empty court in a fictional grid:
+
+```json
+{"schema":1,"frame":"port-v1","walk":"port/walk-v1",
+ "nets":[{"id":"pier-net","name":"Pier court","x":36,"z":18,
+          "angle":-0.5,"height":2.4,"span":9.6}]}
+```
+
+- Match `frame` to `grid.frame` and `walk` to `walkFrame` exactly. Supply
+  `nets` (0–7) and optionally `routines` (0–8), at least one site in all.
+  Use `nets:[]` for routines alone. Omit `art.activities` and its area
+  references if removing the last site.
+- Each site has `id`, `name`, centre `x,z` (metres east, south) and `angle`
+  (−π…π radians, +X toward +Z). Local `u,v` rotate with the site. Keep
+  the full rectangles inside ±40 km and city bounds, with no overlap.
+  A common edge is allowed. Site, player and person IDs must be unique
+  across the component (`[a-z][a-z0-9-]{0,47}`). Names: 1–42 characters.
+- The net ID identifies its equipment. `height` 2.1–2.5 m, `span` 9–10 m
+  along `u` at `v=0`. Reserve ±8 × ±11 m: court ±4 × ±8, sand ±7 × ±10,
+  waiting at `(5.9,±3.8)`, approach `(-7,2)`, exit `(-7,-3)`. Optional
+  `program:{kind:"doubles",seed,players}`: integer seed 1…2147483647,
+  exactly six fictional players (`id`, `name`, integer `look` 0–5, `skill`
+  and `stamina` 0.25–1, optional `partner` ID from the other five).
+  Omit `program` to keep the equipment and contacts without a match.
+- Routines require `people`; omit it otherwise. Supply 1–32 fictional people
+  with `id`, `name`, integer `look` 0–5, `pace` 0.65–1.65 m/s and optional
+  `partner` naming another person in this pool. Each `cast` lists 1–6
+  distinct person IDs. Use everyone at least once. Schedules can overlap,
+  but the host can place a person in only one routine at a time. Doubles
+  players stay with their own net.
+- A routine reserves ±8 × ±8 m. Set `days` (0 Sunday…6 Saturday), optional
+  `months` (1–12), and city-local `hours` as two integers `[start,end]`,
+  end exclusive, 0 ≤ start < end ≤ 24. List each day or month once.
+  Give 2–12 `spots` a routine-local `id`, `u` (±4.8 m), `v` (±6.5 m) and
+  `capacity` (1–6). Allow 1.05 m between people along `u`.
+- `steps` contains 2–24 cues (`do`, `seconds` 0.5–30). Start with `meet`
+  and end with `leave`, each once, unconditionally, with room for the whole
+  cast. These and `walk` require `at` and may name a different `alternate`
+  spot in case the first is full or blocked. For stationary cues (`wait`,
+  `greet`, `wave`, `watch`, `clap`, `stretch`, `rest`), use `who` to single
+  out one cast member. Only `watch` can also take `at`, for gaze.
+- Interior cues can use `when` (`together`, `partner`, `rain`, `clear` or
+  `visitor`) with optional `otherwise` (`wait`, `wave`, `rest` or `leave`).
+  Count `repeat` (1–6 total plays per interior cue) toward both limits:
+  48 cues and 300 seconds per routine.
+
+Try the [authoring guide](ACTIVITIES.md) or the [Courtyard of Two Shadows](../packages/sdk/examples/living-courtyard.md).
+Rebuild the [complete selection](#compose-a-selection) with matching tools.
+Review site changes against actual dry ground, obstacles, approaches, camera
+clearance and exits. A spot does not create a path or seat. Changed equipment
+requires physical review, not a paint edit. Keep the city, areas, directory,
+Solo client and worker together for rollback. No Live admission or shared
+score. Creative brief: Gwen’s Palawan volleyball study.
+
 ### Street life and railway surveys
 
 World dev.108+ and matching client. Plain streets only. Supply each

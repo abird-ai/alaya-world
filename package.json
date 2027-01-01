@@ -1,6 +1,6 @@
 {
   "name": "@alaya/world",
-  "version": "0.1.0-dev.167",
+  "version": "0.1.0-dev.168",
   "private": true,
   "type": "module",
   "description": "Local authoring tools for Ālaya World cities and outdoor court previews",
@@ -23,7 +23,11 @@
     "packages/sdk/package.json",
     "atlas/sources.json",
     "docs/COURTS.md",
-    "docs/CITIES.md"
+    "docs/CITIES.md",
+    "docs/ACTIVITIES.md",
+    "tools/activities.ts",
+    "workbench/folder.ts",
+    "workbench/patch.ts"
   ],
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",

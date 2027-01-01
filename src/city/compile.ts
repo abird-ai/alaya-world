@@ -10,7 +10,7 @@ import {readWaterscape} from './streets/waterscape.ts';
 import {passage} from './streets/passage.ts';
 import {selectedFleet} from './streets/fleet.ts';
 import {networkCoach} from './streets/service.ts';
-import {svy21} from '../earth/svy21.ts';
+import {fromSVY21,svy21} from '../earth/svy21.ts';
 import {checkEntrance} from './streets/landing.ts';
 import {checkVessels} from './coast/strand.ts';
 import {readArcades} from './coast/arcades.ts';
@@ -54,6 +54,7 @@ import {readSkyrail} from './streets/skyrail.ts';
 import {readRoadstead} from './streets/roadstead.ts';
 import {readMemorial} from './streets/memorial.ts';
 import {checkLeisure,readLeisure} from './streets/leisure.ts';
+import {checkActivityBounds,readActivities} from './streets/activities.ts';
 import {readRailway,type PlatformFixture} from './streets/railway.ts';
 import {readRidges,readRoofProfiles,readTownscape,readTram} from './streets/townscape.ts';
 import {readPrecinct} from './streets/precinct.ts';
@@ -181,7 +182,7 @@ const city = z.strictObject({
     civic:z.unknown().optional(),tram:z.unknown().optional(),roofProfiles:z.unknown().optional(),ridges:z.unknown().optional(),
     depot:z.unknown().optional(),greenway:z.unknown().optional(),exposition:z.unknown().optional(),
     conservatory:z.unknown().optional(),skyrail:z.unknown().optional(),roadstead:z.unknown().optional(),
-    memorial:z.unknown().optional(),leisure:z.unknown().optional(),railway:z.unknown().optional(),
+    memorial:z.unknown().optional(),leisure:z.unknown().optional(),activities:z.unknown().optional(),railway:z.unknown().optional(),
     parade:z.unknown().optional(),
     river:z.looseObject({survey:z.array(riverWay).min(1).max(96)}).optional(),
     overpass:z.looseObject({survey:z.array(surveyedWay).min(2).max(16)}).optional(),
@@ -266,7 +267,7 @@ export function buildCity(region: unknown, district: string, source: unknown, en
   if ((data.scene==='streets'||site?.peninsula)&&site?.trails?.walk&&data.visit?.trails!=='follow')
     throw new CourtError('Invalid street trail selection');
   if (data.packs.buses&&data.traffic!=='left')throw new CourtError('Service requires left traffic');
-  let boats,waterscape,cover,platforms:PlatformFixture[]|undefined;
+  let boats,waterscape,cover,activities,platforms:PlatformFixture[]|undefined;
   try {
     const activity=site?.estuary?.activity,closed=site?.estuary&&site.trails?.marina?.closed;
     const lap=selectedCircuit(data.visit,activity?.pace,closed);
@@ -300,6 +301,12 @@ export function buildCity(region: unknown, district: string, source: unknown, en
       if(ridges!==undefined)readRidges(ridges,data.grid.frame);
     }
     if(data.art.leisure!==undefined)checkLeisure(readLeisure(data.art.leisure,data.grid.frame,data.walkFrame),site);
+    if(data.art.activities!==undefined){
+      const {grid}=data;
+      activities=readActivities(data.art.activities,grid.frame,data.walkFrame);
+      checkActivityBounds(activities,({x,z})=>inside(grid.projection==='tangent'
+        ? {lat:grid.z-z/grid.south,lon:grid.x+x/grid.east} : fromSVY21(grid.x+x,grid.z-z)));
+    }
     // Fitted drawings replace mapped surfaces only in the matching survey.
     function fit(value:unknown,walk:string,read:(value:unknown,frame:string,walk:string)=>unknown){
       if(value===undefined)return;
@@ -670,7 +677,7 @@ export function buildCity(region: unknown, district: string, source: unknown, en
   // Index only after footprint, palette and aggregate checks on complete models.
   const mapped=structures.map(({model,...binding})=>({...binding,model:compact(model)}));
   const terrace = hotel && marina && skyparkModels(hotel,marina.sands.museum);
-  const compiled = {...map,art:{...art,cover,waterscape,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
+  const compiled = {...map,art:{...art,activities,cover,waterscape,fleet:art.fleet&&boats,skypark:terrace,suspension:crossings?.paint,structures:mapped.length ? mapped : undefined},
     layout:selected,places};
   checkMarketHall(compiled);
   return compiled;

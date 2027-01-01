@@ -16,3 +16,14 @@ export function svy21([lon, lat]: [number, number]) {
     N*t*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*e/(1-e))*A**6/720);
   return {east, north};
 }
+
+// Residual corrections in local metres per degree, near the central meridian.
+export function fromSVY21(east:number,north:number){
+  let lat=1+22/60,lon=103+50/60;
+  for(let i=0;i<3;i++){
+    const p=svy21([lon,lat]);
+    lat+=(north-p.north)/110575;
+    lon+=(east-p.east)/111290;
+  }
+  return {lat,lon};
+}

@@ -5,7 +5,8 @@ import {expect, test} from 'bun:test';
 import registry from '../atlas/sources.json';
 import {paintOffsets} from '../workbench/paint.ts';
 import {sourcePatch} from '../workbench/patch.ts';
-import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, workspace} from '../src/index.ts';
+import {cityCatalog, cityCells, cityPackage, compileCity, earthFrame, earthPosition, readActivities, workspace,
+  type Activities, type Regular} from '../src/index.ts';
 import {regionalSource} from '../src/regional.ts';
 import {areaParts,joinAreas,areaLimit} from '../packages/sdk/src/index.ts';
 import {beach} from '../src/city/coast/layout.ts';
@@ -407,6 +408,48 @@ test('district gatherings select a bounded cast without new places or walking ri
   expect(()=>compile({...scene,groups:[[[1,2,30,6,'reader'],[0,0,20,4]]]})).toThrow(/gatherings/);
   expect(()=>compile({...scene,groups:[[[1,2,30,1,'unknown'],[0,0,20,4]]]})).toThrow(/gatherings/);
   expect(()=>compile({...scene,groups:Array(513).fill(scene.groups[0])})).toThrow(/gatherings/);
+});
+
+test('Activities 1 reserves rotated sites, independent of the optional programme',()=>{
+  const {region,map,home,pier}=sample(),frame=map.grid.frame,walk=map.walkFrame;
+  const net={id:'east',name:'East net',x:0,z:0,angle:Math.PI/4,height:2.43,span:9.6};
+  const next={...net,id:'west',x:-8*Math.SQRT2,z:-8*Math.SQRT2};
+  const read=(...nets:unknown[])=>readActivities({schema:1,frame,walk,nets},frame,walk);
+  const plan=read(net,next);
+  const build=(activities:unknown,bounds=map.bounds)=>compileCity(region,map.id,{...map,bounds,art:{activities}},[home,pier]);
+  expect(build(plan).art.activities).toEqual(plan);
+  expect(()=>build(plan,{...map.bounds,east:map.center.lon+10/map.grid.east})).toThrow(/outside bounds/);
+  expect(()=>build({...plan,walk:'sample/walk-v2'})).toThrow(/walk/);
+  expect(()=>read(net,{...next,x:next.x+.01})).toThrow(/Overlapping/);
+  expect(()=>read(net,{...next,id:net.id})).toThrow(/Duplicate/);
+  expect(()=>read({...net,z:39999})).toThrow(/bounds/);
+  expect(()=>read({...net,exit:[0,0]})).toThrow(/net/);
+  expect(()=>read({...net,program:null})).toThrow(/program/);
+  expect(()=>read()).toThrow(/sites/);
+});
+
+test('Activities 1 keeps doubles separate from routine casts on the same walk',()=>{
+  const {region,map,home,pier}=sample();
+  const player=(look:number):Regular=>({id:'guest-'+look,name:'Zoë '+look,look,skill:.25,stamina:1});
+  const players=Array.from({length:6},(_,i)=>player(i));
+  const program={kind:'doubles',seed:2147483647,players};
+  const net={id:'pier',name:'Net 1',x:0,z:0,angle:0,height:2.1,span:10,program};
+  const people=[{id:'mira',name:'Mira',look:1,pace:1.2}];
+  const routine={id:'promenade',name:'Stroll',x:16,z:0,angle:0,hours:[18,24],days:[0,6],cast:['mira'],
+    spots:[{id:'start',u:-2,v:0,capacity:1},{id:'end',u:2,v:0,capacity:1}],
+    steps:[{do:'meet',at:'start',seconds:2},{do:'leave',at:'end',seconds:5}]};
+  const read=(match={},change={})=>readActivities({schema:1,frame:map.grid.frame,walk:map.walkFrame,
+    nets:[{...net,program:{...program,...match}}],people,routines:[routine],...change},map.grid.frame,map.walkFrame);
+  const activities=read();
+  expect(compileCity(region,map.id,{...map,art:{activities}},[home,pier]).art.activities).toEqual(activities);
+  expect(()=>read({kind:'script'})).toThrow(/program/);
+  expect(()=>read({seed:0})).toThrow(/program/);
+  expect(()=>read({players:players.slice(1)})).toThrow(/cast/);
+  expect(()=>read({players:players.with(0,player(6))})).toThrow(/regular/);
+  expect(()=>read({players:players.with(0,{...player(0),partner:'mira'})})).toThrow(/partner/);
+  expect(()=>read({players:players.with(0,{...player(0),name:'<a>'})})).toThrow(/name/);
+  expect(()=>read({},{people:[{...people[0],id:players[0].id}]})).toThrow(/Duplicate/);
+  expect(()=>read({},{routines:[{...routine,x:15.99}]})).toThrow(/Overlapping/);
 });
 
 test('City 1 counts compact UTF-8 bytes up to and including 512 KiB', () => {
@@ -1025,13 +1068,17 @@ test('assembly and sector rejoin require the complete pinned local inputs', asyn
     }
     const packs = {roads:pack('roads',street('SGR1',{ways:0,refs:0,nodes:0})),detail:pack('detail',Buffer.from('map')),
       context:pack('context',street('SGC2',{features:0,points:0,trees:1,towers:[]},19))};
-    writeFileSync(join(dir, 'city.json'), JSON.stringify({...map, packs, areas:{pier:['art.facades']}}));
+    const activities:Activities={schema:1,frame:map.grid.frame,walk:map.walkFrame,
+      nets:[{id:'pier-net',name:'Pier court',x:36,z:18,angle:-.5,height:2.5,span:9}]};
+    writeFileSync(join(dir,'activities.json'),JSON.stringify(activities));
+    writeFileSync(join(dir,'city.json'),JSON.stringify({...map,packs,art:{activities:'activities.json'},areas:{pier:['art.facades','art.activities']}}));
     const run = workspace(root), output = join(root, 'selection');
     expect(run.assemble('sample', root, output).key).toBe('sample');
     const {buildDraft} = await import('../src/browser.ts');
     const draft = await buildDraft(path => readFileSync(join(root, path)), 'sample', 'city');
     expect(readFileSync(join(output, 'city.json')).equals(draft.data)).toBe(true);
     const city = run.city('sample');
+    expect(city.art.activities).toEqual(activities);
     expect(draft.data).toEqual(cityPackage(city));
     if (draft.kind !== 'city') throw Error('Expected a city draft');
     for (const [key, part] of areaParts(city)) {

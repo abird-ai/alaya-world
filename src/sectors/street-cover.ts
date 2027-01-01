@@ -2,7 +2,7 @@ import type {compileCity} from '../city/compile.ts';
 import {CourtError} from '../compiler.ts';
 import type {Member, sectorBuilder} from './builder.ts';
 import type {Point} from '../earth/frame.ts';
-import {svy21} from '../earth/svy21.ts';
+import {fromSVY21} from '../earth/svy21.ts';
 
 type Grid = ReturnType<typeof compileCity>['grid'];
 export interface Box {west: number; north: number; east: number; south: number}
@@ -35,15 +35,9 @@ export function localCover(grid: Grid, add: ReturnType<typeof sectorBuilder>['ad
       const cosine = Math.cos(Math.max(0,Math.abs(lat)-dz/grid.south)*Math.PI/180);
       add(member,{lat,lon},111196*Math.hypot(dx*cosine/grid.east,dz/grid.south));
     } else {
-      let lat = 1+22/60, lon = 103+50/60;
-      for (let i = 0; i < 3; i++) {
-        const {east,north} = svy21([lon,lat]);
-        lat += (grid.z-z-north)/110575;
-        lon += (grid.x+x-east)/111290;
-      }
       // Unit-scale TM in this local domain; the mean sphere / WGS84
       // meridional ratio is below 1.006. Include inversion/rounding slack.
-      add(member,{lat,lon},Math.hypot(dx,dz)*1.01+.01);
+      add(member,fromSVY21(grid.x+x,grid.z-z),Math.hypot(dx,dz)*1.01+.01);
     }
   };
 }

@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import type {Activities} from '../packages/sdk/src/activities.ts';
+import {activityPartLimit, joinActivities} from '../packages/sdk/src/join-activities.ts';
 import {sourceLimit} from './source.ts';
 import {CourtError, slug} from './compiler.ts';
 import {drawCourt} from './court/compile.ts';
@@ -58,21 +60,36 @@ export function regionalSource(read: (path: string) => Uint8Array) {
     function fields(value: unknown): Record<string,unknown> {
       return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string,unknown> : {};
     }
+    function component(slot: string, file: unknown) {
+      const match = typeof file === 'string' && /^(?:([a-z][a-z0-9-]{0,47})\/)?([a-z][a-z0-9-]{0,47}\.json)$/.exec(file);
+      if (!match) throw new CourtError(slot + ': expected file.json or folder/file.json');
+      return json(dir, match[2], match[1]);
+    }
     function components(parent: unknown, ...slots: string[]) {
       const record = fields(parent);
       for (const slot of slots) {
         const file = record[slot];
-        if (typeof file !== 'string') continue;
-        const match = /^(?:([a-z][a-z0-9-]{0,47})\/)?([a-z][a-z0-9-]{0,47}\.json)$/.exec(file);
-        if (!match) throw new CourtError(slot + ': expected file.json or folder/file.json');
-        record[slot] = json(dir, match[2], match[1]);
+        if (typeof file === 'string') record[slot] = component(slot, file);
       }
+    }
+    function activityFile(file: unknown) {
+      const plan = component('activities', file);
+      if (!plan || typeof plan !== 'object' || Array.isArray(plan)) throw new CourtError('Expected an activity plan in ' + file);
+      return plan as Activities;
     }
     const source = json(dir, 'city.json');
     const layout = 'layout' in fields(source) ? json(dir, 'layout.json') : undefined;
     const art=fields(fields(source).art);
     components(art,'drawings','waterfront','skypark','details','walls','rotundas','rows','masonry','horizon','landmarks','localHeights','scenic','fleet','waterscape','stands','overlooks','marquees','gateways','squares','gatherings','cover','streetcar','bayTour','upperBay','overpass','parade','railway','river','streetLife','tram','civic','oldTown','harbour','fabric','boulevard','precinct','townscape',
       'depot','greenway','exposition','conservatory','skyrail','roadstead','memorial','leisure');
+    const activities = art.activities;
+    if (Array.isArray(activities)) {
+      if (!activities.length || activities.length > activityPartLimit)
+        throw new CourtError('Expected 1–' + activityPartLimit + ' activity files');
+      const parts = activities.map(activityFile);
+      try { art.activities = joinActivities(parts); }
+      catch (error) { throw new CourtError('art.activities: ' + String(error)); }
+    } else if (typeof activities === 'string') art.activities = activityFile(activities);
     for(const slot of ['civic','harbour']){
       const drawings=fields(fields(art[slot]).drawings);
       if(Object.keys(drawings).length>20)throw new CourtError('Too many '+slot+' drawings');
