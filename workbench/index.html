@@ -157,7 +157,83 @@ summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
 footer{padding:1.6rem 0 3rem;font-size:.86rem;color:var(--soft)}
 pre{font-size:.77rem}
 @media(max-width:48rem){.workspace .heading{position:static}.workspace .hero{padding:1.25rem 0;gap:1rem}.workspace h1{font-size:2.1rem}.workspace header{padding:.8rem 0}.hero,.guide{grid-template-columns:minmax(0,1fr);gap:1.6rem}#garden{display:none}header{font-size:.9rem}header strong{font-size:1.4rem}}
-@media(forced-colors:active){.action,button{border:1px solid ButtonText}#tools [aria-pressed=true]{outline:2px solid Highlight}}
+#activityEntry{padding-bottom:1.2rem;margin-bottom:1.2rem;border-bottom:1px solid var(--line)}
+#activityEntry button{min-height:3rem;width:100%}
+#activityEntry p{margin:.45rem 0 0}
+.editing .panel:has(#replace[open] #editor:not([hidden]) #tools:not([hidden])) #activityEntry{display:none}
+#projects:not([data-walk]) #walkActivities,.editing .panel:has(#projects[data-walk]) #activityEntry{display:none}
+#activities{color:var(--ink);background:#fffdf5;border:none;padding:0;width:min(66rem,96vw);max-width:none;max-height:94dvh;border-radius:1.2rem;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#activities[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#activities::backdrop{background:#122d28a8;overflow:hidden;overscroll-behavior:contain}
+#activities :is(button,.action,summary){margin:0;min-height:44px;align-content:center;font-size:1rem;padding:.6rem .85rem}
+#activities button:disabled{cursor:default;opacity:.55}
+#activities button[aria-pressed=true]{background:var(--ink);color:white;text-decoration:underline;text-underline-offset:.25em}
+#activities :is(label,legend){margin:0;font-weight:600}
+#activities label:not(.check){display:grid;gap:.2rem;min-width:0}
+#activities input:not([type=file],[type=checkbox]),#activities select{width:100%;min-width:0;background:white;color:inherit;font:inherit;border:1px solid #728679;border-radius:.55rem;padding:.5rem;min-height:44px}
+#activities :is(label input,label select){font-weight:400}
+#activities input:invalid{outline:2px solid #ac3829;outline-offset:-2px}
+#activities :is(fieldset,figure,ol){min-width:0;margin:0;padding:0;border:0}
+#activities :is(.line,.row){display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+#activities .line>*{flex:1 1 auto}
+#activities .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.7rem}
+#activities .fields:has(>button){display:flex;flex-wrap:wrap;gap:.5rem}
+#activities .fields>button{flex:auto}
+#activities .stack{display:grid;gap:.9rem;align-content:start;grid-template-columns:minmax(0,1fr)}
+#activities .edge{padding:.8rem 1.4rem;background:#f4f4e9}
+#activityBar{border-bottom:1px solid var(--line)}
+#activityBottom{border-top:1px solid var(--line)}
+#activityStatus{flex:1 1 16rem;line-height:1.35}
+#activityStatus[data-error]{color:#952d21;font-weight:600}
+#activityScroll{padding:1.25rem 1.4rem;overflow:auto;overscroll-behavior:contain;scroll-padding:1rem}
+#activityScroll p{max-width:75ch}
+#activityAdd{margin-bottom:1rem}
+#activityAdd .action{width:auto;text-align:center;display:block;cursor:pointer}
+#activityStart{margin:.25rem 0 1.3rem}
+#activityStart h3{margin-bottom:.35rem}
+#activityAdd button span{display:block;font-weight:400}
+#activityAdd button svg{width:4.5rem;display:block;margin:.4rem auto .8rem}
+#activities:not(:has(#activityWork[hidden])) #activityAdd :is(svg,span){display:none}
+#activities:has(#activityWork[hidden]){width:min(45rem,96vw)}
+#activityWork{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:1.4rem}
+#activityPlan{position:sticky;top:0}
+#activityMap{display:block;width:100%;background:#edf1e6;border-radius:.8rem;border:1px solid var(--line)}
+#activityMap :is(rect,path,polyline,circle){vector-effect:non-scaling-stroke}
+#activityMap text{font:600 14px system-ui;fill:var(--ink)}
+#activityMap .pin{fill:white;text-anchor:middle}
+#activityCaption{color:var(--soft);margin-top:.4rem;line-height:1.4}
+#activitySections{padding-bottom:.7rem;border-bottom:1px solid var(--line)}
+#activityFields h3{margin:0}
+#activities .calendar{display:grid;gap:.4rem;grid-template-columns:repeat(auto-fit,minmax(5.6rem,1fr));margin-top:.4rem}
+#activities .check{background:#eef2e9;padding:.5rem;border-radius:.5rem;gap:.4rem;min-width:0;min-height:44px}
+#activities .check:has(:checked){background:#d9e7d1}
+#activities .check input{margin:0}
+#activityOrder{max-height:17rem;overflow:auto;scroll-padding:.5rem;position:relative}
+#activityOrder li{margin:.4rem .5rem .5rem 2.3rem}
+#activityOrder button{text-align:left;width:100%;overflow-wrap:anywhere}
+#activityBinding,#activityReview{border-top:1px solid var(--line);margin-top:1rem;padding-top:.4rem}
+#activityBinding summary,#activityReview summary{padding-inline:0}
+#activityReview{margin:0 0 1.25rem;border:0;background:#f4f4e9;border-radius:.8rem;padding:1rem}
+#activityReview pre{margin:0;padding:.7rem;background:white;max-height:17rem;overflow:auto;font:1rem/1.45 monospace}
+#activityNote{margin-top:.7rem}
+@media(max-width:52rem),(max-height:44rem){#activityPlan{position:static}}
+@media(max-width:52rem){#activityWork{grid-template-columns:minmax(0,1fr)}#activityMap{max-height:14rem}}
+@media(max-width:36rem){
+  #activities,#activities:has(#activityWork[hidden]){width:100%;max-height:100dvh;border-radius:0}
+  #activities .edge,#activityScroll{padding:.7rem .9rem}
+  #activities h2{font-size:1.5rem}
+  #activities :is(button,.action){padding:.45rem .6rem}
+  #activityBar h2{flex-basis:100%}
+  #activities #activityBar button{padding-inline:.4rem}
+  #activities #activityBar .line{flex:1;gap:.3rem}
+  #activityStatus{flex-basis:100%}
+  #activitySections button{flex-basis:26%}
+  #activities .stack{gap:.7rem}
+  #activityBottom button{flex-grow:1}
+  #activities .fields{grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr))}
+}
+@media(max-height:30rem){#activities[open]{display:block}#activityScroll{overflow:visible}}
+@media(forced-colors:active){.action,button{border:1px solid ButtonText}#tools [aria-pressed=true],#activities [aria-pressed=true]{outline:2px solid Highlight}#activityMap{forced-color-adjust:none}}
 </style>
 </head>
 <body>
@@ -189,8 +265,13 @@ pre{font-size:.77rem}
       <a class="action" id="playZH" hidden aria-describedby="playHelp">Play Zürich<span>Arboretum · Seeweg</span></a>
     </div>
   </section>
+<div id="activityEntry">
+  <button type="button" class="secondary" id="addActivity" aria-haspopup="dialog" aria-describedby="activityHint" disabled>Add activity / group</button>
+  <p id="activityHint">Plan a volleyball match or a gathering. No project needed.</p>
+</div>
 <section id="projects" aria-labelledby="projectTitle" hidden>
   <h2 id="projectTitle">Open a project</h2>
+  <button type="button" id="walkActivities" class="secondary" aria-haspopup="dialog" disabled>Add activity / group</button>
   <div class="pickers"><button type="button" id="openDirectory" aria-describedby="access">Open folder</button></div>
   <p id="access"></p>
   <details id="remote"><summary>Open from public GitHub</summary>
@@ -241,6 +322,7 @@ pre{font-size:.77rem}
         <div id="tools" role="group" aria-label="Edit a shared feature" hidden>
           <button type="button" class="secondary" id="editPaint">Paint</button>
           <button type="button" class="secondary" id="editShape">Shape</button>
+          <button type="button" class="secondary" id="editActivities" aria-haspopup="dialog" disabled>Add activity / group</button>
         </div>
         <h2 id="paintTitle" hidden></h2>
         <p id="paintHelp" hidden></p>
@@ -332,6 +414,84 @@ git apply /path/to/edit.patch</code>
   <a href="https://alaya-world.pvl.workers.dev/alaya-world-0.1.0-dev.122-promontory-2e268ce41088774f.zip">Download CLI · dev.122</a>
   <details><summary>Licences</summary><pre>@NOTICES@</pre></details>
 </footer>
+<dialog id="activities" aria-labelledby="activityTitle">
+  <div class="row edge" id="activityBar">
+    <h2 id="activityTitle">Activities</h2>
+    <div class="line">
+      <button type="button" class="secondary" id="activityUndo">Undo</button>
+      <button type="button" class="secondary" id="activityRedo">Redo</button>
+      <button type="button" class="secondary" id="activityCompare" aria-controls="activityReview" aria-expanded="false">Compare</button>
+    </div>
+    <form method="dialog"><button class="secondary">Close</button></form>
+  </div>
+  <div id="activityScroll">
+    <section id="activityReview" hidden>
+      <h3>Changes since opening</h3>
+      <p id="activityImpact"></p>
+      <details><summary>Compare JSON · original (−) and draft (+)</summary>
+        <pre tabindex="0" role="region" aria-label="Activity source changes"><code id="activityDiff"></code></pre>
+      </details>
+    </section>
+    <div id="activityStart">
+      <h3>What happens here?</h3>
+      <p>Start in a fictional place or open an Activities 1 file. Use invented names, not personal details. This draft stays in this tab, separate from your walk.</p>
+    </div>
+    <div class="line" id="activityAdd">
+      <button type="button" id="activityCourt" autofocus>
+        <svg viewBox="0 0 76 46" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="68" height="36" rx="3"/><path d="M38 0v46M25 5v36m26-36v36"/><circle cx="59" cy="15" r="4" fill="#eac383"/></svg>
+        Add court<span>Beach volleyball</span>
+      </button>
+      <button type="button" id="activityGroup">
+        <svg viewBox="0 0 76 46" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="38" cy="12" r="8" fill="#eac383"/><circle cx="13" cy="19" r="6"/><circle cx="63" cy="19" r="6"/><path d="M20 43q0-18 18-18t18 18M2 43q0-14 11-14l6 1m55 13q0-14-11-14l-6 1"/></svg>
+        Add group<span>Custom routine</span>
+      </button>
+      <input type="file" id="activityImport" accept=".json,application/json" aria-describedby="activityNote">
+      <label class="action secondary" for="activityImport">Import JSON</label>
+      <button type="button" id="activityCity" class="secondary" hidden></button>
+    </div>
+    <div id="activityWork" hidden>
+      <div id="activityPlan" class="stack">
+        <label for="activitySite">Selected site<select id="activitySite"></select></label>
+        <div class="line" id="activityViews" role="group" aria-label="Footprint view">
+          <button class="secondary" type="button" id="activityNear">Nearby</button>
+          <button class="secondary" type="button" id="activityOverview">Overview</button>
+          <button class="secondary" type="button" id="activityZoom">Site only</button>
+        </div>
+        <figure>
+          <svg id="activityMap" viewBox="0 0 400 310" role="img" aria-label="Top-down activity footprints, north up" aria-describedby="activityCaption"></svg>
+          <figcaption id="activityCaption"><strong id="activityExtent"></strong> <span id="activityGuide"></span></figcaption>
+        </figure>
+        <div class="row">
+          <button class="secondary" type="button" id="activityDuplicate" aria-describedby="activityDuplicateHelp">Duplicate routine</button>
+          <button class="secondary" type="button" id="activityRemove">Remove site</button>
+        </div>
+        <p id="activityDuplicateHelp">Copies share the same people. Choose different hours or change the roster so both groups can meet.</p>
+      </div>
+      <div class="stack">
+        <div class="line" id="activitySections" role="group" aria-label="Edit selected site"></div>
+        <div id="activityFields" class="stack"></div>
+      </div>
+    </div>
+    <details id="activityBinding" open>
+      <summary id="activityOrigin">Frame &amp; walk</summary>
+      <div class="stack">
+        <p id="activityCoordinates">For a city, match grid.frame and walkFrame in city.json. These labels don’t move your sites or change the walk.</p>
+        <div class="fields">
+          <label for="activityFrame">Frame<input id="activityFrame" required maxlength="128" spellcheck="false" aria-describedby="activityCoordinates"></label>
+          <label for="activityWalk">Walk<input id="activityWalk" required maxlength="128" spellcheck="false" aria-describedby="activityCoordinates"></label>
+        </div>
+        <button class="secondary" id="activityNew" type="button">New fictional draft</button>
+      </div>
+    </details>
+    <p id="activityCopyNote" hidden>The city copy combines all its activities. Export creates one component, not replacements for the original files. To edit one part, import it directly.</p>
+    <p id="activityNote">Import one UTF-8 component, up to 64 KiB. Export to keep it, then reference it as <code>art.activities</code> in city source. Check permissions, ground, paths and clearance separately. Volleyball creative brief: Gwen’s Palawan study.</p>
+  </div>
+  <div id="activityBottom" class="row edge">
+    <p role="status" id="activityStatus"></p>
+    <button type="button" class="secondary" id="activityValidate">Validate</button>
+    <button type="button" id="activityExport" disabled>Export JSON</button>
+  </div>
+</dialog>
 <script>@SCRIPT@</script>
 </body>
 </html>

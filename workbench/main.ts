@@ -1,6 +1,7 @@
 import {example, json, looseFiles, manifest, placeName, regions, repository, targets, type Snapshot} from './sources.ts';
 import {BuildSourceError, guestCourt, runBuild, type BuildResult, type Draft} from './compile.ts';
 import {sourceEditor} from './editor.ts';
+import {activityEditor} from './activities.ts';
 import {lakePaint, paintOffsets} from './paint.ts';
 import {cityFeature, projects, type FirstEdit} from './projects.ts';
 import {buildEntry} from './profile.ts';
@@ -45,6 +46,7 @@ const combineLabel = document.querySelector<HTMLLabelElement>('#combineLabel')!;
 const combine = document.querySelector<HTMLInputElement>('#combine')!;
 const compare = document.querySelector<HTMLAnchorElement>('#compare')!;
 const editor = sourceEditor(compile, message => { status.textContent = message; });
+let activities: ReturnType<typeof activityEditor> | undefined;
 const back = document.querySelector<HTMLButtonElement>('#backStep')!;
 const forward = document.querySelector<HTMLButtonElement>('#forwardStep')!;
 const compareView = document.querySelector<HTMLButtonElement>('#originalView')!;
@@ -229,6 +231,9 @@ function changedParts(before: City['areas'], after: City['areas']) {
 function show(built: BuildResult, district: string) {
   const {draft, patch: changes, paths} = built;
   releaseDownloads();
+  // Only copy a successful build's pinned inputs, never read the project again.
+  activities?.city(draft.kind === 'city' ? {district, read: path =>
+    edits.get(path) ?? originals.get(path) ?? built.used.get(path)} : undefined);
   if (changes.size) {
     sourcePatch.href = URL.createObjectURL(changes);
     sourcePatch.download = district + '.patch';
@@ -389,6 +394,7 @@ function clearReplacement(keepCity?: string) {
   history.hidden = true;
   mounted = false;
   baseline = previous = selectedSource = undefined;
+  activities?.city(undefined);
   past.length = future.length = 0;
   releaseDownloads();
   result.hidden = true;
@@ -730,6 +736,7 @@ if (!__HOSTED_BUILD__ && window.location.hostname === 'alaya.town' && self.origi
 } else if (!window.isSecureContext || !crypto.subtle || !window.Worker) {
   status.textContent = 'Open the downloaded page locally or use HTTPS. You can also use the CLI below.';
 } else {
+  activities = activityEditor();
   files.disabled = sample.disabled = false;
   if (__WORKSPACE__) {
     playOrchard.disabled = false;
