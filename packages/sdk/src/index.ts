@@ -1,4 +1,5 @@
 export * from './shapes.ts';
+export * from './activities.ts';
 export {RigidPose,baselineFrame,type Vector3} from './rigid.ts';
 export {ReferenceFrame} from './frames.ts';
 export {metricGrid,type Axes} from './metric.ts';
@@ -32,3 +33,4 @@ export {readHall,type Hall,type HallPart,type CheckedHall} from './hall.ts';
 export {compileHall} from './compile-hall.ts';
 export {readBays,type Bays,type Wing,type Mount} from './bays.ts';
 export {readCarving,type Carving} from './carving.ts';
+export {joinActivities} from './join-activities.ts';

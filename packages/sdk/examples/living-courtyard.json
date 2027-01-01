@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "frame": "fio-de-nevoa-local-v1",
+  "walk": "fio-de-nevoa/patio-v1",
+  "nets": [
+    {
+      "id":"sol-baixo", "name":"Rede do Sol Baixo",
+      "x":-20, "z":13, "angle":-0.12, "height":2.24, "span":9.2
+    },
+    {
+      "id":"sol-alto", "name":"Rede do Sol Alto",
+      "x":20, "z":13, "angle":0, "height":2.4, "span":9.6,
+      "program": {
+        "kind":"doubles", "seed":2719,
+        "players": [
+          {"id":"bruma","name":"Bruma","look":2,"skill":0.82,"stamina":0.74,"partner":"junco"},
+          {"id":"junco","name":"Junco","look":5,"skill":0.64,"stamina":0.95,"partner":"bruma"},
+          {"id":"cobre","name":"Cobre","look":4,"skill":0.91,"stamina":0.68,"partner":"jasmim"},
+          {"id":"jasmim","name":"Jasmim","look":1,"skill":0.72,"stamina":0.86,"partner":"cobre"},
+          {"id":"orvalho","name":"Orvalho","look":0,"skill":0.77,"stamina":0.81,"partner":"junco"},
+          {"id":"pluma","name":"Pluma","look":3,"skill":0.69,"stamina":0.93,"partner":"jasmim"}
+        ]
+      }
+    }
+  ],
+  "people": [
+    {"id":"pingo","name":"Pingo","look":0,"pace":1.16,"partner":"fiapo"},
+    {"id":"fiapo","name":"Fiapo","look":3,"pace":1.32,"partner":"pingo"},
+    {"id":"risco","name":"Risco","look":5,"pace":1.24,"partner":"faisca"},
+    {"id":"faisca","name":"Faísca","look":2,"pace":1.08,"partner":"risco"}
+  ],
+  "routines": [
+    {
+      "id":"mirante", "name":"Mirante do Primeiro Sinal",
+      "x":-10, "z":-20, "angle":-0.1,
+      "cast":["pingo","fiapo"], "days":[6], "hours":[17,19],
+      "spots": [
+        {"id":"arco","u":-2,"v":-3.5,"capacity":2},
+        {"id":"risca","u":0,"v":0,"capacity":2},
+        {"id":"laje","u":-2.5,"v":0.5,"capacity":3},
+        {"id":"vista-da-varanda","u":4.6,"v":0.5,"capacity":1},
+        {"id":"beiral","u":2,"v":3,"capacity":2},
+        {"id":"passagem","u":4,"v":6,"capacity":2}
+      ],
+      "steps": [
+        {"do":"meet","at":"arco","seconds":5},
+        {"do":"greet","when":"partner","otherwise":"wait","seconds":2},
+        {"do":"walk","at":"risca","alternate":"laje","seconds":5},
+        {"do":"watch","at":"vista-da-varanda","seconds":4},
+        {"do":"wave","who":"pingo","when":"clear","otherwise":"wait","seconds":1.5},
+        {"do":"wait","seconds":1},
+        {"do":"wave","who":"pingo","when":"clear","otherwise":"wait","seconds":1.5},
+        {"do":"watch","at":"vista-da-varanda","who":"fiapo","seconds":4},
+        {"do":"walk","at":"beiral","when":"rain","otherwise":"rest","seconds":5},
+        {"do":"leave","at":"passagem","seconds":13}
+      ]
+    },
+    {
+      "id":"varanda", "name":"Varanda da Resposta",
+      "x":10, "z":-20, "angle":0.1,
+      "cast":["risco","faisca"], "days":[6], "hours":[17,19],
+      "spots": [
+        {"id":"portal","u":2,"v":-3.5,"capacity":2},
+        {"id":"mureta","u":0,"v":0,"capacity":2},
+        {"id":"vista-do-mirante","u":-4.6,"v":0.5,"capacity":1},
+        {"id":"arcada","u":-2,"v":3,"capacity":3},
+        {"id":"passagem","u":-4,"v":6,"capacity":2}
+      ],
+      "steps": [
+        {"do":"meet","at":"portal","seconds":5},
+        {"do":"stretch","who":"risco","seconds":3},
+        {"do":"walk","at":"mureta","seconds":5},
+        {"do":"watch","at":"vista-do-mirante","seconds":7},
+        {"do":"clap","who":"faisca","when":"partner","otherwise":"wave","seconds":1.5},
+        {"do":"wait","seconds":1},
+        {"do":"clap","who":"faisca","when":"partner","otherwise":"wave","seconds":1.5},
+        {"do":"walk","at":"arcada","when":"rain","otherwise":"wait","seconds":5},
+        {"do":"wave","who":"risco","seconds":2},
+        {"do":"leave","at":"passagem","seconds":14}
+      ]
+    },
+    {
+      "id":"duas-sombras", "name":"Pátio das Duas Sombras",
+      "x":0, "z":0, "angle":0,
+      "cast":["pingo","fiapo","risco","faisca"], "days":[6], "hours":[18,20], "months":[1,4,7,10],
+      "spots": [
+        {"id":"passagem","u":0,"v":-3.5,"capacity":4},
+        {"id":"fio","u":0,"v":-1,"capacity":2},
+        {"id":"faixa","u":0,"v":0,"capacity":4},
+        {"id":"agulha","u":0,"v":5.5,"capacity":1},
+        {"id":"galeria","u":3,"v":2.5,"capacity":4},
+        {"id":"portao","u":0,"v":6,"capacity":4}
+      ],
+      "steps": [
+        {"do":"meet","at":"passagem","seconds":6},
+        {"do":"greet","when":"together","otherwise":"leave","seconds":3},
+        {"do":"walk","at":"fio","alternate":"faixa","seconds":5},
+        {"do":"wave","who":"fiapo","when":"visitor","otherwise":"wait","seconds":2},
+        {"do":"watch","at":"agulha","seconds":4},
+        {"do":"walk","at":"galeria","when":"rain","otherwise":"wait","seconds":5},
+        {"do":"stretch","who":"pingo","seconds":3},
+        {"do":"stretch","who":"faisca","seconds":3},
+        {"do":"clap","when":"together","otherwise":"rest","seconds":1.5,"repeat":2},
+        {"do":"leave","at":"portao","seconds":12}
+      ]
+    },
+    {
+      "id":"ultima-luz", "name":"Banco da Última Luz",
+      "x":0, "z":20, "angle":0,
+      "cast":["fiapo","risco"], "days":[6,0], "hours":[18,21],
+      "spots": [
+        {"id":"portao","u":0,"v":-4,"capacity":2},
+        {"id":"banco","u":3,"v":0,"capacity":2},
+        {"id":"degrau","u":2,"v":2,"capacity":3},
+        {"id":"rede","u":4.8,"v":-0.75,"capacity":1},
+        {"id":"abrigo","u":-1,"v":-2,"capacity":2},
+        {"id":"viela","u":-3,"v":6,"capacity":2},
+        {"id":"travessa","u":2,"v":6,"capacity":2}
+      ],
+      "steps": [
+        {"do":"meet","at":"portao","seconds":5},
+        {"do":"walk","at":"abrigo","when":"rain","otherwise":"wait","seconds":3},
+        {"do":"greet","when":"clear","otherwise":"rest","seconds":2},
+        {"do":"walk","at":"banco","alternate":"degrau","when":"clear","otherwise":"leave","seconds":6},
+        {"do":"watch","at":"rede","seconds":7},
+        {"do":"walk","at":"abrigo","when":"rain","otherwise":"rest","seconds":6},
+        {"do":"watch","at":"rede","seconds":4},
+        {"do":"clap","who":"risco","seconds":2},
+        {"do":"wave","who":"fiapo","seconds":2},
+        {"do":"leave","at":"viela","alternate":"travessa","seconds":13}
+      ]
+    }
+  ]
+}

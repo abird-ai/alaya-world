@@ -46,6 +46,32 @@ const cell = grid.locate([origin.x, origin.z]); // [0, -1]
 These are local calculations, not published cell IDs or a streaming format.
 See [examples and boundary cases](tests/spatial.test.ts).
 
+### Activities in a local frame
+
+Check the [Courtyard of Two Shadows](examples/living-courtyard.md) from
+`packages/sdk` with Bun. The [source](examples/living-courtyard.json) pairs
+an empty net and a seeded doubles game with four routines sharing one cast
+pool. No city, renderer or service required.
+
+```ts
+import {readActivities, checkActivityBounds} from './src/index.ts';
+
+const source = await Bun.file('examples/living-courtyard.json').json();
+const plan = readActivities(source, 'fio-de-nevoa-local-v1', 'fio-de-nevoa/patio-v1');
+checkActivityBounds(plan, ({x, z}) => Math.abs(x) <= 32 && Math.abs(z) <= 32);
+```
+
+- [`readActivities(input, frame, walk)`](src/activities.ts) takes parsed JSON
+  and the **expected** frame and walk, not IDs copied from the input. It
+  returns the checked object or throws. Recheck after edits. It checks
+  references, rotated footprint overlap and cue budgets including repeats.
+- `checkActivityBounds(plan, inside)` tests the four corners of each site
+  in local XZ metres. Try 24 instead of 32 to see a rejection. A corner
+  check cannot establish a clear route or usable ground. The host owns the
+  clock, actor availability and simulation; neither function runs a scene.
+- See [authoring and inspection](../../docs/ACTIVITIES.md), [City 1 binding](../../docs/CITIES.md#activity-sites)
+  and [reader tests](tests/activities.test.ts).
+
 ### Assembly and drawing
 
 - [Area 1](src/areas.ts): `areaParts(city)` splits the approved compact
